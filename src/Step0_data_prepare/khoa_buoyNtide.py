@@ -1,0 +1,395 @@
+import requests
+import pandas as pd
+import json
+import sys
+import numpy as np
+
+import psycopg2
+from sqlalchemy import create_engine
+import datetime
+
+user = 'cmk'
+password = 'ust21'
+host_product = '192.168.121.234'
+dbname = 'tWH'
+port='5432'
+table_name1 = 'twh_inputs'
+
+import os
+import pathlib
+
+def log(date,text):
+    log_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+'/log'
+    print(log_path)
+    if os.path.isdir(log_path) == False: os.mkdir(log_path)
+    open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}')
+
+def generate_csv(date):
+
+    
+    new_connection1 = "dbname={dbname} user={user} host={host} password={password} port={port}".format(dbname=dbname,
+                                                                                                    user=user,
+                                                                                                    host=host_product,
+                                                                                                    password=password,
+                                                                                                    port=port) 
+
+    alchemyEngine1 = create_engine('postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}'.format(dbname=dbname,
+                                        user=user,
+                                        host=host_product,
+                                        password=password,
+                                        port=port,
+                                        table_nm = table_name1))
+
+    try:
+        conn1=psycopg2.connect(new_connection1)
+        dbConnection1=alchemyEngine1.connect()
+        cur1 = conn1.cursor() 
+    except:
+        print("khoa_buoyNtide.py_db connection failed")
+        log(date,f'khoa_buoyNtide.py_db connection failed')
+        exit()
+
+    service_key='xNAVVwgQvVuKaZv/VRqZOA==' # 기존
+    #service_key='wldhxng34hkddbsgm81lwldhxng34hkddbsgm81l==' # 샘플
+    service_key2='yn27qEyxKmWdl1zO7rt5eA==' # 새로만든것
+    #date = '20201101'
+    '''
+    조사원 조위관측소
+    인천 DT_0001 >> tideObs
+    장항 DT_0024 >> tideObs
+    통영 DT_0014 >> tideObs
+    조사원 해양관측부이
+    통영 KG_0025 >> tidalBuWind, tidalBuAirPres, obsWaveHight
+    '''
+    site = 'KG_0025'
+    # obsWaveHight
+    url = f'http://www.khoa.go.kr/api/oceangrid/obsWaveHight/search.do?ServiceKey={service_key}&ObsCode={site}&Date={date}&ResultType=json'
+    response = requests.get(url)
+    content = json.loads(response.text)
+    try:
+        oWH = pd.DataFrame(content['result']['data'])
+        drop_index = []
+        for i in range(len(oWH)):
+            if(oWH['record_time'].iloc[i][-2:]!='00'):
+                drop_index.append(i)
+            oWH['record_time'].iloc[i] = oWH['record_time'].iloc[i]+':00'
+        oWH.drop(drop_index,inplace=True)
+        oWH.rename(columns = {'record_time' : 'timestamp'}, inplace = True)
+        oWH.rename(columns = {'wave_height' : 'khoa_wh'}, inplace = True)
+        oWH['source']='2'
+        oWH['site']=site
+        oWH=oWH[['timestamp','source','site','khoa_wh']]
+        oWH['timestamp'] = pd.to_datetime(oWH['timestamp'])
+        oWH.reset_index(inplace=True,drop=True)
+        oWH = oWH.set_index('timestamp')
+        oWH=oWH.resample(rule='H').last()
+        #oWH=oWH.reset_index().rename(columns={"index": "timestamp"})
+        
+        oWH['khoa_wh']=oWH['khoa_wh'].astype('float')
+        oWH['site']=oWH['site'].fillna(site)
+        oWH['khoa_wh']=oWH['khoa_wh'].interpolate()
+        oWH=oWH.reset_index().rename(columns={"index": "timestamp"})
+
+        if oWH.loc[len(oWH)-1,['timestamp']].values[0].strftime('%H') == '00':
+            oWH=oWH.drop(len(oWH)-1)
+        if oWH.loc[0,['timestamp']].values[0].strftime('%H')!='00':
+            oWH=pd.concat([oWH,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        if oWH.loc[len(oWH)-1,['timestamp']].values[0].strftime('%H')!='23':
+            oWH=pd.concat([oWH,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        oWH.sort_values('timestamp',inplace=True)
+        oWH = oWH.set_index('timestamp')
+        oWH=oWH.resample(rule='H').last()
+        oWH=oWH.reset_index().rename(columns={"index": "timestamp"})
+
+        oWH['khoa_ap']=np.NaN
+        oWH['khoa_ws']=np.NaN
+        oWH['source']="khoa_wh"
+        if oWH['khoa_wh'].isna().sum()>0:
+            oWH['khoa_wh']=oWH['khoa_wh'].fillna(-99)
+            print(f"khoa_buoyNtide.py_{site} wave height api 부분 결측 발생")
+            log(date,f"khoa_buoyNtide.py_{site} wave height api 부분 결측 발생")
+        print(oWH)
+        oWH.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+    except KeyError:
+        print(f"khoa_buoyNtide.py_{site} wave height api 데이터 전체 결측")
+        log(date,f"khoa_buoyNtide.py_{site} wave height api 데이터 전체 결측")
+        oWH = pd.DataFrame()
+        oWH=pd.concat([oWH,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        oWH=pd.concat([oWH,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        oWH = oWH.set_index('timestamp')
+        oWH=oWH.resample(rule='H').last()
+        oWH=oWH.reset_index().rename(columns={"index": "timestamp"})
+        oWH['site']=site
+        oWH['source']="khoa_wh"
+        oWH['khoa_wh']=-99
+        oWH['khoa_ap']=np.NaN
+        oWH['khoa_ws']=np.NaN
+        print(oWH)
+        oWH.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+        
+    
+    #tidalBuWind
+    url = f'http://www.khoa.go.kr/api/oceangrid/tidalBuWind/search.do?ServiceKey={service_key}&ObsCode=KG_0025&Date={date}&ResultType=json'
+    response = requests.get(url)
+    content = json.loads(response.text)
+    try:
+        tWS = pd.DataFrame(content['result']['data'])
+        drop_index = []
+        for i in range(len(tWS)):
+            if(tWS['record_time'].iloc[i][-5:-3]!='00'):
+                drop_index.append(i)
+        tWS.drop('wind_dir',axis=1,inplace=True)
+        tWS.drop(drop_index,inplace=True)
+        tWS.rename(columns = {'record_time' : 'timestamp'}, inplace = True)
+        tWS.rename(columns = {'wind_speed' : 'khoa_ws'}, inplace = True)
+        tWS['source']='2'
+        tWS['site']=site
+        tWS=tWS[['timestamp','source','site','khoa_ws']]
+        tWS['timestamp'] = pd.to_datetime(tWS['timestamp'])
+        tWS.reset_index(inplace=True,drop=True)
+        tWS = tWS.set_index('timestamp')
+        tWS=tWS.resample(rule='H').last()
+        tWS=tWS.reset_index().rename(columns={"index": "timestamp"})
+        tWS['khoa_ws']=tWS['khoa_ws'].astype('float')
+        tWS['site']=tWS['site'].fillna(site)
+        tWS['khoa_ws']=tWS['khoa_ws'].interpolate()
+
+        if tWS.loc[len(tWS)-1,['timestamp']].values[0].strftime('%H') == '00':
+            tWS=tWS.drop(len(tWS)-1)
+        if tWS.loc[0,['timestamp']].values[0].strftime('%H')!='00':
+            tWS=pd.concat([tWS,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        if tWS.loc[len(tWS)-1,['timestamp']].values[0].strftime('%H')!='23':
+            tWS=pd.concat([tWS,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        tWS.sort_values('timestamp',inplace=True)
+        tWS = tWS.set_index('timestamp')
+        tWS=tWS.resample(rule='H').last()
+        tWS=tWS.reset_index().rename(columns={"index": "timestamp"})
+        tWS['khoa_ap']=np.NaN
+        tWS['khoa_wh']=np.NaN
+        tWS['source']="khoa_ws"
+        if tWS['khoa_ws'].isna().sum()>0:
+            tWS['khoa_ws']=tWS['khoa_ws'].fillna(-99)
+            print(f"khoa_buoyNtide.py_{site} wind speed api 부분 결측 발생")
+            log(date,f"khoa_buoyNtide.py_{site} wind speed api 부분 결측 발생")
+        print(tWS)
+        tWS.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+    except KeyError:
+        print(f"khoa_buoyNtide.py_{site} wind speed api 데이터 전체 결측")
+        log(date,f"khoa_buoyNtide.py_{site} wind speed api 데이터 전체 결측")
+        tWS = pd.DataFrame()
+        tWS=pd.concat([tWS,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        tWS=pd.concat([tWS,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        tWS = tWS.set_index('timestamp')
+        tWS=tWS.resample(rule='H').last()
+        tWS=tWS.reset_index().rename(columns={"index": "timestamp"})
+        tWS['site']=site
+        tWS['source']="khoa_ws"
+        tWS['khoa_ws']=-99
+        tWS['khoa_ap']=np.NaN
+        tWS['khoa_wh']=np.NaN
+        print(tWS)
+        tWS.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+    
+
+
+    url = f'http://www.khoa.go.kr/api/oceangrid/tidalBuAirPres/search.do?ServiceKey={service_key}&ObsCode=KG_0025&Date={date}&ResultType=json'
+    response = requests.get(url)
+    content = json.loads(response.text)
+    try:
+        tAP = pd.DataFrame(content['result']['data'])
+        drop_index = []
+        for i in range(len(tAP)):
+            if(tAP['record_time'].iloc[i][-5:-3]!='00'):
+                drop_index.append(i)
+        tAP.drop(drop_index,inplace=True)
+        tAP.rename(columns = {'record_time' : 'timestamp'}, inplace = True)
+        tAP.rename(columns = {'air_pres' : 'khoa_ap'}, inplace = True)
+        tAP['source']='2'
+        tAP['site']=site
+        tAP=tAP[['timestamp','source','site','khoa_ap']]
+        tAP['timestamp'] = pd.to_datetime(tAP['timestamp'])
+        tAP.reset_index(inplace=True,drop=True)
+        tAP.sort_values('timestamp',inplace=True)
+        tAP = tAP.set_index('timestamp')
+        tAP=tAP.resample(rule='H').last()
+        tAP=tAP.reset_index().rename(columns={"index": "timestamp"})
+        
+        tAP['khoa_ap']=tAP['khoa_ap'].astype('float')
+        tAP['site']=tAP['site'].fillna(site)
+        tAP['khoa_ap']=tAP['khoa_ap'].interpolate()
+        if tAP.loc[len(tAP)-1,['timestamp']].values[0].strftime('%H') == '00':
+            tAP=tAP.drop(len(tAP)-1)
+
+        if tAP.loc[0,['timestamp']].values[0].strftime('%H')!='00':
+            tAP=pd.concat([tAP,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        if tAP.loc[len(tAP)-1,['timestamp']].values[0].strftime('%H')!='23':
+            tAP=pd.concat([tAP,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        tAP.sort_values('timestamp',inplace=True)
+        tAP = tAP.set_index('timestamp')
+        tAP=tAP.resample(rule='H').last()
+        tAP=tAP.reset_index().rename(columns={"index": "timestamp"})
+        tAP['khoa_ws']=np.NaN
+        tAP['khoa_wh']=np.NaN
+        tAP['source']="khoa_ap"
+        if tAP['khoa_ap'].isna().sum()>0:
+            tAP['khoa_ap']=tAP['khoa_ap'].fillna(-99)
+            print(f"khoa_buoyNtide.py_{site} air pressure api 부분 결측 발생")
+            log(date,f"khoa_buoyNtide.py_{site} air pressure api 부분 결측 발생")
+        print(tAP)
+        tAP.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+    except KeyError:
+        print(f"khoa_buoyNtide.py_{site} air pressure api 데이터 전체 결측")
+        log(date,f"khoa_buoyNtide.py_{site} air pressure api 데이터 전체 결측")
+        tAP = pd.DataFrame()
+        tAP=pd.concat([tAP,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        tAP=pd.concat([tAP,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        tAP = tAP.set_index('timestamp')
+        tAP=tAP.resample(rule='H').last()
+        tAP=tAP.reset_index().rename(columns={"index": "timestamp"})
+        tAP['site']=site
+        tAP['source']="khoa_ap"
+        tAP['khoa_ap']=-99
+        tAP['khoa_ws']=np.NaN
+        tAP['khoa_wh']=np.NaN
+        print(tAP)
+        tAP.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+
+
+
+
+
+    obsCode = ['DT_0001', 'DT_0014', 'DT_0024']
+
+    for code in obsCode:
+        url = f'http://www.khoa.go.kr/api/oceangrid/tideObs/search.do?ServiceKey={service_key2}&ObsCode={code}&Date={date}&ResultType=json'
+        response = requests.get(url)
+        content = json.loads(response.text)
+        try:
+            tide = pd.DataFrame(content['result']['data'])
+            drop_index = []
+            for i in range(len(tide)):
+                if(tide['record_time'].iloc[i][-5:-3]!='00'):
+                    drop_index.append(i)
+            tide.drop(drop_index,inplace=True)
+            tide.rename(columns = {'record_time' : 'timestamp'}, inplace = True)
+            tide.rename(columns = {'tide_level' : 'khoa_tide'}, inplace = True)
+            tide['source']='1'
+            tide['site']=code
+            tide=tide[['timestamp','source','site','khoa_tide']]
+            tide.reset_index(inplace=True, drop=True)
+            tide['timestamp'] = pd.to_datetime(tide['timestamp'])
+            tide.sort_values('timestamp',inplace=True)
+            tide = tide.set_index('timestamp')
+            tide['khoa_tide']=tide['khoa_tide'].astype('float')
+            tide['khoa_tide']=tide['khoa_tide'].resample(rule='H').mean()
+            
+            tide=tide.reset_index().rename(columns={"index": "timestamp"})
+
+            tide['khoa_tide']=tide['khoa_tide'].astype('float')
+
+            tide['site']=tide['site'].fillna(code)
+            tide['khoa_tide']=tide['khoa_tide'].interpolate()
+            
+            tide['timestamp'] = pd.to_datetime(tide['timestamp'])
+            if tide.loc[len(tide)-1,['timestamp']].values[0].strftime('%H') == '00':
+                tide=tide.drop(len(tide)-1)
+            if tide.loc[0,['timestamp']].values[0].strftime('%H')!='00':
+                tide=pd.concat([tide,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+            if tide.loc[len(tide)-1,['timestamp']].values[0].strftime('%H')!='23':
+                tide=pd.concat([tide,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+            tide.sort_values('timestamp',inplace=True)
+            tide = tide.set_index('timestamp')
+            tide=tide.resample(rule='H').last()
+
+            tide=tide.reset_index().rename(columns={"index": "timestamp"})
+            if tide['khoa_tide'].isna().sum()>0:
+                tide['khoa_tide']=tide['khoa_tide'].fillna(-99)
+                print(f"khoa_buoyNtide.py_{site} {code} tide 부분 결측 발생")
+                log(date,f"khoa_buoyNtide.py_{site} {code} tide 부분 결측 발생")
+            tide['khoa_tide_astro']=np.NaN
+            tide['site']=code
+            tide['source']="khoa_tide"
+            print(tide)
+            tide.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+        except KeyError:
+            print(f"khoa_buoyNtide.py_{site} {code} tide api 데이터 전체 결측")
+            log(date,f"khoa_buoyNtide.py_{site} {code} tide api 데이터 전체 결측")
+            tide = pd.DataFrame()
+            tide=pd.concat([tide,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+            tide=pd.concat([tide,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+            tide = tide.set_index('timestamp')
+            tide=tide.resample(rule='H').last()
+            tide=tide.reset_index().rename(columns={"index": "timestamp"})
+            tide['source']="khoa_tide"
+            tide['site']=code
+            tide['khoa_tide']=-99
+            tide['khoa_tide_astro']=np.NaN
+            print(tide)
+            tide.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+
+    for code in obsCode:
+        url = f'http://www.khoa.go.kr/api/oceangrid/tideObsPre/search.do?ServiceKey={service_key2}&ObsCode={code}&Date={date}&ResultType=json'
+        response_pre = requests.get(url)
+        content_pre = json.loads(response_pre.text)
+        try:
+            tide_pre = pd.DataFrame(content_pre['result']['data'])
+            drop_index = []
+            for i in range(len(tide_pre)):
+                if(tide_pre['record_time'].iloc[i][-5:-3]!='00'):
+                    drop_index.append(i)
+            tide_pre.drop(drop_index,inplace=True)
+            tide_pre.rename(columns = {'record_time' : 'timestamp'}, inplace = True)
+            tide_pre.rename(columns = {'tide_level' : 'khoa_tide_astro'}, inplace = True)
+            tide_pre['source']='1'
+            tide_pre['site']=code
+            tide_pre=tide_pre[['timestamp','source','site','khoa_tide_astro']]
+            tide_pre.reset_index(inplace=True, drop=True)
+
+            tide_pre['timestamp'] = pd.to_datetime(tide_pre['timestamp'])
+            tide_pre = tide_pre.set_index('timestamp')
+            tide_pre['khoa_tide_astro']=tide_pre['khoa_tide_astro'].astype('float')
+            tide_pre['khoa_tide_astro']=tide_pre['khoa_tide_astro'].resample(rule='H').mean()
+            tide_pre=tide_pre.reset_index().rename(columns={"index": "timestamp"})
+
+            tide_pre['khoa_tide_astro']=tide_pre['khoa_tide_astro'].astype('float')
+
+            tide_pre['site']=tide_pre['site'].fillna(code)
+            tide_pre['khoa_tide_astro']=tide_pre['khoa_tide_astro'].interpolate()
+
+            if tide_pre.loc[len(tide_pre)-1,['timestamp']].values[0].strftime('%H') == '00':
+                tide_pre=tide_pre.drop(len(tide_pre)-1)
+            if tide_pre.loc[0,['timestamp']].values[0].strftime('%H')!='00':
+                tide_pre=pd.concat([tide_pre,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+            if tide_pre.loc[len(tide_pre)-1,['timestamp']].values[0].strftime('%H')!='23':
+                tide_pre=pd.concat([tide_pre,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+            tide_pre.sort_values('timestamp',inplace=True)
+            tide_pre = tide_pre.set_index('timestamp')
+            tide_pre=tide_pre.resample(rule='H').last()
+            tide_pre=tide_pre.reset_index().rename(columns={"index": "timestamp"})
+            if tide_pre['khoa_tide_astro'].isna().sum()>0:
+                tide_pre['khoa_tide_astro']=tide_pre['khoa_tide_astro'].fillna(-99)
+                print(f"khoa_buoyNtide.py_{site} {code} tide_pre 부분 결측 발생")
+                log(date,f"khoa_buoyNtide.py_{site} {code} tide_pre 부분 결측 발생")
+            tide_pre['khoa_tide']=np.NaN
+            tide_pre['source']="khoa_tide_astro"
+            tide_pre['site']=code
+            print(tide_pre)
+            tide_pre.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+        except KeyError:
+            print(f"khoa_buoyNtide.py_{site} {code} tide_pre 데이터 전체 결측")
+            log(date,f"khoa_buoyNtide.py_{site} {code} tide_pre 데이터 전체 결측")
+            tide_pre = pd.DataFrame()
+            tide_pre=pd.concat([tide_pre,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+            tide_pre=pd.concat([tide_pre,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+            tide_pre = tide_pre.set_index('timestamp')
+            tide_pre=tide_pre.resample(rule='H').last()
+            tide_pre=tide_pre.reset_index().rename(columns={"index": "timestamp"})
+            tide_pre['source']="khoa_tide_astro"
+            tide_pre['site']=code
+            tide_pre['khoa_tide_astro']=-99
+            tide_pre['khoa_tide']=np.NaN
+            print(tide_pre)
+            tide_pre.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+
+if __name__ == '__main__':
+    generate_csv(sys.argv[1])
