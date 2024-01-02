@@ -61,8 +61,6 @@ def generate(date):
     try: log(date,subprocess.run(['python','kma_typhoon.py',f'{date}'],check=True,capture_output=True,text=True).stdout)            # 태풍 (type6)
     except: subprocess.CalledProcessError: err_lst.append(['kma_typhoon.py', f'{date}'])
 
-    print(err_lst)
-
 def drop_table():
     try:
         conn=psycopg2.connect(new_connection)
