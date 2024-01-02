@@ -1,0 +1,19 @@
+khoa_buoyNtide.py_KG_0025 wave height api 부분 결측 발생
+khoa_buoyNtide.py_KG_0025 wind speed api 부분 결측 발생
+khoa_buoyNtide.py_KG_0025 air pressure api 부분 결측 발생
+khoa_buoyNtide.py_KG_0025 DT_0001 tide 부분 결측 발생
+khoa_buoyNtide.py_KG_0025 DT_0014 tide 부분 결측 발생
+khoa_buoyNtide.py_KG_0025 DT_0024 tide 부분 결측 발생
+kma_buoy.py_22101_20240102 일부 결측
+kma_buoy.py_22108_20240102 일부 결측
+kma_buoy.py_22102_20240102 일부 결측
+kma_buoy.py_22104_20240102 일부 결측
+kma_buoy.py_22103_20240102 일부 결측
+kma_asos.py_201_20240102 일부 결측
+kma_asos.py_112_20240102 일부 결측
+kma_asos.py_243_20240102 일부 결측
+kma_asos.py_245_20240102 일부 결측
+kma_asos.py_294_20240102 일부 결측
+kma_asos.py_162_20240102 일부 결측
+hrfco_river.py_202401020000 데이터 전체 결측
+kma_typhoon.py_2024년도 태풍 정보 없음

@@ -1,6 +1,0 @@
-kma_buoy.py_22101_20231226 연결 실패
-kma_buoy.py_22108_20231226 연결 실패
-kma_buoy.py_22104_20231226 연결 실패
-kma_asos.py_112 20231226 api 호출 에러
-kma_asos.py_294 20231226 api 호출 에러
-kma_asos.py_162 20231226 api 호출 에러

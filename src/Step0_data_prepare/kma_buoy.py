@@ -124,7 +124,10 @@ def generate_csv(date, id):
         df_result.rename(columns={'ws':'kma_ws'},inplace=True)
         df_result.rename(columns={'ap':'kma_ap'},inplace=True)
         df_result.rename(columns={'wh':'kma_wh'},inplace=True)
-        df_result=df_result.fillna(-99)
+        if df_result.isnull().values.any():
+            print(f"kma_buoy.py_{id}_{date} 일부 결측")
+            log(date,f"kma_buoy.py_{id}_{date} 일부 결측")
+            df_result=df_result.fillna(-99)
         df_result.to_sql('twh_inputs',dbConnection,if_exists="append",index=False)
         print(df_result)
     except:

@@ -22,12 +22,6 @@ type6   (kma_typhoon)
 import os
 import pathlib
 
-def log(date,text):
-    log_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+'/log'
-    print(log_path)
-    if os.path.isdir(log_path) == False: os.mkdir(log_path)
-    open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}')
-
 def load(date, station):
 
     # station = 'incheon' 
@@ -68,21 +62,13 @@ def load(date, station):
     kma_asos.columns =  ['timestamp','rain1','solar1']
     kma_asos2.columns =  ['timestamp','rain2','solar2']
 
-    print(kma_buoy)
-    print(kma_buoy2)
-    print(kma_asos)
-    print(kma_asos2)
-    print(khoa_tide)
-    print(khoa_tide_astro)
-
     #khoa_buoy
     residual = pd.merge(khoa_tide, khoa_tide_astro, on='timestamp')
     residual['residual']=(residual['khoa_tide']-residual['khoa_tide_astro'])/100
     residual.drop(['khoa_tide','khoa_tide_astro'],axis=1,inplace=True)
-    print(residual)
     #hrfco_river
     kma_typhoon =pd.read_sql(f"select timestamp, typhoon_ws_0, typhoon_ws_12, typhoon_ws_24, typhoon_ap_0, typhoon_ap_12, typhoon_ap_24 from twh_inputs where source='kma_typhoon' and site='{station}'",pgdb)
-    print(kma_typhoon)
+
     df     =reduce(lambda left, right: pd.merge(left, right, on='timestamp'), [kma_buoy, kma_buoy2, kma_asos, kma_asos2, residual, kma_typhoon])
     
     if station == 'incheon': 
@@ -191,13 +177,13 @@ import pathlib
 cur_dir=pathlib.Path(os.path.abspath('.'))
 def log(date,text):
     log_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+'/log'
-    print(log_path)
     if os.path.isdir(log_path) == False: os.mkdir(log_path)
     open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
 if __name__ == '__main__':
     try:
         r=load(sys.argv[1], sys.argv[2])
+        print(r)
         with open(f'{cur_dir.parent.parent}/meta/{sys.argv[2]}_{sys.argv[1]}.pkl', 'wb') as f:
             pickle.dump(r, f)
     except KeyError:

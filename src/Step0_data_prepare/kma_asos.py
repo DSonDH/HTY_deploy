@@ -154,7 +154,10 @@ def generate_csv(start, id):
     df=df.reset_index().rename(columns={"index": "timestamp"})
     df['source']='kma_asos'
     df['site']=id
-    df=df.fillna(-99)
+    if df.isnull().values.any():
+        print(f"kma_asos.py_{id}_{start} 일부 결측")
+        log(start,f"kma_asos.py_{id}_{start} 일부 결측")
+        df=df.fillna(-99)
     print(df)
     df.to_sql('twh_inputs',dbConnection,if_exists="append",index=False)
 
