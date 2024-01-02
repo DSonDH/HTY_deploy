@@ -1,6 +1,7 @@
 import os
 import sys
 import psycopg2
+import subprocess
 
 user = 'cmk'
 password = 'ust21'
@@ -30,21 +31,29 @@ khoa (type2)
 '''
 
 def generate(date):
+    err_lst = []
     # date='20231111'
     buoy = ['22101', '22108', '22102', '22104', '22103']
     rain = ['201', '112', '243', '245', '294', '162']
 
-    os.system(f'python khoa_buoyNtide.py {date}')              # tide (type1), khoa (type2)
+    try: subprocess.run(['python', 'khoa_buoyNtide.py', f'{date}'],check=True)              # tide (type1), khoa (type2)
+    except: subprocess.CalledProcessError: err_lst.append(['khoa_buoyNtide.py', f'{date}'])
 
     for b in buoy:
-        os.system(f'python kma_buoy.py {date} {b}')     # 부이 (type3)
+        try: subprocess.run(['python','kma_buoy.py',f'{date}',b],check=True)     # 부이 (type3)
+        except: subprocess.CalledProcessError: err_lst.append(['kma_buoy.py', f'{date}', b])
 
     for r in rain:
-        os.system(f'python kma_asos.py {date} {r}')     # 비 (type4)
+        try: subprocess.run(['python','kma_asos.py',f'{date}',r],check=True)     # 비 (type4)
+        except: subprocess.CalledProcessError: err_lst.append(['kma_asos.py', f'{date}', r])
 
-    os.system(f'python hrfco_river.py {date}')            # 강수위 (type5)
+    try: subprocess.run(['python','hrfco_river.py',f'{date}'],check=True)            # 강수위 (type5)
+    except: subprocess.CalledProcessError: err_lst.append(['hrfco_river.py', f'{date}'])
 
-    os.system(f'python kma_typhoon.py {date}')            # 태풍 (type6)
+    try: subprocess.run(['python','kma_typhoon.py',f'{date}'],check=True)            # 태풍 (type6)
+    except: subprocess.CalledProcessError: err_lst.append(['kma_typhoon.py', f'{date}'])
+
+    print(err_lst)
 
 def drop_table():
     try:

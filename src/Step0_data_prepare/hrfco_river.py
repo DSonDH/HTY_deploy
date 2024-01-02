@@ -36,7 +36,7 @@ def log(date,text):
     log_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+'/log'
     print(log_path)
     if os.path.isdir(log_path) == False: os.mkdir(log_path)
-    open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}')
+    open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
 def generate_csv(start_date):
     log_date=start_date
@@ -76,7 +76,7 @@ def generate_csv(start_date):
         end_date = start_date+'2300'#202310122300
         start_date = start_date+'0000'#202310110000
         url = f'https://api.hrfco.go.kr/{service_key}/waterlevel/list/1H/{id_1}/{start_date}/{end_date}.JSON'
-        response = requests.get(url,verify=False)
+        response = requests.get(url,verify=False, timeout=10)
         data_json = response.json()
         content = data_json['content']
         df = pd.DataFrame(content)
@@ -90,7 +90,7 @@ def generate_csv(start_date):
         result['source']='5'
 
         url2 = f'https://api.hrfco.go.kr/{service_key}/waterlevel/list/1H/{id_2}/{start_date}/{end_date}.JSON'
-        response2 = requests.get(url2,verify=False)
+        response2 = requests.get(url2,verify=False, timeout=10)
         data_json2 = response2.json()
         content2 = data_json2['content']
         df2 = pd.DataFrame(content2)

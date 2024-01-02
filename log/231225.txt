@@ -1,0 +1,16 @@
+kma_buoy.py_22101_20231225 연결 실패
+kma_buoy.py_22108_20231225 연결 실패
+kma_buoy.py_22103_20231225 연결 실패
+kma_asos.py_201 20231225 api 호출 에러
+kma_asos.py_245 20231225 api 호출 에러
+kma_asos.py_162 20231225 api 호출 에러
+kma_buoy.py_22101_20231225 연결 실패
+kma_buoy.py_22103_20231225 연결 실패
+kma_asos.py_201 20231225 api 호출 에러
+kma_asos.py_112 20231225 api 호출 에러
+kma_asos.py_243 20231225 api 호출 에러
+kma_asos.py_245 20231225 api 호출 에러
+kma_asos.py_294 20231225 api 호출 에러
+kma_buoy.py_22102_20231225 연결 실패
+kma_asos.py_201 20231225 api 호출 에러
+kma_asos.py_162 20231225 api 호출 에러
