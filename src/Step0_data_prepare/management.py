@@ -10,7 +10,7 @@ password = 'ust21'
 host_product = '192.168.121.234'
 dbname = 'tWH'
 port='5432'
-#table_name = 'type4'
+table_name = 'twh_inputs'
 
 new_connection = "dbname={dbname} user={user} host={host} password={password} port={port}".format(dbname=dbname,
                                                                                                 user=user,
@@ -67,7 +67,7 @@ def drop_table():
     except:
         print("connection failed")
     cur=conn.cursor()
-    cur.execute("DELETE FROM twh_inputs")
+    cur.execute(f"DELETE FROM {table_name}")
     conn.commit()
     cur.close()
     conn.close()
