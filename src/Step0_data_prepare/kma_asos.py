@@ -43,7 +43,7 @@ def log(date,text):
     log_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+'/log'
     print(log_path)
     if os.path.isdir(log_path) == False: os.mkdir(log_path)
-    open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}')
+    open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
 def generate_csv(start, id):
     user = 'cmk'
@@ -76,7 +76,7 @@ def generate_csv(start, id):
     
     
     #서비스키
-    service_key = 'wsbZx5nlQ9SG2ceZ5fPU0g' #6SpYfhh7Ta-qWH4Yew2v4g,  wsbZx5nlQ9SG2ceZ5fPU0g,  TrZt_XjXSwi2bf141wsICw
+    service_key = 'JXrtTyHMTAC67U8hzGwASA' #6SpYfhh7Ta-qWH4Yew2v4g,  wsbZx5nlQ9SG2ceZ5fPU0g,  TrZt_XjXSwi2bf141wsICw,  JXrtTyHMTAC67U8hzGwASA
 
     #지역번호
     #id = '112'
@@ -92,7 +92,7 @@ def generate_csv(start, id):
 
     url = f'https://apihub.kma.go.kr/api/typ01/url/kma_sfctm3.php?tm1={start_date}&tm2={end_date}&stn={id}&disp=0&help=0&authKey={service_key}'    
     try:
-        response = requests.get(url)
+        response = requests.get(url, timeout=60)
         text_ = response.text
         text = text_.split('\n')[4:-2]
         column = text_.split('\n')[2].split()[1:]
@@ -154,7 +154,10 @@ def generate_csv(start, id):
     df=df.reset_index().rename(columns={"index": "timestamp"})
     df['source']='kma_asos'
     df['site']=id
-    df=df.fillna(-99)
+    if df.isnull().values.any():
+        print(f"kma_asos.py_{id}_{start} 일부 결측")
+        log(start,f"kma_asos.py_{id}_{start} 일부 결측")
+        df=df.fillna(-99)
     print(df)
     df.to_sql('twh_inputs',dbConnection,if_exists="append",index=False)
 

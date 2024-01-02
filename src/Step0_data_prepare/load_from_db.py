@@ -22,12 +22,6 @@ type6   (kma_typhoon)
 import os
 import pathlib
 
-def log(date,text):
-    log_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+'/log'
-    print(log_path)
-    if os.path.isdir(log_path) == False: os.mkdir(log_path)
-    open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}')
-
 def load(date, station):
 
     # station = 'incheon' 
@@ -73,7 +67,7 @@ def load(date, station):
     residual['residual']=(residual['khoa_tide']-residual['khoa_tide_astro'])/100
     residual.drop(['khoa_tide','khoa_tide_astro'],axis=1,inplace=True)
     #hrfco_river
-    kma_typhoon =pd.read_sql(f"select timestamp, typhoon_ws_0, typhoon_ws_12, typhoon_ws_24, typhoon_ap_0, typhoon_ap_12, typhoon_ap_24 from twh_inputs where source='typhoon' and site='{station}'",pgdb)
+    kma_typhoon =pd.read_sql(f"select timestamp, typhoon_ws_0, typhoon_ws_12, typhoon_ws_24, typhoon_ap_0, typhoon_ap_12, typhoon_ap_24 from twh_inputs where source='kma_typhoon' and site='{station}'",pgdb)
 
     df     =reduce(lambda left, right: pd.merge(left, right, on='timestamp'), [kma_buoy, kma_buoy2, kma_asos, kma_asos2, residual, kma_typhoon])
     
@@ -106,8 +100,9 @@ def load(date, station):
     df['ws2']=df['ws2'].replace(np.NaN,-99)
     df.sort_values('timestamp',inplace=True,ignore_index=True)
     df.dropna(axis=0, inplace=True)
+
+    index   =df.index[(datetime.datetime.strptime(date, '%Y%m%d%H') == df['timestamp'])].values[0]
     if station == 'incheon':
-        index   =df.index[(datetime.datetime.strptime(date, '%Y%m%d%H') == df['timestamp'])].values[0]
         result_0 = df.loc[index-6,['timestamp', 'ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1']]
         result_1 = df.loc[index-5,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1']]
         result_2 = df.loc[index-4,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1']]
@@ -131,7 +126,6 @@ def load(date, station):
         result=result.set_index('timestamp')
         return result
     elif station == 'janghang':
-        index   =df.index[(datetime.datetime.strptime(date, '%Y%m%d%H') == df['timestamp'])].values[0]
         result_0 = df.loc[index-6,['timestamp', 'ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1','river2']]
         result_1 = df.loc[index-5,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1','river2']]
         result_2 = df.loc[index-4,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1','river2']]
@@ -155,7 +149,6 @@ def load(date, station):
         result=result.set_index('timestamp')
         return result
     elif station == 'tongyeong':
-        index   =df.index[(datetime.datetime.strptime(date, '%Y%m%d%H') == df['timestamp'])].values[0]
         result_0 = df.loc[index-6,['timestamp', 'ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','khoa_ap', 'khoa_wh', 'khoa_ws','river1']]
         result_1 = df.loc[index-5,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','khoa_ap', 'khoa_wh', 'khoa_ws','river1']]
         result_2 = df.loc[index-4,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','khoa_ap', 'khoa_wh', 'khoa_ws','river1']]
@@ -183,15 +176,19 @@ import os
 import pathlib
 cur_dir=pathlib.Path(os.path.abspath('.'))
 def log(date,text):
-    log_path = os.path.join(os.getcwd(), "log")
+    log_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+'/log'
     if os.path.isdir(log_path) == False: os.mkdir(log_path)
-    open(f'{date[2:]}.txt','a').write(f'{text}')
+    open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
 if __name__ == '__main__':
     try:
         r=load(sys.argv[1], sys.argv[2])
+        print(r)
         with open(f'{cur_dir.parent.parent}/meta/{sys.argv[2]}_{sys.argv[1]}.pkl', 'wb') as f:
             pickle.dump(r, f)
     except KeyError:
         print(f'{sys.argv[2]}_failed to load dataframe')
         log(sys.argv[1][2:8],f'{sys.argv[2]}_failed to load dataframe')
+    except IndexError:
+        print(f'{sys.argv[2]}_입력시간 데이터 없음')
+        log(sys.argv[1][2:8],f'{sys.argv[2]}_입력시간 데이터 없음')

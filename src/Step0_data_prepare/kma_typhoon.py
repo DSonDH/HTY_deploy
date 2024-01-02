@@ -18,7 +18,7 @@ def log(date,text):
     log_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+'/log'
     print(log_path)
     if os.path.isdir(log_path) == False: os.mkdir(log_path)
-    open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}')
+    open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
 def generate(date):
 
@@ -49,11 +49,11 @@ def generate(date):
                                         table_nm = table_name))
     dbConnection=alchemyEngine.connect()
 
-    service_key = 'TrZt_XjXSwi2bf141wsICw' #    JXrtTyHMTAC67U8hzGwASA
+    service_key = 'JXrtTyHMTAC67U8hzGwASA' #    JXrtTyHMTAC67U8hzGwASA,  TrZt_XjXSwi2bf141wsICw
     year = date[0:4]
 
     url=f'https://apihub.kma.go.kr/api/typ01/url/typ_lst.php?YY={year}&disp=0&help=0&authKey={service_key}'
-    content = requests.get(url)
+    content = requests.get(url, timeout=60)
     text = content.text.split('\n')[2:-2]
     if len(text)==0:
         print(f"kma_typhoon.py_{year}년도 태풍 정보 없음")
@@ -66,7 +66,7 @@ def generate(date):
             df_temp.sort_values('timestamp',inplace=True)
             df_temp = df_temp.set_index('timestamp')
             df_temp=df_temp.resample(rule='H').last()
-            df_temp['source']='typhoon'
+            df_temp['source']='kma_typhoon'
             df_temp['site']=station
             df_temp['typhoon_ap_0']=0
             df_temp['typhoon_ap_12']=0
@@ -81,6 +81,7 @@ def generate(date):
 
     df = pd.DataFrame(text)[0].str.split(expand=True)
     typhoon_lst = df[1].values.tolist()
+    print(typhoon_lst)
 
     # url = 'http://apis.data.go.kr/1360000/TyphoonInfoService/getTyphoonInfo'
     # params ={'serviceKey' : 'K6Oy9S7B%2FiG7nuBzA4vu%2F4RMUHd2mfO86KV1rwRHP25s4VQtNlVsBk8pMY%2Bu1ypU%2BfrpMF4dlYa0cGwPROS6Gw%3D%3D', 'pageNo' : '1', 'numOfRows' : '10', 'dataType' : 'XML', 'fromTmFc' : '20120928', 'toTmFc' : '20120928' }
@@ -88,13 +89,14 @@ def generate(date):
     tot = pd.DataFrame()
     period = []
     period_index=[]
-    for i in range(len(typhoon_lst)):    
+    for i in range(len(typhoon_lst)):
+        print(f'태풍번호:{str(i+1)}')
         wind_num = typhoon_lst[i]
         
         # url = f'https://apihub.kma.go.kr/api/typ01/url/typ_now.php?tm={year}&mode=1&disp=1&help=2&authKey={service_key}'
         
         url = f'https://apihub.kma.go.kr/api/typ01/url/typ_data.php?YY={year}&typ={wind_num}&seq=&mode=3&disp=0&help=0&authKey={service_key}'
-        response = requests.get(url)
+        response = requests.get(url, timeout=60)
         content = response.text
         # text = content.split('\n')[2:-2]
         text = content.split('\n')[2:-2]
@@ -201,7 +203,7 @@ def generate(date):
         kma_typhoon =kma_typhoon.set_index('timestamp')
         kma_typhoon =kma_typhoon.resample(rule='H').last()
 
-        kma_typhoon['source']='typhoon'
+        kma_typhoon['source']='kma_typhoon'
         kma_typhoon['site']=station
         kma_typhoon=kma_typhoon.reset_index().rename(columns={"index": "timestamp"})
         kma_typhoon=kma_typhoon[['timestamp', 'typhoon_ap_0', 'typhoon_ap_1', 'typhoon_ap_2', 'typhoon_ws_0', 'typhoon_ws_1', 'typhoon_ws_2', 'source','site']]

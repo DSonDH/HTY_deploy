@@ -40,7 +40,7 @@ def log(date,text):
     log_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+'/log'
     print(log_path)
     if os.path.isdir(log_path) == False: os.mkdir(log_path)
-    open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}')
+    open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
 def generate_csv(date, id):
     new_connection = "dbname={dbname} user={user} host={host} password={password} port={port}".format(dbname=dbname,
@@ -64,36 +64,32 @@ def generate_csv(date, id):
         log(date,f"kma_buoy.py_db connection failed")
         exit()
 
-    service_key='TrZt_XjXSwi2bf141wsICw' # TrZt_XjXSwi2bf141wsICw    JXrtTyHMTAC67U8hzGwASA
-    date_set=[]
-    list_df=[]
-    for i in range(24):
-        date_set.append((datetime(int(date[:4]), int(date[4:6]), int(date[6:8]))+timedelta(hours=1)*i).strftime("%Y%m%d%H%M"))
-    for date_num in date_set:
-        try:
-            url=f'https://apihub.kma.go.kr/api/typ01/url/kma_buoy.php?tm={date_num}&stn={id}&help=0&authKey={service_key}'
-            response = requests.get(url)
-            content = response.text
-            text = content.split('\n')[-3:-2]
-        except:
-            print(f"kma_buoy.py_{id} 연결 실패")
-            log(date,f"kma_buoy.py_{id} 연결 실패")
-            continue
-        if text[0].startswith('#'):
-            print(f"kma_buoy.py_{id}_{date_num} 데이터 없음")
-            log(date,f"kma_buoy.py_{id}_{date_num} 데이터 없음")
-            continue
-        # if text[0].startswith("#"):
-        #     continue
-        df = pd.DataFrame(text)[0].str.split(expand=True)
-        col_list = ['시간','지점번호','풍향','풍속','GUST풍속','풍향1','풍속1','GUST풍속1','해면기압','상대습도','기온','온도',
-                '최대파고','유의파고','평균파고','파주기','파향']
-        df.columns = col_list        
-        col_name =['시간','풍속','해면기압','유의파고']
-        df = df[col_name]
-        list_df.append(df)
+    service_key='JXrtTyHMTAC67U8hzGwASA' # TrZt_XjXSwi2bf141wsICw    JXrtTyHMTAC67U8hzGwASA
+    # date_set=[]
+    # list_df=[]
+    # for i in range(24):
+    #     date_set.append((datetime(int(date[:4]), int(date[4:6]), int(date[6:8]))+timedelta(hours=1)*i).strftime("%Y%m%d%H%M"))
+    # for date_num in date_set:
     try:
-        df_result = pd.concat(list_df,ignore_index=True)
+        #url=f'https://apihub.kma.go.kr/api/typ01/url/kma_buoy.php?tm={date_num}&stn={id}&help=0&authKey={service_key}'
+        url=f'https://apihub.kma.go.kr/api/typ01/url/kma_buoy2.php?tm1={date}0000&tm2={date}2359&stn={id}&help=0&authKey={service_key}'
+        response = requests.get(url, timeout=60)
+        content = response.text
+        text = content.split('\n')
+        text = [item for item in text if '#' not in item]
+        text = [item.replace(' ','').replace(',=','').split(',') for item in text]
+    except:
+        print(f"kma_buoy.py_{id}_{date} 연결 실패")
+        log(date,f"kma_buoy.py_{id}_{date} 연결 실패")
+    df = pd.DataFrame(text)
+    col_list = ['시간','지점번호','풍향','풍속','GUST풍속','풍향1','풍속1','GUST풍속1','해면기압','상대습도','기온','온도',
+            '최대파고','유의파고','평균파고','파주기','파향','_1','_2']
+    df.columns = col_list        
+    col_name =['시간','풍속','해면기압','유의파고']
+    df_result = df.loc[:,col_name]
+    #list_df.append(df)
+    try:
+        #df_result = pd.concat(list_df,ignore_index=True)
         df_result['시간']=pd.to_datetime(df_result['시간'])
         df_result.rename(columns={'시간':'timestamp', '풍속':'ws', '해면기압':'ap', '유의파고':'wh'},inplace=True)
         df_result['source']='kma_buoy'
@@ -128,7 +124,10 @@ def generate_csv(date, id):
         df_result.rename(columns={'ws':'kma_ws'},inplace=True)
         df_result.rename(columns={'ap':'kma_ap'},inplace=True)
         df_result.rename(columns={'wh':'kma_wh'},inplace=True)
-        df_result=df_result.fillna(-99)
+        if df_result.isnull().values.any():
+            print(f"kma_buoy.py_{id}_{date} 일부 결측")
+            log(date,f"kma_buoy.py_{id}_{date} 일부 결측")
+            df_result=df_result.fillna(-99)
         df_result.to_sql('twh_inputs',dbConnection,if_exists="append",index=False)
         print(df_result)
     except:
