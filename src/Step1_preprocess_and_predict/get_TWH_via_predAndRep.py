@@ -19,11 +19,9 @@ sys.path.append("/home/sdh/HTY")
 from data.recorded_dates import (
     when_NM_replace_AIpred,
 )
-from Step2_pre_train_ml import load_obs_data, Custom_kfold_CV
-from Step2_kfold_cross_validation import evaluate_kfoldCV_ML
-from utils_step4 import (
-    replace_yhat_with_NM,
-)
+
+from pipeline_inference import pipeline_inference
+from pipeline_preprocess import pipeline_preprocess
 
 
 def reproduce_using_prediction_readingLog(
@@ -86,13 +84,21 @@ def reproduce_using_prediction_readingLog(
                 sites = [item.split("_")[-1][:-4] for item in csvs]
                 cfg.y_keyword = "buoyKMA"
 
-            if cfg.station == "Janghang" and feature == "riverHeight":
-                # 장항 riverHeight 예외처리
-                csvs = os.listdir(f"{cfg.data_path}/{cfg.station}/홍수통제소")
-                sites = [item.split("_")[-1][:-4] for item in csvs]
-                cfg.sites = sites
-            else:
-                cfg.sites = sites
+    if cfg.station == "incheon" and len(X.columns) != 90:
+        logger(
+            cfg,
+            "get_TWH_via_predAndRep->reproduce_using_predicton: 인천 predict할때 X칼럼갯수 90개가 아님!",
+        )
+    elif cfg.station == "janghang" and len(X.columns) != 97:
+        logger(
+            cfg,
+            "get_TWH_via_predAndRep->reproduce_using_predicton: 장항 predict할때  X칼럼갯수 97개가 아님!",
+        )
+    elif cfg.station == "tongyeong" and len(X.columns) != 111:
+        logger(
+            cfg,
+            "get_TWH_via_predAndRep->reproduce_using_predicton: 통영 predict할때  X칼럼갯수 111개가 아님!",
+        )
 
             for site_idx, site in enumerate(sites):
                 cfg.site = site
@@ -103,11 +109,9 @@ def reproduce_using_prediction_readingLog(
                 )
                 target_predict += f"{cfg.models[0]}_{roc}"
 
-                # model
-                model_predict_path = list(
-                    (Path(target_predict)).glob(f"**/model_{site}.h5")
-                )[0]
-                model_predict = joblib.load(model_predict_path)
+        cfg.pred_feature = feature
+        site_idx = int(col.split("_")[0][-1]) - 1
+        cfg.site_idx = site_idx
 
                 # scaler
                 scaler_predict_path = list(
@@ -404,15 +408,7 @@ def reproduce_using_prediction_readingLog(
             obs_infer_step4.filter(like="infer").columns[0]
         ]
 
-        df_final[f"TWH_gt{pred_idx + 1:02d}"] = gt_TWH_lag_tmp[
-            gt_TWH_lag_tmp.filter(like=f"_future{pred_idx + 1:02d}").columns[0]
-        ]
-
-        assert (
-            sum(df_final.sort_index().index != df_final.index) == 0
-        ), "time index become distorted somewhere !!"
-        # print(f"pred hour {pred_idx + 1} : {scores}")
-
+    # TODO: save to pkl
     df_final.to_csv(
         f"{cfg.meta_save_path}/df_TWHbyPredAIModel_{cfg.station}_{train_or_test}.csv",
         encoding="euc-kr",

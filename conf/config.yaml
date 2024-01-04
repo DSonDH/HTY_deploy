@@ -37,8 +37,7 @@ check_feature_importance: false
 
 # ============== iteration lists
 # 항별로 pred_features에 예외가 생겨서 station는 따로 for loop 돌림
-for_loop_items: [pred_features, models, pred_hours]
-stations: [Janghang, Tongyeong, Incheon, ]  # FIXME:
+stations: [janghang, tongyeong, incheon, ]  # FIXME:
 pred_features: [ap, ws, wh , residual, ] # ap, ws, wh , residual  # wp, 
 input_features: [ap, ws, wh , residual, rain, solarRadiation, riverHeight]
 input_feature_kor: [기압, 풍속, 파고, 조위잔차, 강수량, 일사량, 강수위]
