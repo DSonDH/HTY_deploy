@@ -12,7 +12,6 @@ import torchvision.transforms as transforms
 import warnings
 
 from tqdm.contrib.concurrent import process_map
-
 from sklearn.preprocessing import (
     PowerTransformer,
     QuantileTransformer,
@@ -24,10 +23,13 @@ from sklearn.preprocessing import (
 # miscellaneous util files
 def logger(str_date_ymd: str, message: str) -> None:
     """현재 날짜에 맞는 파일이름의 파일이 없으면 새로 쓰기, 있으면 append"""
+
     log_path = str(pathlib.Path(os.path.abspath(".")).parent.parent) + "/log"
+
     if os.path.isdir(log_path) == False:
         os.mkdir(log_path)
-    open(f"{log_path}/{date[2:]}.txt", "a").write(f"{text}\n")
+
+    open(f"{log_path}/{str_date_ymd}.txt", "a").write(f"{message}\n")
 
 
 def get_intersection_fill_nan(df: pd.DataFrame, toi: pd.DatetimeIndex) -> pd.DataFrame:

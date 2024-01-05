@@ -1,20 +1,17 @@
 from typing import Union
 
 import os
-import sys
 import joblib
 import pandas as pd
 import numpy as np
 import argparse
-import datetime
 
 from pathlib import Path
 from omegaconf import DictConfig, OmegaConf
+from datetime import datetime
 
-sys.path.append("/home/sdh/HTY")
 from pipeline_inference import pipeline_inference
 from pipeline_preprocess import pipeline_preprocess
-
 from utils import logger, convert_pred_hours, get_singleColName_from_multiCol
 
 
@@ -31,139 +28,130 @@ def reproduce_using_prediction_readingLog(
 
     # =====================================
     # prediction 단계
-    if not os.path.exists(cfg.meta_save_path):
-        os.makedirs(cfg.meta_save_path)
 
-    cfg.is_step4_predictStep = True  # 중요한 변수임. 이걸로 데이터 쓸데없이 날라가지 않게 제어해야함.
-
-    pred_feature_list = ["ap", "wh", "ws", "residual"]
-    if cfg.station == "Janghang":
-        pred_feature_list.append("riverHeight")
-
+    list_all_models = os.listdir(f"models/twh/")
     cfg.is_timeseries_forecast = True
     cfg.do_diff_input = True
-    
-    pickle_fileName = f"X_predict_dict_{cfg.station}_{train_or_test}.pkl"
 
-    if not os.path.exists(f"{cfg.meta_save_path}/{pickle_fileName}"):
-        X_predict_dict = {}
-        for feature in pred_feature_list:
-            cfg.pred_feature = feature
-            cfg.pred_features = feature
+    X = joblib.load(
+        f"{cfg.meta_path}/{cfg.str_time_ymd}/{cfg.station}_{cfg.str_time_ymd}.pkl"
+    )
 
-            if feature == "residual":
-                sites = ["allSite"]
-            else:
-                csvs = os.listdir(f"{cfg.data_path}/{cfg.station}/해양기상부이")
-                sites = [item.split("_")[-1][:-4] for item in csvs]
-                cfg.y_keyword = "buoyKMA"
-
-
-    for site_idx, site in enumerate(sites):
-        cfg.site = site
-
-        outputPath_target = (
-            f"./outputs/log_{cfg.step4.exp_name_predict}/{cfg.station}/{site}/"
-            + f"{cfg.pred_hour}/{feature}/"
-        )
-        outputPath_target += f"{cfg.models[0]}_{roc}"
-
+    X_predict_dict = {}
+    # for all given X's columns
+    for feature in X.columns:
         cfg.pred_feature = feature
-        site_idx = int(col.split("_")[0][-1]) - 1
-        cfg.site_idx = site_idx
-
-        # scaler
-        scaler_predict_path = list(
-            (Path(outputPath_target)).glob("**/scaler_X_cv1.h5")
-        )[0]
-        cfg.scaler_save_path = scaler_predict_path.parent
-
-        # data load
-        X, meta = pipeline_preprocess(cfg)
-
-        # error check
-        if True:
-            logger(
-                cfg,
-                "get_TWH_via_predAndRep->reproduce_using_predicton: 인천 predict할때 X칼럼갯수 90개가 아님!",
-            )
-
-        if cfg.station == "incheon" and len(X.columns) != 90:
-            logger(
-                cfg,
-                "get_TWH_via_predAndRep->reproduce_using_predicton: 인천 predict할때 X칼럼갯수 90개가 아님!",
-            )
-        elif cfg.station == "janghang" and len(X.columns) != 97:
-            logger(
-                cfg,
-                "get_TWH_via_predAndRep->reproduce_using_predicton: 장항 predict할때  X칼럼갯수 97개가 아님!",
-            )
-        elif cfg.station == "tongyeong" and len(X.columns) != 111:
-            logger(
-                cfg,
-                "get_TWH_via_predAndRep->reproduce_using_predicton: 통영 predict할때  X칼럼갯수 111개가 아님!",
-            )
-
-
-        (
-            infer_test, X_obs_one_feature_predict
-        ) = pipeline_inference(
-            cfg,
-            0,
-            X,
-            y_obs,
-            None,
-            None,
-            meta,
-            cv,
-            pd.DataFrame(),
-            trained_model=model_predict,
-        )
+        cfg.pred_features = feature
 
         if feature == "residual":
-            X_obs_one_feature_predict_select = X_obs_one_feature_predict.filter(
-                like=feature
-            ).loc[infer_test.index]
-
-        elif cfg.station == "Janghang" and feature == "riverHeight":
-            X_obs_one_feature_predict_select = (
-                X_obs_one_feature_predict.filter(like=feature)
-                .filter(like=f"riverHeight{site_idx + 1}")
-                .loc[infer_test.index]
-            )
+            sites = ["allSite"]
         else:
-            X_obs_one_feature_predict_select = (
-                X_obs_one_feature_predict.filter(like=feature)
-                .filter(like=f"{cfg.y_keyword}{site_idx + 1}")
-                .loc[infer_test.index]
+
+            #FIXME:TODO: debug from here !
+            sites = [
+                item.split("_")[2]
+                for item in list_all_models
+                if f"{cfg.station}" in item and feature in item
+            ]
+
+            cfg.y_keyword = "buoyKMA"
+
+        logger(cfg.str_time_ymd, "log file generation test!")
+
+        for idx_site, site in enumerate(sites):
+            cfg.site = site
+
+            outputPath_target = (
+                f"./outputs/log_{cfg.step4.exp_name_predict}/{cfg.station}/{site}/"
+                + f"{cfg.pred_hour}/{feature}/"
             )
-        model_predict_out = infer_test.filter(like="infer")
+            outputPath_target += f"{cfg.models[0]}_{roc}"
 
-        oneFeat_oneSite = pd.concat(
-            [X_obs_one_feature_predict_select, model_predict_out], axis=1
-        )
-        X_predict_dict.update({f"{cfg.station}_{site}_{feature}": oneFeat_oneSite})
-        assert (
-            len(oneFeat_oneSite.columns) == 31
-        ), "input or inference time has missing informations!"
+            cfg.pred_feature = feature
+            idx_site = int(col.split("_")[0][-1]) - 1
+            cfg.site_idx = idx_site
 
-        joblib.dump(X_predict_dict, f"{cfg.meta_save_path}/{pickle_fileName}")
-    else:
-        X_predict_dict = joblib.load(f"{cfg.meta_save_path}/{pickle_fileName}")
+            # scaler
+            scaler_predict_path = list(
+                (Path(outputPath_target)).glob("**/scaler_X_cv1.h5")
+            )[0]
+            cfg.scaler_save_path = scaler_predict_path.parent
 
-    #
+            # data load
+            X, meta = pipeline_preprocess(cfg, X)
+
+            # error check
+            if cfg.station == "incheon" and len(X.columns) != 90:
+                logger(
+                    cfg,
+                    "get_TWH_via_predAndRep->reproduce_using_predicton: "
+                    + "인천 predict할때 X칼럼갯수 90개가 아님!",
+                )
+            elif cfg.station == "janghang" and len(X.columns) != 97:
+                logger(
+                    cfg,
+                    "get_TWH_via_predAndRep->reproduce_using_predicton: "
+                    + "장항 predict할때 X칼럼갯수 97개가 아님!",
+                )
+            elif cfg.station == "tongyeong" and len(X.columns) != 111:
+                logger(
+                    cfg,
+                    "get_TWH_via_predAndRep->reproduce_using_predicton: "
+                    + "통영 predict할때 X칼럼갯수 111개가 아님!",
+                )
+
+            (infer_test, X_obs_one_feature_predict) = pipeline_inference(
+                cfg,
+                0,
+                X,
+                y_obs,
+                None,
+                None,
+                meta,
+                cv,
+                pd.DataFrame(),
+                trained_model=model_predict,
+            )
+
+            if feature == "residual":
+                X_obs_one_feature_predict_select = X_obs_one_feature_predict.filter(
+                    like=feature
+                ).loc[infer_test.index]
+
+            elif cfg.station == "Janghang" and feature == "riverHeight":
+                X_obs_one_feature_predict_select = (
+                    X_obs_one_feature_predict.filter(like=feature)
+                    .filter(like=f"riverHeight{idx_site + 1}")
+                    .loc[infer_test.index]
+                )
+            else:
+                X_obs_one_feature_predict_select = (
+                    X_obs_one_feature_predict.filter(like=feature)
+                    .filter(like=f"{cfg.y_keyword}{idx_site + 1}")
+                    .loc[infer_test.index]
+                )
+            model_predict_out = infer_test.filter(like="infer")
+
+            oneFeat_oneSite = pd.concat(
+                [X_obs_one_feature_predict_select, model_predict_out], axis=1
+            )
+            X_predict_dict.update({f"{cfg.station}_{site}_{feature}": oneFeat_oneSite})
+            assert (
+                len(oneFeat_oneSite.columns) == 31
+            ), "input or inference time has missing informations!"
+
+    joblib.dump(
+        X_predict_dict,
+        f"{cfg.meta_path}/{cfg.str_time_ymd}/{cfg.station}_{cfg.str_time_ymd}_24Hpred.pkl",
+    )
+
     # ==========================================================================
     # TODO merge X_reproduce with y_predicted each feature
     # ==========================================================================
     #
-    cfg.is_step4_predictStep = False  # 중요한 변수임. 이걸로 데이터 쓸데없이 날라가지 않게 제어해야함.
     cfg.is_timeseries_forecast = False
     cfg.do_diff_input = False
     cfg.exp_name = cfg.step4.exp_name_reproduce
-    cfg.processed_obs_path = (
-        f"{processed_obs_path}/{cfg.station}_"
-        + f"{cfg.data_obs_suffix}_reproduce_TyphoonV2.pkl"
-    )
     sites = ["allSite"]
     cfg.sites = sites
     cfg.site = sites[0]
@@ -203,7 +191,7 @@ def reproduce_using_prediction_readingLog(
     # =====================================
     # laod reproduce data
     Xy_reproduce = joblib.load(
-        f"{processed_obs_path}/{cfg.station}_{cfg.data_obs_suffix}_reproduce_TyphoonV2.pkl"
+        f"{cfg.meta_path}/{cfg.str_time_ymd}/{cfg.station}_{cfg.str_time_ymd}_24Hpred.pkl",
     )
 
     y_reproduce_gt = Xy_reproduce["y_residual"]
@@ -246,12 +234,12 @@ def reproduce_using_prediction_readingLog(
             data = X_predict_dict[f"{cfg.station}_{site_kor}_{feature}"].loc[intersect]
             data = data.filter(like=f"future")  # future 정보 선택
 
-            site_idx = sites.index(site_kor) + 1
+            idx_site = sites.index(site_kor) + 1
             toBeAppended = pd.DataFrame(
                 index=data.index,
                 data=data.values.squeeze(),
                 columns=[
-                    f"{feature}-buoyKMA{site_idx}_future{i:02d}" for i in range(1, 25)
+                    f"{feature}-buoyKMA{idx_site}_future{i:02d}" for i in range(1, 25)
                 ],
             )
 
@@ -316,7 +304,7 @@ def reproduce_using_prediction_readingLog(
     model_reproduce = joblib.load(model_reproduce_path)
 
     df_final = pd.DataFrame(index=y_reproduce_gt.index)
-    print(f"\n {cfg.station} {train_or_test} step4 final prediction score !!!!")
+    print(f"\n {cfg.station} step4 final prediction score !!!!")
     for pred_idx in range(0, 24):
         X_reproduce_tmp = pd.DataFrame(index=X_dump.index, columns=X_reproduce.columns)
 
@@ -385,7 +373,7 @@ def reproduce_using_prediction_readingLog(
 
     # TODO: save to pkl
     df_final.to_csv(
-        f"{cfg.meta_save_path}/df_TWHbyPredAIModel_{cfg.station}_{train_or_test}.csv",
+        f"{cfg.meta_save_path}/df_TWHbyPredAIModel_{cfg.station}.csv",
         encoding="euc-kr",
     )
 
@@ -395,9 +383,7 @@ if __name__ == "__main__":
     base configure 설정
     항별로 pred_infer결과 (24시간 총수위 예측값 반환)
     """
-    parser = argparse.ArgumentParser(
-        description="HTY reproduce by using model prediction output"
-    )
+    parser = argparse.ArgumentParser(description="HTY main configure file")
     parser.add_argument(
         "--config_name",
         type=str,
@@ -409,12 +395,6 @@ if __name__ == "__main__":
     cfg_base = OmegaConf.load(f"./conf/{args.config_name}")
     cfg_base.is_step4 = True
     cfg_base.meta_save_path = f"data/processed/step4_meta/{cfg_base.exp_name}"
-
-    assert (
-        # "step4" in cfg_base.exp_name
-        cfg_base.step4.exp_name_predict is not None
-        and cfg_base.step4.exp_name_reproduce is not None
-    ), "this code is only for step4: reproduce TWH with predicted features"
     cfg_base.pred_hours = ["range(1_24_1)"]
     cfg_base.pred_hours_decoded = convert_pred_hours(cfg_base.pred_hours)
 
@@ -422,24 +402,19 @@ if __name__ == "__main__":
     cfg_base.roc = roc
     cfg_base.best_criteria = cfg_base.best_criteria[roc]
     cfg_base.model_name = "lgb"
-    base_exp_name = cfg_base.exp_name
-    cfg_base.exp_name_step4 = base_exp_name
 
-    if not os.path.exists(cfg_base.save_dir):
-        os.makedirs(cfg_base.save_dir)
-
-    datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')
+    time_now = datetime.now()
+    cfg_base.str_time_ymd = datetime.strftime(time_now, "%y%m%d")
+    cfg_base.meta_path = "meta"
 
     # =================
-
     for station in cfg_base.stations:
         df_record_recored = False
-        # for station in ["Janghang"]:
         cfg_base.station = station
 
         cfg = cfg_base.copy()
-        # 어차피 예측시간 1개니깐 하드코딩함
-        cfg.pred_hour = cfg.pred_hours[0]
+
+        cfg.pred_hour = cfg.pred_hours[0]  # 어차피 예측시간 1개니깐 하드코딩함
         cfg.pred_hour_decoded = cfg.pred_hours_decoded[0]
 
         if not os.path.exists(

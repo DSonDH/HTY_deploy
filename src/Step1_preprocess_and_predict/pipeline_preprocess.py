@@ -1,15 +1,9 @@
-import os
-import numpy as np
 import pandas as pd
-import joblib
 
 from typing import Union
 from omegaconf import OmegaConf
-from utils import (
-    logger,
-    apply_dataTransformer,
-    apply_fn_each_feature_inverse,
-)
+from utils import logger
+
 
 def replace_kma_outlier(X: pd.DataFrame, feature: str) -> pd.DataFrame:
     feat_site1 = X.filter(like=f"{feature}-buoyKMA1")
@@ -24,7 +18,7 @@ def replace_kma_outlier(X: pd.DataFrame, feature: str) -> pd.DataFrame:
     elif feature == "wh":
         feat_mask_site1 = feat_site1 == 0
         feat_mask_site2 = feat_site2 == 0
-    
+
     for i, bool in enumerate(feat_mask_site1.values[0]):
         if bool and i > 0:
             feat_site1[i] = feat_site1[i - 1]
@@ -92,5 +86,5 @@ def pipeline_preprocess(cfg: OmegaConf, X: pd.DataFrame) -> Union[pd.DataFrame, 
     X[feat_res.columns] = feat_res
 
     # ws 6시간 평균처리: 현업화에서는 이미 처리된걸 받기로 약속했으니 여기서 할거 없음
-    
+
     return X, meta
