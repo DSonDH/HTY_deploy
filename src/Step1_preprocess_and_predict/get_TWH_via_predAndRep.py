@@ -6,6 +6,7 @@ import joblib
 import pandas as pd
 import numpy as np
 import argparse
+import datetime
 
 from pathlib import Path
 from omegaconf import DictConfig, OmegaConf
@@ -25,7 +26,7 @@ def reproduce_using_prediction_readingLog(
     한 항에 대해서
     1. 24h predition
     2. 1번 결과를 훑으며 reproduction
-    3. 결과 반환
+    3. 2번 결과 반환, 2번의 입력자료를 meta에 저장
     """
 
     # =====================================
@@ -427,27 +428,21 @@ if __name__ == "__main__":
     if not os.path.exists(cfg_base.save_dir):
         os.makedirs(cfg_base.save_dir)
 
+    datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')
+
     # =================
-    for dataSet in [
-        "trainSet",
-        "testSet",
-    ]:
-        if dataSet == "trainSet":
-            cfg_base.analyze_trainSet = True
-        else:
-            cfg_base.analyze_trainSet = False
 
-        for station in cfg_base.stations:
-            df_record_recored = False
-            # for station in ["Janghang"]:
-            cfg_base.station = station
+    for station in cfg_base.stations:
+        df_record_recored = False
+        # for station in ["Janghang"]:
+        cfg_base.station = station
 
-            cfg = cfg_base.copy()
-            # 어차피 예측시간 1개니깐 하드코딩함
-            cfg.pred_hour = cfg.pred_hours[0]
-            cfg.pred_hour_decoded = cfg.pred_hours_decoded[0]
+        cfg = cfg_base.copy()
+        # 어차피 예측시간 1개니깐 하드코딩함
+        cfg.pred_hour = cfg.pred_hours[0]
+        cfg.pred_hour_decoded = cfg.pred_hours_decoded[0]
 
-            if not os.path.exists(
-                f"{cfg.meta_save_path}/df_TWHbyPredAIModel_{cfg.station}_{dataSet}.csv"
-            ):
-                reproduce_using_prediction_readingLog(cfg, roc)
+        if not os.path.exists(
+            f"{cfg.meta_save_path}/df_TWHbyPredAIModel_{cfg.station}.csv"
+        ):
+            reproduce_using_prediction_readingLog(cfg, roc)

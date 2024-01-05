@@ -12,5 +12,8 @@ from utils import (
 )
 
 
-def save_to_outputDB():
-    """ """
+def pipeline_SHAP() -> any:
+    """
+    calculate SHAP value
+    """
+    print()

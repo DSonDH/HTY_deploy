@@ -2,6 +2,8 @@ from typing import List, Union, Tuple
 from PIL import Image
 from omegaconf import OmegaConf, DictConfig
 
+import os
+import pathlib
 import omegaconf
 import optuna
 import numpy as np
@@ -18,10 +20,14 @@ from sklearn.preprocessing import (
     MinMaxScaler,
 )
 
+
 # miscellaneous util files
-def logger(cfg: OmegaConf, message: str) -> None:
-    print()
-    """ 현재 날짜에 맞는 파일이름의 파일이 없으면 새로 쓰기, 있으면 append"""
+def logger(str_date_ymd: str, message: str) -> None:
+    """현재 날짜에 맞는 파일이름의 파일이 없으면 새로 쓰기, 있으면 append"""
+    log_path = str(pathlib.Path(os.path.abspath(".")).parent.parent) + "/log"
+    if os.path.isdir(log_path) == False:
+        os.mkdir(log_path)
+    open(f"{log_path}/{date[2:]}.txt", "a").write(f"{text}\n")
 
 
 def get_intersection_fill_nan(df: pd.DataFrame, toi: pd.DatetimeIndex) -> pd.DataFrame:
@@ -350,7 +356,7 @@ def apply_dataTransformer(
                     transformer_tmp, y_tr, y_val, y_te, idxes_y
                 )
                 processed_y_feat_names.append(feat_x)
-    
+
     # transform 안된 y feature들 나중에 모아서 처리.
     if cfg.is_regressor:
         unprocessed_y_feat_names = y_features_unique - set(processed_y_feat_names)
