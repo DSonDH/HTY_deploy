@@ -8,7 +8,6 @@ from omegaconf import OmegaConf
 from Step2_pre_train_ml import Custom_kfold_CV
 
 from utils import (
-    edit_params_to_optuna_style,
     apply_dataTransformer,
     apply_fn_each_feature_inverse,
 )
@@ -35,17 +34,6 @@ def feedforward(
 
     if X_obs is not None:
         assert X_obs.dtypes.value_counts().size > 0, "No any feature is remained !"
-
-    if trained_model is None:
-        if cfg.is_singlerun:
-            edited_params = cfg.default_params
-        else:
-            # new suggested hparams는 cv밖에서 만들어서 cv별 동일하게 적용
-            edited_params = edit_params_to_optuna_style(trial, cfg.tuning_params.copy())
-
-        edited_params.update(cfg.fixed_params)
-        edited_params["num_outputs"] = cfg.num_outputs
-        edited_params["is_regressor"] = cfg.is_regressor
 
     # add month onehot
     df_month_onehot = pd.DataFrame(

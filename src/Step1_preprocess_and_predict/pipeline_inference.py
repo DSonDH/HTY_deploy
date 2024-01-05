@@ -40,7 +40,6 @@ def pipeline_inference(
     for in_feat in cfg.input_features:
         # 특징별로 시간순서 정렬이 다르다면, 그 특징만 재정렬해서 합치면 되는데
         # 귀찮아서 일단 전처리 코드 탓으로 돌림. 일단 내 코드에서는 문제 안생김
-        X_obs_tmp = X_obs.filter(like=in_feat)
         if cfg.merging_each_site_fashion == "column":
             assert cfg.head_mechanism not in [
                 "iterative",
@@ -55,43 +54,26 @@ def pipeline_inference(
                 column_select.append(col)
                 break
     X_obs = X_obs[column_select]
-
     X_te = X_obs.values
-
-    assert X_tr.ndim == 2, "only 2d obs data is considered for ml"
+    assert X_te.ndim == 2, "only 2d obs data is considered for ml"
 
     # aaply_transformer : scaler or distribution-transformer
     transformer_stack = []
-    if cfg.do_scaling or cfg.do_distribution_convert:
-        if cfg.do_scaling:
-            transformer_path = f"{cfg.scaler_save_path}/scaler_X_{cfg.station}.h5"
-        elif cfg.do_distribution_convert:
-            transformer_path = (
-                f"{cfg.scaler_save_path}/distTransformer_X_{cfg.station}.h5"
-            )
+    if cfg.do_scaling:
+        transformer_path = f"{cfg.scaler_save_path}/scaler_X_{cfg.station}.h5"
 
         is_dataTransformer_exist = os.path.exists(transformer_path)
         if is_dataTransformer_exist:
             fn_scale = joblib.load(transformer_path)
         (
             fn_scale,
-            X_tr,
-            X_val,
             X_te,
-            y_tr,
-            y_val,
-            y_te,
         ) = apply_dataTransformer(
             cfg,
             "scaling" if cfg.do_scaling else "transformer",
             X_obs,
             y_obs,  # FIXME: y_obs없이 돌아가도록 해야함...
-            X_tr,
-            X_val,
             X_te,
-            y_tr,
-            y_val,
-            y_te,
             given_transformers=fn_scale if is_dataTransformer_exist else None,
         )
         transformer_stack.append(fn_scale)
@@ -130,12 +112,6 @@ def pipeline_inference(
     # TODO utils 함수로 치우기
     infer_test = model.predict(X_te)
 
-    # test result sanity check
-    try:
-        assert ~np.isnan(y_te).any(), "nan wasn't removed !"
-    except:
-        assert ~pd.isnull(y_te).any(), "nan wasn't removed !"
-
     if cfg.do_diff_input:
         infer_test_dummy = infer_test
         infer_test_cumsum = np.cumsum(infer_test_dummy, axis=1)
@@ -157,4 +133,4 @@ def pipeline_inference(
         infer_test = infer_test + nm_data_future.values
         obs = obs + nm_data_future.values
 
-    return infer_test
+    return infer_test, X_obs
