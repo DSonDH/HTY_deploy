@@ -79,7 +79,7 @@ refit: false
 
 # ============== pre-procesisng setting
 data_types: [조위관측소, 종관기상관측, 해양기상부이, 홍수통제소]
-data_path: data/model_input
+# data_path: data/model_input
 
 merging_each_site_fashion: column  # row, column 둘 중 하나.
 modality_to_use: obs  # img, obs, both 중 하나.

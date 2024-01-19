@@ -24,7 +24,7 @@ from sklearn.preprocessing import (
 def logger(str_date_ymd: str, message: str) -> None:
     """현재 날짜에 맞는 파일이름의 파일이 없으면 새로 쓰기, 있으면 append"""
 
-    log_path = str(pathlib.Path(os.path.abspath(".")).parent.parent) + "/log"
+    log_path = str(pathlib.Path(os.path.abspath("."))) + "/log/"
 
     if os.path.isdir(log_path) == False:
         os.mkdir(log_path)
@@ -192,29 +192,20 @@ def apply_fn_each_feature_inverse(
     cfg: OmegaConf,
     transformers: dict,
     data: np.ndarray,
-    y_features: list,
 ) -> tuple:
     """Apply inverse transform for each feature only for test y set
     # TODO: 세번째 인자로 들어가는 값이 참조형으로 들어가서 원본까지 변경된다
-    scaling 대상의 어떤 인덱스가 어떤 특징인지 모르니까
-    그걸 알기위해 y_feature를 함께 활용함
     """
+    transformer_tmp = transformers[cfg.feat_name_with_site]
 
-    assert data is not None, "invalid inverse target"
-
-    y_features_unique = set([item.split("_")[0] for item in y_features])
-
-    for feat_name in y_features_unique:
-        transformer_tmp = transformers[feat_name]
-
-        if data.ndim == 1:
-            data = transformer_tmp.inverse_transform(np.expand_dims(data, axis=1))
-        else:
-            idxes_y = [i for i, item in enumerate(y_features) if feat_name in item]
-            for tmp_idx in idxes_y:
-                data[:, tmp_idx] = transformer_tmp.inverse_transform(
-                    np.expand_dims(data[:, tmp_idx], axis=1)
-                ).squeeze()
+    if data.ndim == 1:
+        data = transformer_tmp.inverse_transform(np.expand_dims(data, axis=1))
+    else:
+        # idxes_y = [i for i, item in enumerate(y_features_or_None) if feat_name in item]
+        for tmp_idx in range(data.shape[1]):
+            data[:, tmp_idx] = transformer_tmp.inverse_transform(
+                np.expand_dims(data[:, tmp_idx], axis=1)
+            ).squeeze()
 
     return data
 
@@ -247,7 +238,7 @@ def _transform_one_feature_each_timePoint(
 
     if d_val_or_None is not None:
         one_tp_val = d_val_or_None[:, indices]
-        for i in range(one_tp_tr.shape[1]):  # tr, val, te모두 같은 시간 길이를 갖는다는 가정
+        for i in range(one_tp_val.shape[1]):  # tr, val, te모두 같은 시간 길이를 갖는다는 가정
             one_tp_val[:, i] = fn.transform(
                 np.expand_dims(one_tp_val[:, i], axis=1)
             ).squeeze()
@@ -255,7 +246,7 @@ def _transform_one_feature_each_timePoint(
 
     if d_te_or_None is not None:
         one_tp_te = d_te_or_None[:, indices]
-        for i in range(one_tp_tr.shape[1]):  # tr, val, te모두 같은 시간 길이를 갖는다는 가정
+        for i in range(one_tp_te.shape[1]):  # tr, val, te모두 같은 시간 길이를 갖는다는 가정
             one_tp_te[:, i] = fn.transform(
                 np.expand_dims(one_tp_te[:, i], axis=1)
             ).squeeze()
@@ -268,13 +259,13 @@ def apply_dataTransformer(
     cfg: OmegaConf,
     mode: str,
     X_obs: pd.DataFrame,
-    y_obs: pd.DataFrame,
-    X_tr: np.ndarray,
-    X_val: np.ndarray,
-    X_te: np.ndarray,
-    y_tr: np.ndarray,
-    y_val: np.ndarray,
-    y_te: np.ndarray,
+    y_obs_or_None: pd.DataFrame,
+    X_tr: np.ndarray = None,
+    X_val: np.ndarray = None,
+    X_te: np.ndarray = None,
+    y_tr: np.ndarray = None,
+    y_val: np.ndarray = None,
+    y_te: np.ndarray = None,
     given_transformers: dict = None,
 ) -> tuple:
     """Apply scaler or distribution-transformer
@@ -307,9 +298,10 @@ def apply_dataTransformer(
     )
 
     # unique feature of y
-    y_features_unique = set(
-        [item.split("_")[0] for item in y_obs.filter(like=filter_y).columns]
-    )
+    if y_obs_or_None is not None:
+        y_features_unique = set(
+            [item.split("_")[0] for item in y_obs_or_None.filter(like=filter_y).columns]
+        )
 
     if mode == "distribution_convert":
         transformer_name = cfg.dist_transform_fn
@@ -350,9 +342,11 @@ def apply_dataTransformer(
 
         # regressor면 y에도 scaler 적용!
         # multi-output y 면 각각의 output 종류별로 각각의 시간에 transform 적용
-        if cfg.is_regressor:
+        if cfg.is_regressor and y_obs_or_None is not None:
             # 모든 lagging 다 가져와서 같이 처리
-            idxes_y = [i for i, item in enumerate(y_obs.columns) if feat_x in item]
+            idxes_y = [
+                i for i, item in enumerate(y_obs_or_None.columns) if feat_x in item
+            ]
             if len(idxes_y) > 0:
                 y_tr, y_val, y_te = _transform_one_feature_each_timePoint(
                     transformer_tmp, y_tr, y_val, y_te, idxes_y
@@ -360,11 +354,13 @@ def apply_dataTransformer(
                 processed_y_feat_names.append(feat_x)
 
     # transform 안된 y feature들 나중에 모아서 처리.
-    if cfg.is_regressor:
+    if cfg.is_regressor and y_obs_or_None is not None:
         unprocessed_y_feat_names = y_features_unique - set(processed_y_feat_names)
 
         for idx, feat_y in enumerate(list(unprocessed_y_feat_names)):
-            idxes_y = [i for i, item in enumerate(y_obs.columns) if feat_y in item]
+            idxes_y = [
+                i for i, item in enumerate(y_obs_or_None.columns) if feat_y in item
+            ]
 
             if given_transformers is not None and feat_y in given_transformers.keys():
                 transformer_tmp_y = given_transformers[feat_y]

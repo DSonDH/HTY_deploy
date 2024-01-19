@@ -33,7 +33,7 @@ def replace_kma_outlier(X: pd.DataFrame, feature: str) -> pd.DataFrame:
     return X
 
 
-def pipeline_preprocess(cfg: OmegaConf, X: pd.DataFrame) -> Union[pd.DataFrame, dict]:
+def pipeline_preprocess(cfg: OmegaConf, X: pd.DataFrame) -> (pd.DataFrame, dict):
     """
     X에서 특징 하나하나 빼내서 전처리 하기
     X에서 메타 빼내기
@@ -53,8 +53,8 @@ def pipeline_preprocess(cfg: OmegaConf, X: pd.DataFrame) -> Union[pd.DataFrame, 
 
     X = X.drop(columns=list(meta.keys()))
 
-    # TODO 수치모델 자료가 있고, X에 결측값이 있으면 수치모델로 덮어쓰는 로직.
-    # 일단은 수치모델 db예시가 없으므로 나중에 하기
+    # TODO:FIXME: 수치모델 자료가 있고, X에 결측값이 있으면 수치모델로 덮어쓰는 로직.
+    
     if X is not None and X.dtypes.value_counts().size <= 0:
         logger(
             cfg,

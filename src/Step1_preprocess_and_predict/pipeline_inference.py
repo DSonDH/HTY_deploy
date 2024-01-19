@@ -11,40 +11,31 @@ from utils import (
 )
 
 
-def pipeline_inference(
-    cfg: OmegaConf,
-    X_obs: pd.DataFrame,
-    meta: dict,
-    model: object = None,
-) -> any:
+def pipeline_inference(cfg: OmegaConf, X_obs: pd.DataFrame, meta: dict) -> any:
     """
     kfold evaluation 방식이므로, k개 연도를 돌아가면서 평가함
-    TODO:FIXME: assert를 logger쓰게 변형
+
     """
-    if X_obs is not None:
-        assert X_obs.dtypes.value_counts().size > 0, "No any feature is remained !"
+    # error check
+    if cfg.station == "incheon" and len(X_obs.columns) != 90:
+        logger(
+            cfg.str_time_ymd,
+            "pipeline_inference: 인천 predict할때 X칼럼갯수 90개가 아님!",
+        )
+    elif cfg.station == "janghang" and len(X_obs.columns) != 91:
+        # meta갯수 일단 따로 뺀 갯수임1
+        logger(
+            cfg.str_time_ymd,
+            "pipeline_inference: 장항 predict할때 X칼럼갯수 97개가 아님!",
+        )
+    elif cfg.station == "tongyeong" and len(X_obs.columns) != 111:
+        logger(
+            cfg.str_time_ymd,
+            "pipeline_inference: 통영 predict할때 X칼럼갯수 111개가 아님!",
+        )
 
-    # add month onehot
-    df_month_onehot = pd.DataFrame(
-        data=pd.get_dummies(X_obs.index.month),
-        index=X_obs.index,
-    )
-    df_month_onehot = df_month_onehot.rename(
-        columns={item: f"month{item}" for item in df_month_onehot.columns}
-    )
-
-    X_obs = pd.concat([X_obs, df_month_onehot], axis=1)
-
-    # lagging 순서가 중요한 특히 iter, chain 모드에서는
-    # lagging끝이 맨 왼쪽, lagging00이 맨 오른쪽에 있어야함.
-    for in_feat in cfg.input_features:
-        # 특징별로 시간순서 정렬이 다르다면, 그 특징만 재정렬해서 합치면 되는데
-        # 귀찮아서 일단 전처리 코드 탓으로 돌림. 일단 내 코드에서는 문제 안생김
-        if cfg.merging_each_site_fashion == "column":
-            assert cfg.head_mechanism not in [
-                "iterative",
-                "chain",
-            ], "this experiment only supports 'once' head mechanism"
+    if X_obs.ndim != 2:
+        logger(cfg.str_time_ymd, "pipeline_inference: X_obs is not 2d data!")
 
     # filter X_obs
     column_select = []
@@ -55,31 +46,32 @@ def pipeline_inference(
                 break
     X_obs = X_obs[column_select]
     X_te = X_obs.values
-    assert X_te.ndim == 2, "only 2d obs data is considered for ml"
 
     # aaply_transformer : scaler or distribution-transformer
     transformer_stack = []
     if cfg.do_scaling:
-        transformer_path = f"{cfg.scaler_save_path}/scaler_X_{cfg.station}.h5"
+        transformer_path = f"models/dataTransformer/scaler_X_{cfg.station}.h5"
 
         is_dataTransformer_exist = os.path.exists(transformer_path)
         if is_dataTransformer_exist:
             fn_scale = joblib.load(transformer_path)
         (
-            fn_scale,
+            all_transformers,
+            X_tr,
+            X_val,
             X_te,
+            y_tr,
+            y_val,
+            y_te,
         ) = apply_dataTransformer(
             cfg,
             "scaling" if cfg.do_scaling else "transformer",
             X_obs,
-            y_obs,  # FIXME: y_obs없이 돌아가도록 해야함...
-            X_te,
+            None,
+            X_te=X_te,
             given_transformers=fn_scale if is_dataTransformer_exist else None,
         )
         transformer_stack.append(fn_scale)
-
-        if not is_dataTransformer_exist:
-            joblib.dump(fn_scale, transformer_path)
 
     # 전 step과의 차이를 입력/출력값으로 설정
     if cfg.do_diff_input:
@@ -109,7 +101,15 @@ def pipeline_inference(
         )  # returning-a-view-versus-a-copy warining없애려고 이짓 함...
         X_obs = pd.concat([X_obs, typhoon_info], axis=1)
 
-    # TODO utils 함수로 치우기
+    if cfg.is_timeseries_forecast:
+        model = joblib.load(
+            f"models/twh/predict_{cfg.station}_{cfg.site}_{cfg.pred_feature}.h5"
+        )
+    else:
+        model = joblib.load(
+            f"models/twh/reproduce_{cfg.station}_{cfg.site}_{cfg.pred_feature}.h5"
+        )
+
     infer_test = model.predict(X_te)
 
     if cfg.do_diff_input:
@@ -123,7 +123,7 @@ def pipeline_inference(
         # 원래는 y_te를 inverse_scaling해서 써야함.
         # 그리고, 현재 y_te는 스케일링된 상태임. 다시 돌려놔야함
         infer_test = apply_fn_each_feature_inverse(
-            cfg, transformer_stack.pop(-1), infer_test, y_obs.columns
+            cfg, transformer_stack.pop(-1), infer_test
         )
 
     if "predict" in cfg.exp_name and (
