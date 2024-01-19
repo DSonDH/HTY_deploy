@@ -9,7 +9,6 @@ venv
 *.gz
 *.h5
 meta/**/*24Hpred.pkl
-meta/**/*24Hpred.pkl
 
 # deploy directory
 src/deploy/log/*
