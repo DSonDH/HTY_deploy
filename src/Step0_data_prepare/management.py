@@ -10,7 +10,7 @@ password = 'ust21'
 host_product = '192.168.121.234'
 dbname = 'tWH'
 port='5432'
-table_name = 'twh_inputs'
+table_name = 'twh_input'
 
 new_connection = "dbname={dbname} user={user} host={host} password={password} port={port}".format(dbname=dbname,
                                                                                                 user=user,
@@ -60,6 +60,7 @@ def generate(date):
 
     try: log(date,subprocess.run(['python','kma_typhoon.py',f'{date}'],check=True,capture_output=True,text=True).stdout)            # 태풍 (type6)
     except: subprocess.CalledProcessError: err_lst.append(['kma_typhoon.py', f'{date}'])
+    log(date, f'종료시각: {datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}')
 
 def drop_table():
     try:

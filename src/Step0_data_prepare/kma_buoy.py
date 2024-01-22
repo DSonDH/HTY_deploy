@@ -38,7 +38,6 @@ import pathlib
 
 def log(date,text):
     log_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+'/log'
-    print(log_path)
     if os.path.isdir(log_path) == False: os.mkdir(log_path)
     open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
@@ -128,8 +127,32 @@ def generate_csv(date, id):
             print(f"kma_buoy.py_{id}_{date} 일부 결측")
             log(date,f"kma_buoy.py_{id}_{date} 일부 결측")
             df_result=df_result.fillna(-99)
-        df_result.to_sql('twh_inputs',dbConnection,if_exists="append",index=False)
         print(df_result)
+
+        input_ws=pd.DataFrame()
+        input_ws['timestamp']=df_result['timestamp']
+        input_ws['source']=df_result['source']+'_ws'
+        input_ws['obs_post_id']=id
+        input_ws['item_code']='kma_ws'
+        input_ws['value']=df_result['kma_ws']
+        input_ws.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        
+        input_ap=pd.DataFrame()
+        input_ap['timestamp']=df_result['timestamp']
+        input_ap['source']=df_result['source']+'_ap'
+        input_ap['obs_post_id']=id
+        input_ap['item_code']='kma_ap'
+        input_ap['value']=df_result['kma_ap']
+        input_ap.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        
+        input_wh=pd.DataFrame()
+        input_wh['timestamp']=df_result['timestamp']
+        input_wh['source']=df_result['source']+'_wh'
+        input_wh['obs_post_id']=id
+        input_wh['item_code']='kma_wh'
+        input_wh['value']=df_result['kma_wh']
+        input_wh.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+
     except:
         print(f"kma_buoy.py_{id} 데이터 전체 결측")
         log(date,f"kma_buoy.py_{id} 데이터 전체 결측")
@@ -145,7 +168,30 @@ def generate_csv(date, id):
         df_result['kma_ap']=-99
         df_result['kma_wh']=-99
         print(df_result)
-        df_result.to_sql('twh_inputs',dbConnection,if_exists="append",index=False)
+
+        input_ws=pd.DataFrame()
+        input_ws['timestamp']=df_result['timestamp']
+        input_ws['source']=df_result['source']+'_ws'
+        input_ws['obs_post_id']=id
+        input_ws['item_code']='kma_ws'
+        input_ws['value']=df_result['kma_ws']
+        input_ws.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        
+        input_ap=pd.DataFrame()
+        input_ap['timestamp']=df_result['timestamp']
+        input_ap['source']=df_result['source']+'_ap'
+        input_ap['obs_post_id']=id
+        input_ap['item_code']='kma_ap'
+        input_ap['value']=df_result['kma_ap']
+        input_ap.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        
+        input_wh=pd.DataFrame()
+        input_wh['timestamp']=df_result['timestamp']
+        input_wh['source']=df_result['source']+'_wh'
+        input_wh['obs_post_id']=id
+        input_wh['item_code']='kma_wh'
+        input_wh['value']=df_result['kma_wh']
+        input_wh.to_sql('twh_input',dbConnection,if_exists="append",index=False)
     
 if __name__ == '__main__':
     generate_csv(sys.argv[1], sys.argv[2])

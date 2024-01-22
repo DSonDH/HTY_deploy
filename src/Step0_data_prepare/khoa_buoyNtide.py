@@ -20,7 +20,6 @@ import pathlib
 
 def log(date,text):
     log_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+'/log'
-    print(log_path)
     if os.path.isdir(log_path) == False: os.mkdir(log_path)
     open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
@@ -104,12 +103,21 @@ def generate_csv(date):
         oWH['khoa_ap']=np.NaN
         oWH['khoa_ws']=np.NaN
         oWH['source']="khoa_wh"
+        oWH['site']=site
         if oWH['khoa_wh'].isna().sum()>0:
             oWH['khoa_wh']=oWH['khoa_wh'].fillna(-99)
-            print(f"khoa_buoyNtide.py_{site} wave height api 부분 결측 발생")
-            log(date,f"khoa_buoyNtide.py_{site} wave height api 부분 결측 발생")
+            print(f"khoa_buoyNtide.py_{site} wave height api 일부 결측")
+            log(date,f"khoa_buoyNtide.py_{site} wave height api 일부 결측")
         print(oWH)
-        oWH.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+
+        input_oWH=pd.DataFrame()
+        input_oWH['timestamp']=oWH['timestamp']
+        input_oWH['source']=oWH['source']
+        input_oWH['obs_post_id']=site
+        input_oWH['item_code']='khoa_wh'
+        input_oWH['value']=oWH['khoa_wh']
+        input_oWH.to_sql('twh_input',dbConnection1,if_exists="append",index=False)
+
     except KeyError:
         print(f"khoa_buoyNtide.py_{site} wave height api 데이터 전체 결측")
         log(date,f"khoa_buoyNtide.py_{site} wave height api 데이터 전체 결측")
@@ -125,7 +133,13 @@ def generate_csv(date):
         oWH['khoa_ap']=np.NaN
         oWH['khoa_ws']=np.NaN
         print(oWH)
-        oWH.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+        input_oWH=pd.DataFrame()
+        input_oWH['timestamp']=oWH['timestamp']
+        input_oWH['source']=oWH['source']
+        input_oWH['obs_post_id']=site
+        input_oWH['item_code']='khoa_wh'
+        input_oWH['value']=oWH['khoa_wh']
+        input_oWH.to_sql('twh_input',dbConnection1,if_exists="append",index=False)
         
     
     #tidalBuWind
@@ -167,12 +181,19 @@ def generate_csv(date):
         tWS['khoa_ap']=np.NaN
         tWS['khoa_wh']=np.NaN
         tWS['source']="khoa_ws"
+        tWS['site']=site
         if tWS['khoa_ws'].isna().sum()>0:
             tWS['khoa_ws']=tWS['khoa_ws'].fillna(-99)
-            print(f"khoa_buoyNtide.py_{site} wind speed api 부분 결측 발생")
-            log(date,f"khoa_buoyNtide.py_{site} wind speed api 부분 결측 발생")
+            print(f"khoa_buoyNtide.py_{site} wind speed api 일부 결측")
+            log(date,f"khoa_buoyNtide.py_{site} wind speed api 일부 결측")
         print(tWS)
-        tWS.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+        input_tWS=pd.DataFrame()
+        input_tWS['timestamp']=tWS['timestamp']
+        input_tWS['source']=tWS['source']
+        input_tWS['obs_post_id']=site
+        input_tWS['item_code']='khoa_ws'
+        input_tWS['value']=tWS['khoa_ws']
+        input_tWS.to_sql('twh_input',dbConnection1,if_exists="append",index=False)
     except KeyError:
         print(f"khoa_buoyNtide.py_{site} wind speed api 데이터 전체 결측")
         log(date,f"khoa_buoyNtide.py_{site} wind speed api 데이터 전체 결측")
@@ -188,7 +209,13 @@ def generate_csv(date):
         tWS['khoa_ap']=np.NaN
         tWS['khoa_wh']=np.NaN
         print(tWS)
-        tWS.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+        input_tWS=pd.DataFrame()
+        input_tWS['timestamp']=tWS['timestamp']
+        input_tWS['source']=tWS['source']
+        input_tWS['obs_post_id']=site
+        input_tWS['item_code']='khoa_ws'
+        input_tWS['value']=tWS['khoa_ws']
+        input_tWS.to_sql('twh_input',dbConnection1,if_exists="append",index=False)
     
 
 
@@ -231,12 +258,19 @@ def generate_csv(date):
         tAP['khoa_ws']=np.NaN
         tAP['khoa_wh']=np.NaN
         tAP['source']="khoa_ap"
+        tAP['site']=site
         if tAP['khoa_ap'].isna().sum()>0:
             tAP['khoa_ap']=tAP['khoa_ap'].fillna(-99)
-            print(f"khoa_buoyNtide.py_{site} air pressure api 부분 결측 발생")
-            log(date,f"khoa_buoyNtide.py_{site} air pressure api 부분 결측 발생")
+            print(f"khoa_buoyNtide.py_{site} air pressure api 일부 결측")
+            log(date,f"khoa_buoyNtide.py_{site} air pressure api 일부 결측")
         print(tAP)
-        tAP.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+        input_tAP=pd.DataFrame()
+        input_tAP['timestamp']=tAP['timestamp']
+        input_tAP['source']=tAP['source']
+        input_tAP['obs_post_id']=site
+        input_tAP['item_code']='khoa_ap'
+        input_tAP['value']=tAP['khoa_ap']
+        input_tAP.to_sql('twh_input',dbConnection1,if_exists="append",index=False)
     except KeyError:
         print(f"khoa_buoyNtide.py_{site} air pressure api 데이터 전체 결측")
         log(date,f"khoa_buoyNtide.py_{site} air pressure api 데이터 전체 결측")
@@ -252,7 +286,13 @@ def generate_csv(date):
         tAP['khoa_ws']=np.NaN
         tAP['khoa_wh']=np.NaN
         print(tAP)
-        tAP.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+        input_tAP=pd.DataFrame()
+        input_tAP['timestamp']=tAP['timestamp']
+        input_tAP['source']=tAP['source']
+        input_tAP['obs_post_id']=site
+        input_tAP['item_code']='khoa_ap'
+        input_tAP['value']=tAP['khoa_ap']
+        input_tAP.to_sql('twh_input',dbConnection1,if_exists="append",index=False)
 
 
 
@@ -304,13 +344,19 @@ def generate_csv(date):
             tide=tide.reset_index().rename(columns={"index": "timestamp"})
             if tide['khoa_tide'].isna().sum()>0:
                 tide['khoa_tide']=tide['khoa_tide'].fillna(-99)
-                print(f"khoa_buoyNtide.py_{site} {code} tide 부분 결측 발생")
-                log(date,f"khoa_buoyNtide.py_{site} {code} tide 부분 결측 발생")
+                print(f"khoa_buoyNtide.py_{site} {code} tide 일부 결측")
+                log(date,f"khoa_buoyNtide.py_{site} {code} tide 일부 결측")
             tide['khoa_tide_astro']=np.NaN
             tide['site']=code
             tide['source']="khoa_tide"
             print(tide)
-            tide.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+            input_tide=pd.DataFrame()
+            input_tide['timestamp']=tide['timestamp']
+            input_tide['source']=tide['source']
+            input_tide['obs_post_id']=code
+            input_tide['item_code']='khoa_tide'
+            input_tide['value']=tide['khoa_tide']
+            input_tide.to_sql('twh_input',dbConnection1,if_exists="append",index=False)
         except KeyError:
             print(f"khoa_buoyNtide.py_{site} {code} tide api 데이터 전체 결측")
             log(date,f"khoa_buoyNtide.py_{site} {code} tide api 데이터 전체 결측")
@@ -325,7 +371,13 @@ def generate_csv(date):
             tide['khoa_tide']=-99
             tide['khoa_tide_astro']=np.NaN
             print(tide)
-            tide.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+            input_tide=pd.DataFrame()
+            input_tide['timestamp']=tide['timestamp']
+            input_tide['source']=tide['source']
+            input_tide['obs_post_id']=code
+            input_tide['item_code']='khoa_tide'
+            input_tide['value']=tide['khoa_tide']
+            input_tide.to_sql('twh_input',dbConnection1,if_exists="append",index=False)
 
     for code in obsCode:
         url = f'http://www.khoa.go.kr/api/oceangrid/tideObsPre/search.do?ServiceKey={service_key2}&ObsCode={code}&Date={date}&ResultType=json'
@@ -368,13 +420,19 @@ def generate_csv(date):
             tide_pre=tide_pre.reset_index().rename(columns={"index": "timestamp"})
             if tide_pre['khoa_tide_astro'].isna().sum()>0:
                 tide_pre['khoa_tide_astro']=tide_pre['khoa_tide_astro'].fillna(-99)
-                print(f"khoa_buoyNtide.py_{site} {code} tide_pre 부분 결측 발생")
-                log(date,f"khoa_buoyNtide.py_{site} {code} tide_pre 부분 결측 발생")
+                print(f"khoa_buoyNtide.py_{site} {code} tide_pre 일부 결측")
+                log(date,f"khoa_buoyNtide.py_{site} {code} tide_pre 일부 결측")
             tide_pre['khoa_tide']=np.NaN
             tide_pre['source']="khoa_tide_astro"
             tide_pre['site']=code
             print(tide_pre)
-            tide_pre.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+            input_tide_astro=pd.DataFrame()
+            input_tide_astro['timestamp']=tide_pre['timestamp']
+            input_tide_astro['source']=tide_pre['source']
+            input_tide_astro['obs_post_id']=code
+            input_tide_astro['item_code']='khoa_tide_astro'
+            input_tide_astro['value']=tide_pre['khoa_tide_astro']
+            input_tide_astro.to_sql('twh_input',dbConnection1,if_exists="append",index=False)
         except KeyError:
             print(f"khoa_buoyNtide.py_{site} {code} tide_pre 데이터 전체 결측")
             log(date,f"khoa_buoyNtide.py_{site} {code} tide_pre 데이터 전체 결측")
@@ -389,7 +447,13 @@ def generate_csv(date):
             tide_pre['khoa_tide_astro']=-99
             tide_pre['khoa_tide']=np.NaN
             print(tide_pre)
-            tide_pre.to_sql('twh_inputs',dbConnection1,if_exists="append",index=False)
+            input_tide_astro=pd.DataFrame()
+            input_tide_astro['timestamp']=tide_pre['timestamp']
+            input_tide_astro['source']=tide_pre['source']
+            input_tide_astro['obs_post_id']=code
+            input_tide_astro['item_code']='khoa_tide_astro'
+            input_tide_astro['value']=tide_pre['khoa_tide_astro']
+            input_tide_astro.to_sql('twh_input',dbConnection1,if_exists="append",index=False)
 
 if __name__ == '__main__':
     generate_csv(sys.argv[1])

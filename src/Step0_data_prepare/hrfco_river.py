@@ -34,18 +34,17 @@ import pathlib
 
 def log(date,text):
     log_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+'/log'
-    print(log_path)
     if os.path.isdir(log_path) == False: os.mkdir(log_path)
     open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
-def generate_csv(start_date):
-    log_date=start_date
+def generate_csv(date):
+    log_date=date
     user = 'cmk'
     password = 'ust21'
     host_product = '192.168.121.234'
     dbname = 'tWH'
     port='5432'
-    table_name = 'twh_inputs'
+    table_name = 'twh_input'
 
     new_connection = "dbname={dbname} user={user} host={host} password={password} port={port}".format(dbname=dbname,
                                                                                                     user=user,
@@ -55,8 +54,8 @@ def generate_csv(start_date):
     try:
         conn=psycopg2.connect(new_connection)
     except:
-        print(f"hrfco_river.py_{start_date} connection failed")
-        log(log_date,f"hrfco_river.py_{start_date} connection failed")
+        print(f"hrfco_river.py_{date} connection failed")
+        log(log_date,f"hrfco_river.py_{date} connection failed")
     cur = conn.cursor() 
     alchemyEngine = create_engine('postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}'.format(dbname=dbname,
                                         user=user,
@@ -72,9 +71,9 @@ def generate_csv(start_date):
     id_2 = 3012662
     
     try:
-        #기간
-        end_date = start_date+'2300'#202310122300
-        start_date = start_date+'0000'#202310110000
+    #기간
+        end_date = date+'2300'#202310122300
+        start_date = date+'0000'#202310110000
         url = f'https://api.hrfco.go.kr/{service_key}/waterlevel/list/1H/{id_1}/{start_date}/{end_date}.JSON'
         response = requests.get(url,verify=False, timeout=10)
         data_json = response.json()
@@ -101,7 +100,7 @@ def generate_csv(start_date):
             df2.iloc[i,0]=df2.iloc[i,0]+'00'
         df2['시간'] = pd.to_datetime(df2['시간'])
         result2=df2.sort_values('시간')
-    
+
         # result.rename(columns={'시간':'timestamp'},inplace=True)
         # result.rename(columns={'지점코드':'site'},inplace=True)
         # result.rename(columns={'수위':'timestamp'},inplace=True)
@@ -124,7 +123,11 @@ def generate_csv(start_date):
         tot.sort_values('timestamp',inplace=True)
         tot = tot.set_index('timestamp')
         tot=tot.resample(rule='H').last()
-
+        if (tot['river1']==' ').any() or (tot['river2']==' ').any():
+            print(f'hrfco_river.py_{date} 데이터 일부 결측')
+            log(log_date,f'hrfco_river.py_{date} 데이터 일부 결측')
+            tot['river1'].replace(' ',-99,inplace=True)
+            tot['river2'].replace(' ',-99,inplace=True)
         tot['river1']=tot['river1'].astype('float')
         tot['river2']=tot['river2'].astype('float')
         
@@ -148,10 +151,24 @@ def generate_csv(start_date):
         tot=tot.reset_index().rename(columns={"index": "timestamp"})
 
         print(tot)
-        tot.to_sql('twh_inputs',dbConnection,if_exists="append",index=False)
+        #tot.to_sql('twh_inputs',dbConnection,if_exists="append",index=False)
+        tot1=pd.DataFrame()
+        tot2=pd.DataFrame()
+        tot1['timestamp']=tot['timestamp']
+        tot1['source']=tot['source']
+        tot1['value']=tot['hrfco_river1']
+        tot1['obs_post_id']='3014670'
+        tot1['item_code']='hrfco_river1'
+        tot2['timestamp']=tot['timestamp']
+        tot2['source']=tot['source']
+        tot2['value']=tot['hrfco_river2']
+        tot2['obs_post_id']='3012662'
+        tot2['item_code']='hrfco_river2'
+        tot1.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        tot2.to_sql('twh_input',dbConnection,if_exists="append",index=False)
     except:
-        print(f'hrfco_river.py_{start_date} 데이터 전체 결측')
-        log(log_date,f'hrfco_river.py_{start_date} 데이터 전체 결측')
+        print(f'hrfco_river.py_{date} 데이터 전체 결측')
+        log(log_date,f'hrfco_river.py_{date} 데이터 전체 결측')
         tot=pd.DataFrame()
         tot=pd.concat([tot,pd.DataFrame({'timestamp':[datetime.strptime(start_date+'00','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
         tot=pd.concat([tot,pd.DataFrame({'timestamp':[datetime.strptime(end_date+'00','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
@@ -163,6 +180,22 @@ def generate_csv(start_date):
         tot['hrfco_river1']=-99
         tot['hrfco_river2']=-99
         tot=tot.reset_index().rename(columns={"index": "timestamp"})
+        print(tot)
+
+        tot1=pd.DataFrame()
+        tot2=pd.DataFrame()
+        tot1['timestamp']=tot['timestamp']
+        tot1['source']=tot['source']
+        tot1['value']=tot['hrfco_river1']
+        tot1['obs_post_id']='3014670'
+        tot1['item_code']='hrfco_river1'
+        tot2['timestamp']=tot['timestamp']
+        tot2['source']=tot['source']
+        tot2['value']=tot['hrfco_river2']
+        tot2['obs_post_id']='3012662'
+        tot2['item_code']='hrfco_river2'
+        tot1.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        tot2.to_sql('twh_input',dbConnection,if_exists="append",index=False)
 
 if __name__ == '__main__':
     generate_csv(sys.argv[1])
