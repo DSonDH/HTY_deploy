@@ -1,8 +1,8 @@
-import os
-import datetime
-
 import psycopg2
+import pandas as pd
+
 from sqlalchemy import create_engine
+from utils import logger
 
 
 def main():
@@ -19,46 +19,38 @@ def main():
     # TODO: get results from Step2
 
     # FIXME: upload some results to outputDB
-    user = "cmk"
-    password = "ust21"
-    host_product = "192.168.121.234"
-    dbname = "tWH"
-    port = "5432"
-    table_name = "type6"
+    USER = "cmk"
+    PW = "ust21"
+    IP_HOST = "192.168.121.234"
+    NAME_DB = "tWH"
+    PORT = "5432"
+    NAME_TABLE = "twh_outputs"
 
+    new_connection1 = (
+        f"dbname={NAME_DB} user={USER} host={IP_HOST} password={PW} port={PORT}"
+    )
     alchemyEngine = create_engine(
-        "postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}".format(
-            dbname=dbname,
-            user=user,
-            host=host_product,
-            password=password,
-            port=port,
-            table_nm=table_name,
-        )
+        f"postgresql+psycopg2://{USER}:{PW}@{IP_HOST}:{PORT}/{NAME_DB}"
     )
     try:
         dbConnection = alchemyEngine.connect()
     except:
-        pass  # connection failed
+        logger("20240122", "main.py -> output DB connection failed!")
 
-    _df.to_sql(
-        "type6", dbConnection, if_exists="replace", index=False
-    )  # 기존 테이블에 값이 있을 경우: replace = 기존 테이블 교체, #append = 기존 테이블에 추가, failed = 삽입x
-    # index = True (df의 인덱스를 컬럼 추가해 삽입), index = False (df의 인덱스 빼고 삽입)
+    # save result to db
+    index = pd.date_range("20240122", "20240123", freq="60T", inclusive="left")
+    data = [i for i in range(24)]
+    df_to_db = pd.DataFrame(index=index, data=data)
+    df_to_db.to_sql("twh_input", dbConnection, if_exists="append", index=False)
 
-    # DB -> dataframe
-
-    import pandas as pd
-    import psycopg2
-
-    pgdb = psycopg2.connect(
+    # print result from db
+    df_from_db = psycopg2.connect(
         database="tWH", user="cmk", password="ust21", host="192.168.121.234", port=5432
     )
     df = pd.read_sql(
         "select * from type1 where type=1 and site='DT_0001' and tide_khoa_astro != 'NaN'",
-        pgdb,
+        df_from_db,
     )
-
     print(df)
 
 
