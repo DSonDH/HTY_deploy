@@ -51,6 +51,7 @@ def main():
         "select * from type1 where type=1 and site='DT_0001' and tide_khoa_astro != 'NaN'",
         df_from_db,
     )
+
     print(df)
 
 
