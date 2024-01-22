@@ -92,12 +92,15 @@ def load(date, station):
 
         df=df[['timestamp', 'ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2', 'khoa_ap', 'khoa_wh', 'khoa_ws', 'river1', 'residual', 
             'typhoon_ws_0', 'typhoon_ws_12', 'typhoon_ws_24', 'typhoon_ap_0', 'typhoon_ap_12', 'typhoon_ap_24']]
+        
     df['ws1']=df['ws1'].replace(-99,np.NaN)
-    df['ws2']=df['ws2'].replace(-99,np.NaN)
     df['ws1']=df['ws1'].rolling(window=6, min_periods=1, closed='right').mean()
-    df['ws2']=df['ws2'].rolling(window=6, min_periods=1, closed='right').mean()
     df['ws1']=df['ws1'].replace(np.NaN,-99)
+
+    df['ws2']=df['ws2'].replace(-99,np.NaN)
+    df['ws2']=df['ws2'].rolling(window=6, min_periods=1, closed='right').mean()
     df['ws2']=df['ws2'].replace(np.NaN,-99)
+
     df.sort_values('timestamp',inplace=True,ignore_index=True)
     df.dropna(axis=0, inplace=True)
 

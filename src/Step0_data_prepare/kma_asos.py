@@ -41,7 +41,6 @@ import pathlib
 
 def log(date,text):
     log_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+'/log'
-    print(log_path)
     if os.path.isdir(log_path) == False: os.mkdir(log_path)
     open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
@@ -51,7 +50,7 @@ def generate_csv(start, id):
     host_product = '192.168.121.234'
     dbname = 'tWH'
     port='5432'
-    table_name = 'twh_inputs'
+    table_name = 'twh_input'
 
     new_connection = "dbname={dbname} user={user} host={host} password={password} port={port}".format(dbname=dbname,
                                                                                                     user=user,
@@ -158,8 +157,19 @@ def generate_csv(start, id):
         print(f"kma_asos.py_{id}_{start} 일부 결측")
         log(start,f"kma_asos.py_{id}_{start} 일부 결측")
         df=df.fillna(-99)
-    print(df)
-    df.to_sql('twh_inputs',dbConnection,if_exists="append",index=False)
+    input_df=pd.DataFrame()
+    input_df['timestamp'] = df['timestamp']
+    input_df['source']=df['source']
+    input_df['obs_post_id']=id
+    try:
+        input_df['item_code']='asos_rain1'
+        input_df['value']=df['asos_rain1']
+        input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+    except:
+        input_df['item_code']='asos_rain2'
+        input_df['value']=df['asos_rain2']
+        input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+    print(input_df)
 
 
 if __name__ == '__main__':
