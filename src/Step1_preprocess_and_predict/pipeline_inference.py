@@ -3,6 +3,10 @@ import numpy as np
 import pandas as pd
 import joblib
 
+import sys
+
+sys.path.append("/home/sdh/HTY_deploy/src")
+
 from omegaconf import OmegaConf
 from utils import (
     logger,

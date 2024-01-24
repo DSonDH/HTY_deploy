@@ -25,7 +25,7 @@ def reproduce_using_prediction_readingLog(
     2. 1번 결과를 훑으며 reproduction
     3. 2번 결과 반환, 2번의 입력자료를 meta에 저장
     """
-    
+
     # =====================================
     # prediction 단계
 
@@ -63,12 +63,21 @@ def reproduce_using_prediction_readingLog(
                 logger(cfg.str_time_ymd, "riverHeight data do not exist!")
 
         else:
-            sites = [
-                item.split("_")[2]
-                for item in list_all_models
-                if f"{cfg.station}" in item and feature in item
-            ]
-            cfg.y_keyword = "buoyKMA"
+            # buoyKMA 또는 buoyKHOA
+            if "KHOA" in col:
+                sites = [
+                    item.split("_")[2]
+                    for item in list_all_models
+                    if f"{cfg.station}" in item and feature in item
+                ]
+                cfg.y_keyword = "buoyKHOA"
+            else:
+                sites = [
+                    item.split("_")[2]
+                    for item in list_all_models
+                    if f"{cfg.station}" in item and feature in item
+                ]
+                cfg.y_keyword = "buoyKMA"
             if len(sites) == 0:
                 logger(cfg.str_time_ymd, "buoyKMA data do not exist!")
 
@@ -77,8 +86,15 @@ def reproduce_using_prediction_readingLog(
             cfg.pred_feature = feature
 
             if feature != "residual":
-                idx_site = int(col.split("_")[0][-1]) - 1
-                cfg.site_idx = idx_site
+                # TODO:FIXME: 통영 khoa예외처리 필요
+                # FIXME: site가 2개인데 자료는 1개만 들어감.
+                # 내가 잘못한건지 민기씨가 덜 넣은건지 확인. 아마 내가 잘못한거일듯?
+                if "KHOA" in col:
+                    idx_site = int(col.split("_")[0][-1]) - 1
+                    cfg.site_idx = idx_site
+                else:
+                    idx_site = int(col.split("_")[0][-1]) - 1
+                    cfg.site_idx = idx_site
 
             # data load
             X, meta = pipeline_preprocess(cfg, X_origin)
@@ -140,13 +156,16 @@ def reproduce_using_prediction_readingLog(
 
     # 실제 reproduce 전처리 과정 중 하나 : 불필요한 입력 자료 제거
     column_select = []
+    meta_tmp = []
     for col in X_origin.columns:
+        if "typhoon" in col:
+            meta_tmp.append(col)
+            continue
         for item in cfg.input_features:
-            if item in col:
+            if item in col:  # typhoon정보는 여기서 하드코딩으로 추가함
                 column_select.append(col)
                 break
 
-    # TODO: typhoon 정보 날라감 ... 이게 맞나?
     X_reproduce = X_origin[column_select]
 
     # X_dump에 예측자료 함께 쌓을것임
@@ -197,10 +216,11 @@ def reproduce_using_prediction_readingLog(
                 )
                 X_dump = pd.concat([X_dump, toBeAppended], axis=1)
             else:
+                feature_noSuffix = col.split("_")[0]
                 toBeAppended = pd.DataFrame(
                     index=X_dump.index,
                     data=np.zeros((len(X_dump), 24)),
-                    columns=[f"{feature}_future{i:02d}" for i in range(1, 25)],
+                    columns=[f"{feature_noSuffix}_future{i:02d}" for i in range(1, 25)],
                 )
                 X_dump = pd.concat([X_dump, toBeAppended], axis=1)
     #
@@ -215,6 +235,7 @@ def reproduce_using_prediction_readingLog(
 
     # best reproduce model불러와서 결과 확인
     df_final = pd.DataFrame(index=X_dump.index)
+    cfg.feat_name_with_site = "residual"
 
     for pred_idx in range(0, 24):
         X_reproduce_tmp = pd.DataFrame(index=X_dump.index, columns=X_reproduce.columns)
@@ -225,72 +246,33 @@ def reproduce_using_prediction_readingLog(
             # lag 몇인지 따라서 col_tmp에서 선택
             idx = columns_reproduce.index(col.split("_")[-1])
             col_from = f"{col.split('_')[0]}_{columns_tmp[idx]}"
-            
-            # FIXME:TODO: 여기부터 디버깅하면 됨
-            # X_dump 칼럼이름이 "rain1_lag06_future24" 가 아니라 
-            # "rain_future24"이런 식이 되어야 할거같다.
+
             X_reproduce_tmp[col] = X_dump[col_from]
 
         # X index는 유지하고, 모델 infer결과 칼럼을 future??번으로 설정한다.
-        assert (
-            len(X_reproduce_tmp.filter(like="residual_lag00").columns) == 0
-        ), "residual lag00은 고려 안함!"
-        assert (
-            X_reproduce_tmp.isna().any(axis=1).sum() == 0
-        ), "nan was generated from mysterious source ..."
+        X_reproduce_tmp.drop(columns=["residual_lag00"], inplace=True)
+        if X_reproduce_tmp.isna().any(axis=1).sum() != 0:
+            logger(cfg.str_time_ymd, "nan was generated from mysterious source")
 
         # metric calculation
         # 미래의 재현성능이니까, 현재의 재현정답을 shift시킨다.
-        step4_gt_shifted = y_reproduce_gt.shift(periods=-(pred_idx + 1), freq="60T")
-        intersection_y = y_reproduce_gt.index.intersection(step4_gt_shifted.index)
-        step4_gt_shifted = step4_gt_shifted.loc[intersection_y]
-        gt_TWH_lag_tmp = gt_TWH_lag.loc[intersection_y]
 
-        X_edit, y_edit, cv, meta = pipeline_preprocess(
-            cfg,
-            X_replace=X_reproduce_tmp.loc[intersection_y],
-            y_replace=step4_gt_shifted,
+        typhoon_meta = X_origin[meta_tmp]
+        X_reproduce_tmp_with_typhoon = pd.concat(
+            [X_reproduce_tmp, typhoon_meta], axis=1
         )
-        (
-            df_debug,
-            scores_step4,
-            obs_infer_step4,
-            best_model,
-            X_obs_step4,
-        ) = pipeline_inference(
-            cfg,
-            0,
-            X_edit,
-            y_edit,
-            None,
-            None,
-            meta,
-            cv,
-            pd.DataFrame(),
-            trained_model=model_reproduce,
-        )
-        print(f"pred hour {pred_idx + 1} : {scores_step4}")
-
-        # residual_gt, residual_infer, TWH_gt 저장
-        # inference 시간대마다 instance수가 달라질 수 있음 : nan으로 남음
-
-        obs_infer_step4_sorted = obs_infer_step4.sort_index()
+        X_edit, meta = pipeline_preprocess(cfg, X=X_reproduce_tmp_with_typhoon)
+        infer_step4, X_obs_step4 = pipeline_inference(cfg, X_edit, meta)
 
         # df에 column만 지정하고 대입을 pd.Series로 하면
         # 인덱스 알아서 찾고, 빈데는 nan으로 채워서 새로운 칼럼 생성됨!
-        df_final[f"residual_gt{pred_idx + 1:02d}"] = obs_infer_step4[
-            obs_infer_step4.filter(like="obs").columns[0]
-        ]
-
-        df_final[f"residual_infer{pred_idx + 1:02d}"] = obs_infer_step4[
-            obs_infer_step4.filter(like="infer").columns[0]
-        ]
+        df_final[f"residual_infer{pred_idx + 1:02d}"] = infer_step4
 
     # TODO:FIXME: 예측 천문조값을 민기씨한테 요청해서 합쳐야 함 !!
-    # TODO: save to pkl
-    df_final.to_csv(
-        f"{cfg.meta_save_path}/df_TWHbyPredAIModel_{cfg.station}.csv",
-        encoding="euc-kr",
+
+    # save to pkl
+    joblib.dump(
+        df_final, f"meta/{cfg.str_time_ymd}/{cfg.station}_TWH_24pred_result.pkl"
     )
 
 
