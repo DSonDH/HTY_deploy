@@ -39,18 +39,36 @@ def main():
 
     # save result to db
     index = pd.date_range("20240122", "20240123", freq="60T", inclusive="left")
-    data = [i for i in range(24)]
-    df_to_db = pd.DataFrame(index=index, data=data)
-    df_to_db.to_sql("twh_input", dbConnection, if_exists="append", index=False)
+
+    # dummy data of TWH, SHAP
+    data_twh = [["incheon", "twh", i] for i in range(24)]
+    data_shap = [["incheon", "shap", i * 0.01] for i in range(24)]
+
+    df_twh = pd.DataFrame(
+        index=index, data=data_twh, columns=["obs_post_id", "item_code", "value"]
+    )
+    df_shap = pd.DataFrame(
+        index=index, data=data_shap, columns=["obs_post_id", "item_code", "value"]
+    )
+
+    df_total = pd.concat([df_twh, df_shap], axis=0)
+    df_total.to_sql(NAME_TABLE, dbConnection, if_exists="replace", index=False)
 
     # print result from db
     df_from_db = psycopg2.connect(
         database="tWH", user="cmk", password="ust21", host="192.168.121.234", port=5432
     )
+
+    # TODO: df결과 index가 timestamp로 나오진 않음
+    # TODO: SQLAlchmey connectable만 지원한다는 UserWarning도 뜨는 중
     df = pd.read_sql(
-        "select * from type1 where type=1 and site='DT_0001' and tide_khoa_astro != 'NaN'",
+        f"select * from {NAME_TABLE}",
         df_from_db,
     )
+    # df = pd.read_sql(
+    #     "select * from type1 where type=1 and site='DT_0001' and tide_khoa_astro != 'NaN'",
+    #     df_from_db,
+    # )
 
     print(df)
 
