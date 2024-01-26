@@ -60,6 +60,12 @@ def generate(date):
 
     try: log(date,subprocess.run(['python','kma_typhoon.py',f'{date}'],check=True,capture_output=True,text=True).stdout)            # 태풍 (type6)
     except: subprocess.CalledProcessError: err_lst.append(['kma_typhoon.py', f'{date}'])
+
+    try: log(date,subprocess.run(['python','wrf_wsap.py',f'{date}'],check=True,capture_output=True,text=True).stdout)            # wrf
+    except: subprocess.CalledProcessError: err_lst.append(['wrf_wsap.py', f'{date}'])
+
+    try: log(date,subprocess.run(['python','cww3_wh.py',f'{date}'],check=True,capture_output=True,text=True).stdout)            # cww3
+    except: subprocess.CalledProcessError: err_lst.append(['cww3_wh.py', f'{date}'])
     log(date, f'종료시각: {datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}')
 
 def drop_table():
