@@ -78,7 +78,7 @@ def generate(date):
             input_df=pd.DataFrame()
             input_df['timestamp']=df_temp['timestamp']
             if station == 'incheon':
-                input_df['obs_post_id']='DT_0004'
+                input_df['obs_post_id']='DT_0001'
             elif station == 'janghang':
                 input_df['obs_post_id']='DT_0024'
             elif station == 'tongyeong':

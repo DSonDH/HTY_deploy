@@ -63,7 +63,7 @@ def generate_csv(date):
     site = 'KG_0025'
     # obsWaveHight
     url = f'http://www.khoa.go.kr/api/oceangrid/obsWaveHight/search.do?ServiceKey={service_key}&ObsCode={site}&Date={date}&ResultType=json'
-    response = requests.get(url, timeout=10)
+    response = requests.get(url, timeout=30)
     content = json.loads(response.text)
     try:
         oWH = pd.DataFrame(content['result']['data'])
@@ -144,7 +144,7 @@ def generate_csv(date):
     
     #tidalBuWind
     url = f'http://www.khoa.go.kr/api/oceangrid/tidalBuWind/search.do?ServiceKey={service_key}&ObsCode=KG_0025&Date={date}&ResultType=json'
-    response = requests.get(url, timeout=10)
+    response = requests.get(url, timeout=30)
     content = json.loads(response.text)
     try:
         tWS = pd.DataFrame(content['result']['data'])
@@ -220,7 +220,7 @@ def generate_csv(date):
 
 
     url = f'http://www.khoa.go.kr/api/oceangrid/tidalBuAirPres/search.do?ServiceKey={service_key}&ObsCode=KG_0025&Date={date}&ResultType=json'
-    response = requests.get(url, timeout=10)
+    response = requests.get(url, timeout=30)
     content = json.loads(response.text)
     try:
         tAP = pd.DataFrame(content['result']['data'])
@@ -302,7 +302,7 @@ def generate_csv(date):
 
     for code in obsCode:
         url = f'http://www.khoa.go.kr/api/oceangrid/tideObs/search.do?ServiceKey={service_key2}&ObsCode={code}&Date={date}&ResultType=json'
-        response = requests.get(url, timeout=10)
+        response = requests.get(url, timeout=30)
         content = json.loads(response.text)
         try:
             tide = pd.DataFrame(content['result']['data'])
@@ -381,7 +381,7 @@ def generate_csv(date):
 
     for code in obsCode:
         url = f'http://www.khoa.go.kr/api/oceangrid/tideObsPre/search.do?ServiceKey={service_key2}&ObsCode={code}&Date={date}&ResultType=json'
-        response_pre = requests.get(url, timeout=10)
+        response_pre = requests.get(url, timeout=30)
         content_pre = json.loads(response_pre.text)
         try:
             tide_pre = pd.DataFrame(content_pre['result']['data'])
