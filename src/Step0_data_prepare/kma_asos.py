@@ -86,8 +86,11 @@ def generate_csv(start, id):
     #종료날짜
     #end = "20231012"
 
-    start_date = datetime(int(start[:4]),int(start[4:6]),int(start[6:8])).strftime("%Y%m%d")+'0000'
-    end_date = datetime(int(start[:4]),int(start[4:6]),int(start[6:8])).strftime("%Y%m%d")+'2359'
+
+    start_date = datetime(int(start[:4]),int(start[4:6]),int(start[6:8])).strftime("%Y%m%d")+'0100'
+    end_start=datetime.strptime(start,'%Y%m%d')+timedelta(days=1)
+    end_start=datetime.strftime(end_start,'%Y%m%d')
+    end_date = datetime(int(end_start[:4]),int(end_start[4:6]),int(end_start[6:8])).strftime("%Y%m%d")+'0000'
 
     url = f'https://apihub.kma.go.kr/api/typ01/url/kma_sfctm3.php?tm1={start_date}&tm2={end_date}&stn={id}&disp=0&help=0&authKey={service_key}'    
     try:
@@ -118,7 +121,6 @@ def generate_csv(start, id):
         df['STN']=id
         df['RN']=-99
         df=df.reset_index().rename(columns={"index": "YYMMDDHHMI"})
-
     df['source']='4'
     df.rename(columns={'STN':'site'},inplace=True)
     df['YYMMDDHHMI'] = pd.to_datetime(df['YYMMDDHHMI'])
@@ -141,10 +143,10 @@ def generate_csv(start, id):
         df['rain1']=df['rain1'].astype('float')
         df['rain1']=df['rain1'].interpolate()
         df=df.reset_index().rename(columns={"index": "timestamp"})
-    if df.loc[0,['timestamp']].values[0].strftime('%H')!='00':
-        df=pd.concat([df,pd.DataFrame({'timestamp':[datetime.strptime(start+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
-    if df.loc[len(df)-2,['timestamp']].values[0].strftime('%H')!='23':
-        df=pd.concat([df,pd.DataFrame({'timestamp':[datetime.strptime(start+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+    if df.loc[0,['timestamp']].values[0].strftime('%H')!='01':
+        df=pd.concat([df,pd.DataFrame({'timestamp':[datetime.strptime(start_date+'00','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+    if df.loc[len(df)-1,['timestamp']].values[0].strftime('%H')!='00':
+        df=pd.concat([df,pd.DataFrame({'timestamp':[datetime.strptime(end_date+'00','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
     df.sort_values('timestamp',inplace=True)
     df = df.set_index('timestamp')
     df=df.resample(rule='H').last()

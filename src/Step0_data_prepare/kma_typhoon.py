@@ -60,8 +60,11 @@ def generate(date):
         st=['incheon', 'janghang', 'tongyeong']
         for station in st:
             df_temp = pd.DataFrame()
-            df_temp=pd.concat([df_temp,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
-            df_temp=pd.concat([df_temp,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+            start_date=date
+            end_date=datetime.datetime.strptime(date,'%Y%m%d')+datetime.timedelta(days=1)
+            end_date=datetime.datetime.strftime(end_date, '%Y%m%d')
+            df_temp=pd.concat([df_temp,pd.DataFrame({'timestamp':[datetime.datetime.strptime(start_date+'010000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+            df_temp=pd.concat([df_temp,pd.DataFrame({'timestamp':[datetime.datetime.strptime(end_date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
             df_temp.sort_values('timestamp',inplace=True)
             df_temp = df_temp.set_index('timestamp')
             df_temp=df_temp.resample(rule='H').last()
@@ -229,6 +232,9 @@ def generate(date):
             temp_df = pd.DataFrame({'timestamp':[f'{year}-12-31 23:00:00']})
             temp_df['timestamp']=pd.to_datetime(temp_df['timestamp'])
             kma_typhoon =pd.concat([kma_typhoon,temp_df],axis=0,ignore_index=True)
+        temp_df=pd.DataFrame({'timestamp':[f'{str(int(year)+1)}-01-01 00:00:00']})
+        temp_df['timestamp']=pd.to_datetime(temp_df['timestamp'])
+        kma_typhoon =pd.concat([kma_typhoon,temp_df],axis=0,ignore_index=True)
         
         kma_typhoon.sort_values('timestamp',inplace=True)
         kma_typhoon =kma_typhoon.set_index('timestamp')
@@ -244,30 +250,37 @@ def generate(date):
         kma_typhoon['timestamp']=kma_typhoon['timestamp'].str.replace("-","")
         
         target=pd.DataFrame()
-        target=kma_typhoon[(kma_typhoon['timestamp'].str.startswith(date))]
+        target_index=kma_typhoon['timestamp'].str.startswith(date)
+        target_index=target_index.shift(1).fillna(False)
+        target=kma_typhoon[target_index]
         target=target.fillna(0)
         print(target)
 
         input_df=pd.DataFrame()
         input_df['timestamp']=target['timestamp']
-        input_df['source']=target['source']
+        input_df['source']=target['source']+'_ap_0'
         input_df['obs_post_id']=station
 
         input_df['item_code']='typhoon_ap_0'
         input_df['value']=target['typhoon_ap_0']
         input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        input_df['source']=target['source']+'_ap_12'
         input_df['item_code']='typhoon_ap_12'
         input_df['value']=target['typhoon_ap_12']
         input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        input_df['source']=target['source']+'_ap_24'
         input_df['item_code']='typhoon_ap_24'
         input_df['value']=target['typhoon_ap_24']
         input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        input_df['source']=target['source']+'_ws_0'
         input_df['item_code']='typhoon_ws_0'
         input_df['value']=target['typhoon_ws_0']
         input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        input_df['source']=target['source']+'_ws_12'
         input_df['item_code']='typhoon_ws_12'
         input_df['value']=target['typhoon_ws_12']
         input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        input_df['source']=target['source']+'_ws_24'
         input_df['item_code']='typhoon_ws_24'
         input_df['value']=target['typhoon_ws_24']
         input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)

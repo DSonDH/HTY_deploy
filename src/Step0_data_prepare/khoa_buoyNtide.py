@@ -66,6 +66,7 @@ def generate_csv(date):
     response = requests.get(url, timeout=30)
     content = json.loads(response.text)
     try:
+        #다음날 00시 포함하려면 2일치 불러와서 나머지 드랍때려야할듯?
         oWH = pd.DataFrame(content['result']['data'])
         drop_index = []
         for i in range(len(oWH)):
@@ -358,8 +359,8 @@ def generate_csv(date):
             input_tide['value']=tide['khoa_tide']
             input_tide.to_sql('twh_input',dbConnection1,if_exists="append",index=False)
         except KeyError:
-            print(f"khoa_buoyNtide.py_{site} {code} tide api 데이터 전체 결측")
-            log(date,f"khoa_buoyNtide.py_{site} {code} tide api 데이터 전체 결측")
+            print(f"khoa_buoyNtide.py_{code} tide api 데이터 전체 결측")
+            log(date,f"khoa_buoyNtide.py_{code} tide api 데이터 전체 결측")
             tide = pd.DataFrame()
             tide=pd.concat([tide,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
             tide=pd.concat([tide,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
