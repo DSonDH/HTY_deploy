@@ -72,8 +72,12 @@ def generate_csv(date):
     
     try:
     #기간
-        end_date = date+'2300'#202310122300
-        start_date = date+'0000'#202310110000
+        end_date=datetime.strptime(date,"%Y%m%d")+timedelta(days=1)
+        end_date=datetime.strftime(end_date,"%Y%m%d")
+        end_date=end_date+'0000'
+        #end_date = date+'2300'#202310122300
+        start_date = date+'0100'#202310110000
+        print(start_date, end_date)
         url = f'https://api.hrfco.go.kr/{service_key}/waterlevel/list/1H/{id_1}/{start_date}/{end_date}.JSON'
         response = requests.get(url,verify=False, timeout=10)
         data_json = response.json()
@@ -113,12 +117,12 @@ def generate_csv(date):
         tot.rename(columns={'수위1':'river1'},inplace=True)
         tot.rename(columns={'수위2':'river2'},inplace=True)
         tot=tot[['timestamp','source','site','river1','river2']]
-
+        print(tot)
         tot['timestamp'] = pd.to_datetime(tot['timestamp'])
         tot.reset_index(inplace=True,drop=True)
-        if tot.loc[0,['timestamp']].values[0].strftime('%H')!='00':
+        if tot.loc[0,['timestamp']].values[0].strftime('%H')!='01':
             tot=pd.concat([tot,pd.DataFrame({'timestamp':[datetime.strptime(start_date+'00','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
-        if tot.loc[len(tot)-1,['timestamp']].values[0].strftime('%H')!='23':
+        if tot.loc[len(tot)-1,['timestamp']].values[0].strftime('%H')!='00':
             tot=pd.concat([tot,pd.DataFrame({'timestamp':[datetime.strptime(end_date+'00','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
         tot.sort_values('timestamp',inplace=True)
         tot = tot.set_index('timestamp')
@@ -141,9 +145,9 @@ def generate_csv(date):
         tot.rename(columns={'river1':'hrfco_river1'},inplace=True)
         tot.rename(columns={'river2':'hrfco_river2'},inplace=True)
 
-        if tot.loc[0,['timestamp']].values[0].strftime('%H')!='00':
+        if tot.loc[0,['timestamp']].values[0].strftime('%H')!='01':
             tot=pd.concat([tot,pd.DataFrame({'timestamp':[datetime.strptime(start_date+'00','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
-        if tot.loc[len(tot)-1,['timestamp']].values[0].strftime('%H')!='23':
+        if tot.loc[len(tot)-1,['timestamp']].values[0].strftime('%H')!='00':
             tot=pd.concat([tot,pd.DataFrame({'timestamp':[datetime.strptime(end_date+'00','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
         tot.sort_values('timestamp',inplace=True)
         tot = tot.set_index('timestamp')

@@ -70,8 +70,12 @@ def generate_csv(date, id):
     #     date_set.append((datetime(int(date[:4]), int(date[4:6]), int(date[6:8]))+timedelta(hours=1)*i).strftime("%Y%m%d%H%M"))
     # for date_num in date_set:
     try:
+        start_date=date
+        end_date=datetime.strptime(date,'%Y%m%d')+timedelta(days=1)
+        end_date=datetime.strftime(end_date, '%Y%m%d')
         #url=f'https://apihub.kma.go.kr/api/typ01/url/kma_buoy.php?tm={date_num}&stn={id}&help=0&authKey={service_key}'
-        url=f'https://apihub.kma.go.kr/api/typ01/url/kma_buoy2.php?tm1={date}0000&tm2={date}2359&stn={id}&help=0&authKey={service_key}'
+        url=f'https://apihub.kma.go.kr/api/typ01/url/kma_buoy2.php?tm1={start_date}0100&tm2={end_date}0000&stn={id}&help=0&authKey={service_key}'
+        print(start_date, end_date)
         response = requests.get(url, timeout=60)
         content = response.text
         text = content.split('\n')
@@ -110,10 +114,10 @@ def generate_csv(date, id):
 
         if pd.to_datetime(df_result['timestamp'].values[0]).strftime('%H') == '23':
             df_result=df_result.drop(0)
-        if pd.to_datetime(df_result['timestamp'].values[0]).strftime('%H%M%S')!='000000':
-            df_result=pd.concat([df_result,pd.DataFrame({'timestamp':[datetime.strptime(date[0:8]+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
-        if pd.to_datetime(df_result['timestamp'].values[-1]).strftime('%H%M%S')!='230000':
-            df_result=pd.concat([df_result,pd.DataFrame({'timestamp':[datetime.strptime(date[0:8]+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        if pd.to_datetime(df_result['timestamp'].values[0]).strftime('%H%M%S')!='010000':
+            df_result=pd.concat([df_result,pd.DataFrame({'timestamp':[datetime.strptime(start_date[0:8]+'010000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        if pd.to_datetime(df_result['timestamp'].values[-1]).strftime('%H%M%S')!='000000':
+            df_result=pd.concat([df_result,pd.DataFrame({'timestamp':[datetime.strptime(end_date[0:8]+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
         df_result.sort_values('timestamp',inplace=True)
         df_result = df_result.set_index('timestamp')
         df_result=df_result.resample(rule='H').last()
@@ -157,8 +161,8 @@ def generate_csv(date, id):
         print(f"kma_buoy.py_{id} 데이터 전체 결측")
         log(date,f"kma_buoy.py_{id} 데이터 전체 결측")
         df_result = pd.DataFrame()
-        df_result=pd.concat([df_result,pd.DataFrame({'timestamp':[datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
-        df_result=pd.concat([df_result,pd.DataFrame({'timestamp':[datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        df_result=pd.concat([df_result,pd.DataFrame({'timestamp':[datetime.strptime(start_date+'010000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        df_result=pd.concat([df_result,pd.DataFrame({'timestamp':[datetime.strptime(end_date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
         df_result = df_result.set_index('timestamp')
         df_result=df_result.resample(rule='H').last()
         df_result=df_result.reset_index().rename(columns={"index": "timestamp"})

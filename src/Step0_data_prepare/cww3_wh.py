@@ -95,10 +95,10 @@ def add_cww3(date):
         arr=arr.reshape(9,3600).astype('float')
         avg=arr.mean(axis=1)
 
-        df = pd.DataFrame(pd.date_range(start=today+' 00:00:00', end=today+' 23:00:00', freq='H'))
+        df = pd.DataFrame(pd.date_range(start=today+' 01:00:00', end=tomorrow+' 00:00:00', freq='H'))
         df.columns=['timestamp']
 
-        df['source']='cww3'
+        df['source']='cww3_wh'
         if loc == 'jeju': 
             df['obs_post_id']='KG_0025'
         elif loc == 'dajn' and ob_count==0:

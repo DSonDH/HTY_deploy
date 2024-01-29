@@ -64,7 +64,7 @@ def add_wrf(date):
         exit()
     today=datetime.datetime.strptime(date,"%Y%m%d")
     yesterday=datetime.datetime.strftime(today-datetime.timedelta(days=1),"%Y%m%d")
-    # tomorrow=datetime.datetime.strftime(today+datetime.timedelta(days=1),"%Y-%m-%d")
+    tomorrow=datetime.datetime.strftime(today+datetime.timedelta(days=1),"%Y-%m-%d")
     today=datetime.datetime.strftime(today,"%Y-%m-%d")
     # day_ago_2 = '20231228'
     # today = '20231230'    
@@ -94,15 +94,15 @@ def add_wrf(date):
             ws_lst_t.append(ws)
             ap_lst_t.append(ap)
             #print(ws, ap)
-        ws_lst_t=ws_lst_t[9:33]
-        ap_lst_t=ap_lst_t[9:33]
+        ws_lst_t=ws_lst_t[10:34]
+        ap_lst_t=ap_lst_t[10:34]
         ws_lst.append(ws_lst_t)
         ap_lst.append(ap_lst_t)
 
     obs_lst = ['KG_0025', 'DT_0001', 'DT_0024', 'DT_0014']
     for i in range(4):
-        df_ws = pd.DataFrame(pd.date_range(start=today+' 00:00:00', end=today+' 23:00:00', freq='H'))
-        df_ap = pd.DataFrame(pd.date_range(start=today+' 00:00:00', end=today+' 23:00:00', freq='H'))
+        df_ws = pd.DataFrame(pd.date_range(start=today+' 01:00:00', end=tomorrow+' 00:00:00', freq='H'))
+        df_ap = pd.DataFrame(pd.date_range(start=today+' 01:00:00', end=tomorrow+' 00:00:00', freq='H'))
         df_ws.columns=['timestamp']
         df_ap.columns=['timestamp']
 
@@ -122,8 +122,8 @@ def add_wrf(date):
 
         print(df_ws)
         print(df_ap)
-        # df_ws.to_sql('twh_input', dbConnection, if_exists="append", index=False)
-        # df_ap.to_sql('twh_input', dbConnection, if_exists="append", index=False)
+        df_ws.to_sql('twh_input', dbConnection, if_exists="append", index=False)
+        df_ap.to_sql('twh_input', dbConnection, if_exists="append", index=False)
 
 if __name__ == "__main__":
     add_wrf(sys.argv[1])

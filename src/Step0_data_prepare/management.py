@@ -46,7 +46,6 @@ def generate(date):
 
     try: log(date,subprocess.run(['python', 'khoa_buoyNtide.py', f'{date}'],check=True,capture_output=True,text=True).stdout)             # tide (type1), khoa (type2)
     except: subprocess.CalledProcessError: err_lst.append(['khoa_buoyNtide.py', f'{date}'])
-
     for b in buoy:
         try: log(date,subprocess.run(['python','kma_buoy.py',f'{date}',b],check=True,capture_output=True,text=True).stdout)     # 부이 (type3)
         except: subprocess.CalledProcessError: err_lst.append(['kma_buoy.py', f'{date}', b])
