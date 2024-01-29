@@ -1,24 +1,12 @@
 import psycopg2
 import pandas as pd
 
+from Step1_preprocess_and_predict.get_TWH_via_predAndRep import run_step1_allPort
 from sqlalchemy import create_engine
 from utils import logger
 
 
-def main():
-    """deploy main code
-    1. get data from Step0
-    2. get results from Step1
-    3. get results from Step2
-    4. upload some results to outputDB
-    """
-    # TODO: get data from Step0
-
-    # TODO: get results from Step1
-
-    # TODO: get results from Step2
-
-    # FIXME: upload some results to outputDB
+def save_to_outputDB():
     USER = "cmk"
     PW = "ust21"
     IP_HOST = "192.168.121.234"
@@ -71,6 +59,33 @@ def main():
     # )
 
     print(df)
+
+
+def main():
+    """deploy main code
+    새벽 00시 10분에 모델 돌리기 시작하기로 함.
+
+    1. get data from Step0
+    2. get results from Step1
+    3. get results from Step2
+    4. upload some results to outputDB
+
+    # TODO:
+    ymd를 모든 작업에서 통일되게 쓰도록 cfg파일 활용하기 ?
+    
+    """
+
+    # TODO: get data from Step0
+    ...
+
+    # get results from Step1
+    run_step1_allPort()
+
+    # TODO: get results from Step2
+    ...
+
+    # FIXME: upload some results to outputDB
+    save_to_outputDB()
 
 
 if __name__ == "__main__":

@@ -26,6 +26,11 @@ all python source codes are here
 
 ## TODO
 
-exception safe programming ?
+1. 2024012900 으로 할지 230129로 할지 ?
 
-예외처리 얼마나 할지 상사와 논의필요
+2. 예측천문조 값 받아서 총해수위로 최종변환하는거 요청함
+
+3. step0, step1, step2 입력, 출력자료를 main에서 컨트롤하도록 코드 통합
+
+4. 다양한 상황에 대한 입력자료를 샘플로 만들어서, 디버깅하기
+

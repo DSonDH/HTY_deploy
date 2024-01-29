@@ -3,10 +3,6 @@ import numpy as np
 import pandas as pd
 import joblib
 
-import sys
-
-sys.path.append("/home/sdh/HTY_deploy/src")
-
 from omegaconf import OmegaConf
 from utils import (
     logger,
@@ -60,13 +56,13 @@ def pipeline_inference(cfg: OmegaConf, X_obs: pd.DataFrame, meta: dict) -> any:
         if is_dataTransformer_exist:
             fn_scale = joblib.load(transformer_path)
         (
-            all_transformers,
-            X_tr,
-            X_val,
+            _,
+            _,
+            _,
             X_te,
-            y_tr,
-            y_val,
-            y_te,
+            _,
+            _,
+            _,
         ) = apply_dataTransformer(
             cfg,
             "scaling" if cfg.do_scaling else "transformer",
