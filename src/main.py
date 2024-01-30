@@ -5,20 +5,25 @@ from Step1_preprocess_and_predict.get_TWH_via_predAndRep import run_step1_allPor
 from sqlalchemy import create_engine
 from utils import logger
 
+import argparse
+from omegaconf import OmegaConf
+from datetime import datetime
 
-def save_to_outputDB():
-    USER = "cmk"
-    PW = "ust21"
-    IP_HOST = "192.168.121.234"
-    NAME_DB = "tWH"
-    PORT = "5432"
-    NAME_TABLE = "twh_outputs"
+
+def save_to_outputDB(cfg: OmegaConf):
+    # USER = "cmk"
+    # PW = "ust21"
+    # IP_HOST = "192.168.121.234"
+    # NAME_DB = "tWH"
+    # PORT = "5432"
+    # NAME_TABLE = "twh_outputs"
 
     new_connection1 = (
-        f"dbname={NAME_DB} user={USER} host={IP_HOST} password={PW} port={PORT}"
+        f"dbname={cfg.dbname} user={cfg.user} host={cfg.host_product} "
+        + f"password={cfg.password} port={cfg.port}"
     )
     alchemyEngine = create_engine(
-        f"postgresql+psycopg2://{USER}:{PW}@{IP_HOST}:{PORT}/{NAME_DB}"
+        f"postgresql+psycopg2://{cfg.user}:{cfg.password}@{cfg.host_product}:{cfg.port}/{cfg.dbname}"
     )
     try:
         dbConnection = alchemyEngine.connect()
@@ -40,7 +45,7 @@ def save_to_outputDB():
     )
 
     df_total = pd.concat([df_twh, df_shap], axis=0)
-    df_total.to_sql(NAME_TABLE, dbConnection, if_exists="replace", index=False)
+    df_total.to_sql(cfg.dbname, dbConnection, if_exists="replace", index=False)
 
     # print result from db
     df_from_db = psycopg2.connect(
@@ -50,7 +55,7 @@ def save_to_outputDB():
     # TODO: df결과 index가 timestamp로 나오진 않음
     # TODO: SQLAlchmey connectable만 지원한다는 UserWarning도 뜨는 중
     df = pd.read_sql(
-        f"select * from {NAME_TABLE}",
+        f"select * from {cfg.dbname}",
         df_from_db,
     )
     # df = pd.read_sql(
@@ -69,22 +74,35 @@ def main():
     2. get results from Step1
     3. get results from Step2
     4. upload some results to outputDB
-
-    # TODO:
-    ymd를 모든 작업에서 통일되게 쓰도록 cfg파일 활용하기 ?
-    
     """
+    parser = argparse.ArgumentParser(description="HTY main configure file")
+    parser.add_argument(
+        "--config_name",
+        type=str,
+        default=f"config.yaml",
+        help="config for an experiment",
+    )
+    args = parser.parse_args()
 
-    # TODO: get data from Step0
+    cfg_base = OmegaConf.load(f"./conf/{args.config_name}")
+
+    time_now = datetime.now()
+    cfg_base.str_time_ymd = datetime.strftime(time_now, "%y%m%d")
+
+    # FIXME: removeit (hard coding)
+    cfg_base.str_time_ymd = "240128"
+
+    # ==========================================================================
+    # TODO get input data from Step0
     ...
 
-    # get results from Step1
-    run_step1_allPort()
+    # get TWH prediction results from Step1
+    run_step1_allPort(cfg_base)
 
-    # TODO: get results from Step2
+    # TODO get SHAP results from Step2
     ...
 
-    # FIXME: upload some results to outputDB
+    # FIXME upload some results to outputDB
     save_to_outputDB()
 
 

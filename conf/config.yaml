@@ -1,42 +1,6 @@
 # https://omegaconf.readthedocs.io/en/latest/usage.html#variable-interpolation
 # model 관련 설정, tuning 범위 설정 : 별도의 모델별 config에서 설정하고 나중에 합침.
-# TODO: pred를 모두 infer로 바꾸기
 
-is_singlerun: false
-exp_name: predict_HeadOnce_noWP_weightThresh30_typhoonV2_removeit  # predict / reproduce / obsNMresidual
-# exp_name: step4_weightThresh30_typhoonV2  # predict / reproduce / obsNMresidual / obsNM
-# exp_name: step4_weightThresh30_typhoonV2_replaceObs2NM  # predict / reproduce / obsNMresidual / obsNM
-# FIXME: experiment name
-
-gpu_index: 1 #FIXME:
-
-on_debug: true  # FIXME:  
-debug_N_trial: 1
-# debug면 dl train, val 횟수 1회씩, n_trials 2회로 바꿈.
-
-is_step4: false
-step4:
-  exp_name_predict: predict_HeadOnce_noWP_weightThresh30_typhoonV2  #FIXME: _obsNMresidual
-  exp_name_reproduce: reproduce_HeadOnce_noWP_weightThresh30_typhoonV2
-
-n_trials: 5  # FIXME 나중에 성능 좀 나온다 싶으면 올리기.
-# n_trials: hyper-parameter tuning 몇번 돌릴지 설정.
-timeout: null  # python의 None
-give_weight_by:
-  # default_dist: -100
-  weight_style: function # function, constant, noWeight
-  thresh_dict: {ap: 995, ws: 15, wh: 4, wp: 999, residual: 0.3, riverHeight: 3.5}
-  thresh_NMresidual_dict: {ap: 0.9, ws: 2, wh: 0.17}
-  weight: 20 # 30  FIXME
-  weight_typhoon: 100
-
-check_obs_missing_ratio: false
-check_obs_by_drawing: false
-check_y_by_drawing: false
-check_feature_importance: false
-
-# ============== iteration lists
-# 항별로 pred_features에 예외가 생겨서 station는 따로 for loop 돌림
 stations: [incheon, janghang, tongyeong, ]  # FIXME:
 pred_features: [ap, ws, wh , residual, ] # ap, ws, wh , residual  # wp, 
 input_features: [ap, ws, wh , residual, rain, solarRadiation, riverHeight]
@@ -45,159 +9,18 @@ input_feature_kor: [기압, 풍속, 파고, 조위잔차, 강수량, 일사량, 
 meta_types: [typhoon, datetime]  # site는 TWH - column 방향 stack에선 의미없음
 # weight_by_... 는 전처리에서 수행하지 않고 step2_kfoldCV에서 수행하기로 함
 
-models: [lgb] #[lgb, xgb]
-# model_versions: [both_version, typhoon_version, non_typhoon_version]
-# pred_hours: [0] # range(1_24_1)  # main에서 고치도록 함
-# !!! range와 1, 3, 6처럼 각각 있는건 같이 못쓰도록 제한
-# 전처리 할때 1,3,6모은거랑 range로 모은거랑 분간이 안감...
-# 그리고 어차피 range에서 1,3,6뽑아 쓸수 있으니까 !
-# [0, 1, 3, 6], 0 for classification
-# ============== 
-
+do_scaling: true
+scaler: minmax
 is_regressor: true
-num_class: 1 
-num_outputs: 1 # chain, iter모드에서 multi-output이면 1초과
 
-# output sequence 반환 스타일
-# is_timeseries_forecast: true
-head_mechanism: once  # 기본은 once
-# [once, chain, iterative]
-each_input_feature: false  # true: target과 동일한 feature만 입력으로 사용
+lat_lon_dict: 
+  east_namhae: 34.222, 128.419 #제주
+  incheon: 37.24, 126.02 #대전
+  janghang: 36.25, 125.75 #대전
+  tongyeong: 34.77, 128.9 #부산
 
-data_obs_suffix: lag${lagging_duration}
-
-# step3 drawing related options!
-draw_input: true
-draw_performance_eachTime_bargraph: true
-
-draw_performance_bargraph: false
-draw_hist2d: false
-
-draw_target_keywords: [typhoon, meteo, riverHeight, TOHT]
-analyze_trainSet: false
-refit: false
-
-# ============== pre-procesisng setting
-data_types: [조위관측소, 종관기상관측, 해양기상부이, 홍수통제소]
-# data_path: data/model_input
-
-merging_each_site_fashion: column  # row, column 둘 중 하나.
-modality_to_use: obs  # img, obs, both 중 하나.
-labeling_by_cctv_or_vis: obs  # cctv, vis, obs 중 하나.
-# obs는 sequence 자체를 예측하는 task인 경우임.
-is_lag_used: true  # dl모델로 time series 3D 데이터 쓸거면 반드시 true로 해야함.
-
-lagging_duration: 6 #FIXME 48 hour lagging
-
-add_typhoon_info: true
-typhoon_by: KMA  # KMA or RSMC
-typhoon_period_by: waveheight  # distance
-typhoon_csv_path: ./data/typhoon_10year_forecast
-
-# input distribution changing / normalizing
-do_distribution_convert: false  # FIXME
-dist_transform_fn: quantile  # box-cox, yeo-johnson, quantile 중 하나
-do_scaling: true # FIXME
-scaler: standard  # standard, minmax 중 하나
-scaler_save_path:
-# do_diff_input: predict : true, reproduce: false로 main에서 자동 세팅함
-
-val_split_ratio: 5 # 1/N 의 N을 뜻함. default: 5 (20%)
-
-cv_periods: [
-  [2022-01-01, 2022-12-31],
-  ]
-
-preprocess_ws_window_in_hour: 6
-min_periods: 1
-processed_obs_path: ./data/processed
-data_img_path:
-
-# ==============
-
-dl_or_ml: # 모델 타입별로 어떤 함수를 call할지 결정하기위해 만듦
-  dl: [dnn, lstm, xbnet, vision_backbone, multimodal, Xception, swin]
-  ml: [cb, lgb, rf, xgb]
-  t_ml: [xarimax]
-model_using_3d_obs: [lstm, multimodal]
-model_using_3d_img: []
-
-# -----------------------  machine learning setting
-# a item below is only activated when feature experiment is intended.
-# new_obsfeature: # sstMEAN
-watch_validation_log_ml: false
-
-# -----------------------  deep learning setting
-# deep learning augmentation setting
-resize_len: 256
-random_rotate_angle: 30 # degree
-hflip_proba: 0.5
-img_mean: [0.4715809, 0.48081356, 0.4749074]
-img_std: [0.19019477, 0.18269582, 0.19369064]
-
-# Deep Learning trainig pipeline setting
-batch_size: 64 # 256  # 2048 for obs only
-
-num_workers: 20
-train_epochs: 100
-print_per_iter: 50 # TODO 이것도 나중에 적당한 값으로 ...
-early_stop_rounds: 5  # ml에 적용안됨.
-earlyStopVerbose: false
-use_amp: true # automatic mixed precision training.
-
-lrAdjOpt: 1 # learning rate adjust two option (1st: ratio, 2nd: designated value)
-loss_fn: cross_entropy # BCE
-optimizer: AdamW # SGD
-
-# -------------------------------------------------
-# step2 3fold cv output return setting
-
-# TODO 나중에 보고자 하는 성능지표만 뽑으려면, configure와 함수 수정할 것. 
-# 일단은 싹다 저장함.
-# metrics: [
-#   ACC, PAG_macro, POD_macro, F1_macro
-#   ]
-
-# metrics_debug는 삭제함. 모든 metric 자동으로 다 기록하도록 코드 수정함.
-
-save_obs_pred: true
-save_model: true
-# -------------------------------------------------
-# step3 result check options
-metrics: 
-  clsf: [ACC, PAG_macro, POD_macro, F1_macro]
-  rgrs: [mae, mse, rmse, corr, r2]
-  rgrs_decimal_limit: 5
-  clsf_decimal_limit: 3
-  
-best_criteria:
-  clsf: F1_macro
-  rgrs: mae
-save_dir: ./results/${exp_name}
-summary_columns: [
-  acc_1, acc_3, acc_6, 
-  f1_macro_1, f1_macro_3, f1_macro_6
-  ]
-
-# -------------------------------------------------
-# configure 작성 문법 관련 참고사항
-# # list 구현
-# A:
-#   - 1
-#   - 2
-#   - 3
-# B:
-#   - apple
-#   - banana  # ''안해도 문자열로 바뀜.
-# # dict 구현
-# C:
-#   key1: 1
-#   key2: 2
-#   key3: 'cherry'
-#   key4: 
-#     D:  # nested dictionary OK
-#       - 10
-#       - 20
-#       - 'mango'
-# D: [1, 2, 3, 4]
-# E: ['one', 'two', 'three']
+user : cmk
+password : ust21
+host_product : 192.168.121.234
+dbname : tWH
+port: 5432

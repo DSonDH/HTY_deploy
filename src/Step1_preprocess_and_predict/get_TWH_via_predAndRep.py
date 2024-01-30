@@ -4,11 +4,9 @@ import os
 import joblib
 import pandas as pd
 import numpy as np
-import argparse
 
 sys.path.append("/home/sdh/HTY_deploy")
 from omegaconf import DictConfig, OmegaConf
-from datetime import datetime
 
 from .pipeline_inference import pipeline_inference
 from .pipeline_preprocess import pipeline_preprocess
@@ -25,6 +23,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     # =====================================
     # prediction 단계
     list_all_models = os.listdir(f"models/twh/")
+    cfg.exp_name = "predict_deploy"
     cfg.is_timeseries_forecast = True
     cfg.do_diff_input = True
 
@@ -128,12 +127,11 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     )
 
     # ==========================================================================
-    # TODO merge X_reproduce with y_predicted each feature
+    # merge X_reproduce with y_predicted each feature
     # ==========================================================================
-    #
+    cfg.exp_name = "reproduce_deploy"
     cfg.is_timeseries_forecast = False
     cfg.do_diff_input = False
-    cfg.exp_name = cfg.step4.exp_name_reproduce
     cfg.pred_feature = "residual"
     cfg.pred_hour = 0
 
@@ -272,32 +270,14 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     joblib.dump(df_TWH, f"meta/{cfg.str_time_ymd}/{cfg.station}_24pred_TWH.pkl")
 
 
-def run_step1_allPort():
+def run_step1_allPort(cfg_base: OmegaConf) -> None:
     """
     base configure 설정
     항별로 pred_infer결과 (24시간 총수위 예측값 반환)
     """
-    parser = argparse.ArgumentParser(description="HTY main configure file")
-    parser.add_argument(
-        "--config_name",
-        type=str,
-        default=f"config.yaml",
-        help="config for an experiment",
-    )
-    args = parser.parse_args()
-
-    cfg_base = OmegaConf.load(f"./conf/{args.config_name}")
     cfg_base.is_step4 = True
     cfg_base.pred_hours = ["range(1_24_1)"]
     cfg_base.pred_hours_decoded = convert_pred_hours(cfg_base.pred_hours)
-
-    cfg_base.model_name = "lgb"
-
-    time_now = datetime.now()
-    cfg_base.str_time_ymd = datetime.strftime(time_now, "%y%m%d")
-    # FIXME: removeit
-    cfg_base.str_time_ymd = "240128"
-
     cfg_base.meta_path = "meta"
 
     # =================
@@ -310,7 +290,3 @@ def run_step1_allPort():
         cfg.pred_hour_decoded = cfg.pred_hours_decoded[0]
 
         reproduce_using_prediction_readingLog(cfg)
-
-
-if __name__ == "__main__":
-    run_step1_allPort()
