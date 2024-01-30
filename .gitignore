@@ -8,7 +8,7 @@ venv
 # processed data
 *.gz
 *.h5
-meta/**/*24Hpred.pkl
+meta/**/*.pkl
 
 # deploy directory
 src/deploy/log/*

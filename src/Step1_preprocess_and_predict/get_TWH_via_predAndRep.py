@@ -31,7 +31,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     X_origin = joblib.load(
         f"{cfg.meta_path}/{cfg.str_time_ymd}/{cfg.station}_{cfg.str_time_ymd}.pkl"
     )
-   
+
     X_predict_dict = {}
     # for all given X's columns
     for col in X_origin.columns:
@@ -220,7 +220,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     columns_reproduce = [f"lag{i:02d}" for i in range(6, -1, -1)]
 
     # best reproduce model불러와서 결과 확인
-    df_final = pd.DataFrame(index=X_dump.index)
+    df_residual = pd.DataFrame(index=X_dump.index)
     cfg.feat_name_with_site = "residual"
 
     for pred_idx in range(0, 24):
@@ -252,14 +252,24 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
 
         # df에 column만 지정하고 대입을 pd.Series로 하면
         # 인덱스 알아서 찾고, 빈데는 nan으로 채워서 새로운 칼럼 생성됨!
-        df_final[f"residual_infer{pred_idx + 1:02d}"] = infer_step4
+        df_residual[f"residual_infer{pred_idx + 1:02d}"] = infer_step4
 
-    # TODO:FIXME: 예측 천문조값 합쳐야 함 !!
-    
-    # save to pkl
-    joblib.dump(
-        df_final, f"meta/{cfg.str_time_ymd}/{cfg.station}_24pred_TWH.pkl"
+    df_astro = joblib.load(
+        f"meta/{cfg.str_time_ymd}/astro_{cfg.station}_{cfg.str_time_ymd}.pkl"
     )
+    df_astro_val = df_astro.iloc[7:]["value"]
+
+    # 예측 천문조값 합쳐야 함 !!
+    df_TWH = df_residual.copy()
+    df_TWH.rename(
+        columns={old: old.replace("residual", "TWH") for old in df_residual.columns},
+        inplace=True,
+    )
+
+    df_TWH[:] = df_residual.values + df_astro_val.values
+
+    # save to pkl
+    joblib.dump(df_TWH, f"meta/{cfg.str_time_ymd}/{cfg.station}_24pred_TWH.pkl")
 
 
 def run_step1_allPort():
@@ -285,7 +295,7 @@ def run_step1_allPort():
 
     time_now = datetime.now()
     cfg_base.str_time_ymd = datetime.strftime(time_now, "%y%m%d")
-    #FIXME: removeit
+    # FIXME: removeit
     cfg_base.str_time_ymd = "240128"
 
     cfg_base.meta_path = "meta"
