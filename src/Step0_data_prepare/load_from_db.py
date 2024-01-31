@@ -403,6 +403,46 @@ def log(date,text):
     if os.path.isdir(log_path) == False: os.mkdir(log_path)
     open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
+def load_astro(date, station):
+    pgdb = psycopg2.connect(database='tWH',
+                            user='cmk',
+                            password='ust21',
+                            host='192.168.121.234',
+                            port=5432)
+    start_date=datetime.datetime.strptime(date,'%Y%m%d%H')-datetime.timedelta(hours=6)
+    start_date=datetime.datetime.strftime(start_date,'%Y-%m-%d %H:%M:%S')
+    end_date=datetime.datetime.strptime(date,'%Y%m%d%H')+datetime.timedelta(days=1)
+    end_date=datetime.datetime.strftime(end_date,'%Y-%m-%d %H:%M:%S')
+    #인천
+    if station == 'incheon':
+        astro=pd.read_sql("select timestamp, value from twh_input where source='khoa_tide_astro' and obs_post_id='DT_0001'",pgdb)
+        astro=astro.sort_values('timestamp',ignore_index=True)
+        print(astro)
+        astro['timestamp']=astro['timestamp'].astype('str')
+        start_index=astro.index[astro['timestamp'].str.startswith(start_date)].tolist()[0]
+        end_index=astro.index[astro['timestamp'].str.startswith(end_date)].tolist()[0]
+        astro=astro.iloc[start_index:end_index+1]
+    if station == 'janghang':
+        astro=pd.read_sql("select timestamp, value from twh_input where source='khoa_tide_astro' and obs_post_id='DT_0024'",pgdb)
+        astro=astro.sort_values('timestamp',ignore_index=True)
+        print(astro)
+        astro['timestamp']=astro['timestamp'].astype('str')
+        start_index=astro.index[astro['timestamp'].str.startswith(start_date)].tolist()[0]
+        end_index=astro.index[astro['timestamp'].str.startswith(end_date)].tolist()[0]
+        astro=astro.iloc[start_index:end_index+1]
+    if station == 'tongyeong':
+        astro=pd.read_sql("select timestamp, value from twh_input where source='khoa_tide_astro' and obs_post_id='DT_0014'",pgdb)
+        astro=astro.sort_values('timestamp',ignore_index=True)
+        print(astro)
+        astro['timestamp']=astro['timestamp'].astype('str')
+        start_index=astro.index[astro['timestamp'].str.startswith(start_date)].tolist()[0]
+        end_index=astro.index[astro['timestamp'].str.startswith(end_date)].tolist()[0]
+        astro=astro.iloc[start_index:end_index+1]
+    astro=astro.reset_index(drop=True)
+    return astro
+        
+
+
 if __name__ == '__main__':
     # try:
     r=load(sys.argv[1], sys.argv[2])
@@ -410,6 +450,10 @@ if __name__ == '__main__':
     with open(f'{cur_dir.parent.parent}/meta/{sys.argv[2]}_{sys.argv[1]}.pkl', 'wb') as f:
         pickle.dump(r, f)
     r.to_csv('temp.csv')
+    r_astro=load_astro(sys.argv[1], sys.argv[2])
+    with open(f'{cur_dir.parent.parent}/meta/astro_{sys.argv[2]}_{sys.argv[1]}.pkl', 'wb') as f:
+        pickle.dump(r_astro, f)
+    r_astro.to_csv('temp_astro.csv')
     # except KeyError:
     #     print(f'{sys.argv[2]}_failed to load dataframe')
     #     log(sys.argv[1][2:8],f'{sys.argv[2]}_failed to load dataframe')
