@@ -1,0 +1,33 @@
+khoa_buoyNtide.py_KG_0025 DT_0001 tide 일부 결측
+kma_buoy.py_22108_20240127 일부 결측
+kma_typhoon.py_2024년도 태풍 정보 없음
+khoa_buoyNtide.py_KG_0025 wave height api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 wind speed api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 air pressure api 데이터 전체 결측
+khoa_buoyNtide.py_DT_0001 tide api 데이터 전체 결측
+khoa_buoyNtide.py_DT_0014 tide api 데이터 전체 결측
+khoa_buoyNtide.py_DT_0024 tide api 데이터 전체 결측
+kma_buoy.py_22108_20240127 일부 결측
+kma_typhoon.py_2024년도 태풍 정보 없음
+kma_buoy.py_22108_20240127 일부 결측
+kma_typhoon.py_2024년도 태풍 정보 없음
+khoa_buoyNtide.py_KG_0025 wave height api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 wind speed api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 air pressure api 데이터 전체 결측
+khoa_buoyNtide.py_DT_0001 tide api 데이터 전체 결측
+khoa_buoyNtide.py_DT_0014 tide api 데이터 전체 결측
+khoa_buoyNtide.py_DT_0024 tide api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 wave height api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 wind speed api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 air pressure api 데이터 전체 결측
+khoa_buoyNtide.py_DT_0001 tide api 데이터 전체 결측
+khoa_buoyNtide.py_DT_0014 tide api 데이터 전체 결측
+khoa_buoyNtide.py_DT_0024 tide api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 wave height api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 wind speed api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 air pressure api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 DT_0001 tide 일부 결측
+khoa_buoyNtide.py_KG_0025 wave height api 일부 결측
+khoa_buoyNtide.py_KG_0025 wind speed api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 air pressure api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 DT_0001 tide 일부 결측
