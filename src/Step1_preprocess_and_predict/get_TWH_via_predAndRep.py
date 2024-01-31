@@ -27,9 +27,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     cfg.is_timeseries_forecast = True
     cfg.do_diff_input = True
 
-    X_origin = joblib.load(
-        f"{cfg.meta_path}/{cfg.str_time_ymd}/{cfg.station}_{cfg.str_time_ymd}.pkl"
-    )
+    X_origin = joblib.load(f"{cfg.meta_path}/{cfg.str_time_ymd}/{cfg.station}.pkl")
 
     X_predict_dict = {}
     # for all given X's columns
@@ -135,9 +133,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     cfg.pred_feature = "residual"
     cfg.pred_hour = 0
 
-    X_origin = joblib.load(
-        f"{cfg.meta_path}/{cfg.str_time_ymd}/{cfg.station}_{cfg.str_time_ymd}.pkl"
-    )
+    X_origin = joblib.load(f"{cfg.meta_path}/{cfg.str_time_ymd}/{cfg.station}.pkl")
 
     # 실제 reproduce 전처리 과정 중 하나 : 불필요한 입력 자료 제거
     column_select = []
@@ -185,8 +181,6 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
                     f"{feature}-buoyKMA{idx_site}_future{i:02d}" for i in range(1, 25)
                 ],
             )
-
-            X_dump = pd.concat([X_dump, toBeAppended], axis=1)
         else:
             if "residual" in col:
                 data = X_predict_dict[f"{cfg.station}_allSite_residual"]
@@ -198,7 +192,20 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
                     data=data_future.values,
                     columns=[f"{feature}_future{i:02d}" for i in range(1, 25)],
                 )
-                X_dump = pd.concat([X_dump, toBeAppended], axis=1)
+            elif cfg.station == "janghang" and "riverHeight" in col:
+                site_kor = sites[int(col.split("_")[0][-1]) - 1]
+                data = X_predict_dict[f"{cfg.station}_{site_kor}_{feature}"].filter(
+                    like=f"future"
+                )
+
+                idx_site = sites.index(site_kor) + 1
+                toBeAppended = pd.DataFrame(
+                    index=data.index,
+                    data=data.values,
+                    columns=[
+                        f"riverHeight{idx_site}_future{i:02d}" for i in range(1, 25)
+                    ],
+                )
             else:
                 feature_noSuffix = col.split("_")[0]
                 toBeAppended = pd.DataFrame(
@@ -206,7 +213,8 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
                     data=np.zeros((len(X_dump), 24)),
                     columns=[f"{feature_noSuffix}_future{i:02d}" for i in range(1, 25)],
                 )
-                X_dump = pd.concat([X_dump, toBeAppended], axis=1)
+
+        X_dump = pd.concat([X_dump, toBeAppended], axis=1)
     #
     # ==========================================================================
     # TODO final reproduction 작업
@@ -240,7 +248,6 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
 
         # metric calculation
         # 미래의 재현성능이니까, 현재의 재현정답을 shift시킨다.
-
         typhoon_meta = X_origin[meta_tmp]
         X_reproduce_tmp_with_typhoon = pd.concat(
             [X_reproduce_tmp, typhoon_meta], axis=1
@@ -252,9 +259,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
         # 인덱스 알아서 찾고, 빈데는 nan으로 채워서 새로운 칼럼 생성됨!
         df_residual[f"residual_infer{pred_idx + 1:02d}"] = infer_step4
 
-    df_astro = joblib.load(
-        f"meta/{cfg.str_time_ymd}/astro_{cfg.station}_{cfg.str_time_ymd}.pkl"
-    )
+    df_astro = joblib.load(f"meta/{cfg.str_time_ymd}/astro_{cfg.station}.pkl")
     df_astro_val = df_astro.iloc[7:]["value"]
 
     # 예측 천문조값 합쳐야 함 !!

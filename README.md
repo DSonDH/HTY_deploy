@@ -26,9 +26,7 @@ all python source codes are here
 
 ## TODO
 
-1. 2024012900 으로 할지 230129로 할지 ?
-
-2. step0, step1, step2 입력, 출력자료를 main에서 컨트롤하도록 코드 통합
+1. step0, step1, step2 입력, 출력자료를 main에서 컨트롤하도록 코드 통합 중
 
 3. docker환경 실험
 

@@ -8,7 +8,7 @@ from utils import logger
 import argparse
 from omegaconf import OmegaConf
 from datetime import datetime
-
+import joblib
 
 def save_to_outputDB(cfg: OmegaConf):
     # USER = "cmk"
@@ -31,39 +31,35 @@ def save_to_outputDB(cfg: OmegaConf):
         logger("20240122", "main.py -> output DB connection failed!")
 
     # save result to db
-    index = pd.date_range("20240122", "20240123", freq="60T", inclusive="left")
-
-    # dummy data of TWH, SHAP
-    data_twh = [["incheon", "twh", i] for i in range(24)]
-    data_shap = [["incheon", "shap", i * 0.01] for i in range(24)]
+    # TODO: timestamp 가 00시10분 ~ 다음날 00시 00분까지
+    # TODO: post_id 코드명으로
+        
+    # FIXME: removeit
+    index = pd.date_range("20240130", "20240131", freq="60T", inclusive="left")
+    
+    # dummy data of TWH, SHAP FIXME:
+    data_twh = [["DT_0014", "TWH", i, index[i]] for i in range(24)]
+    # data_shap = [["incheon", "SHAP", i * 0.01, index[i]] for i in range(24)]
 
     df_twh = pd.DataFrame(
-        index=index, data=data_twh, columns=["obs_post_id", "item_code", "value"]
-    )
-    df_shap = pd.DataFrame(
-        index=index, data=data_shap, columns=["obs_post_id", "item_code", "value"]
+        index=index, data=data_twh, columns=["obs_post_id", "item_code", "value", "timestamp"]
     )
 
-    df_total = pd.concat([df_twh, df_shap], axis=0)
-    df_total.to_sql(cfg.dbname, dbConnection, if_exists="replace", index=False)
-
-    # print result from db
-    df_from_db = psycopg2.connect(
-        database="tWH", user="cmk", password="ust21", host="192.168.121.234", port=5432
-    )
-
-    # TODO: df결과 index가 timestamp로 나오진 않음
-    # TODO: SQLAlchmey connectable만 지원한다는 UserWarning도 뜨는 중
-    df = pd.read_sql(
-        f"select * from {cfg.dbname}",
-        df_from_db,
-    )
+    # df_total = pd.concat([df_twh, df_shap], axis=0)
+    df_twh.to_sql("twh_outputs", dbConnection, if_exists="append", index=False)
+    
+    # # print result from db
+    # df_from_db = psycopg2.connect(
+    #     database="tWH", user="cmk", password="ust21", host="192.168.121.234", port=5432,
+    # )
     # df = pd.read_sql(
-    #     "select * from type1 where type=1 and site='DT_0001' and tide_khoa_astro != 'NaN'",
+    #     f"select * from {cfg.dbname}",
     #     df_from_db,
     # )
-
-    print(df)
+    # # df = pd.read_sql(
+    # #     "select * from type1 where type=1 and site='DT_0001' and tide_khoa_astro != 'NaN'",
+    # #     df_from_db,
+    # # )
 
 
 def main():
@@ -88,7 +84,6 @@ def main():
 
     time_now = datetime.now()
     cfg_base.str_time_ymd = datetime.strftime(time_now, "%y%m%d")
-
     # FIXME: removeit (hard coding)
     cfg_base.str_time_ymd = "240128"
 
@@ -103,7 +98,7 @@ def main():
     ...
 
     # FIXME upload some results to outputDB
-    save_to_outputDB()
+    save_to_outputDB(cfg_base)
 
 
 if __name__ == "__main__":
