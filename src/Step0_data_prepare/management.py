@@ -10,8 +10,7 @@ password = "ust21"
 host_product = "192.168.121.234"
 dbname = "tWH"
 port = "5432"
-input_table_name = 'twh_input'
-output_table_name = 'twh_outputs'
+table_name = "twh_input"
 
 new_connection = (
     "dbname={dbname} user={user} host={host} password={password} port={port}".format(
@@ -60,7 +59,6 @@ def generate(date):
         )  # tide (type1), khoa (type2)
     except:
         subprocess.CalledProcessError: err_lst.append(["khoa_buoyNtide.py", f"{date}"])
-
     for b in buoy:
         try:
             log(
@@ -143,33 +141,20 @@ def generate(date):
     log(date, f'종료시각: {datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}')
 
 
-def drop_table1():
+def drop_table():
     try:
-        conn=psycopg2.connect(new_connection)
+        conn = psycopg2.connect(new_connection)
     except:
         print("connection failed")
-    cur=conn.cursor()
-    cur.execute(f"DELETE FROM {input_table_name}")
-    conn.commit()
-    cur.close()
-    conn.close()
-
-def drop_table2():
-    try:
-        conn=psycopg2.connect(new_connection)
-    except:
-        print("connection failed")
-    cur=conn.cursor()
-    cur.execute(f"DELETE FROM {output_table_name}")
+    cur = conn.cursor()
+    cur.execute(f"DELETE FROM {table_name}")
     conn.commit()
     cur.close()
     conn.close()
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == '0':
+    if sys.argv[1] == "0":
         generate(sys.argv[2])
-    elif sys.argv[1] == '1':
-        drop_table1()
-    elif sys.argv[1] == '2':
-        drop_table2()
+    elif sys.argv[1] == "1":
+        drop_table()
