@@ -10,6 +10,7 @@ from omegaconf import OmegaConf
 from datetime import datetime
 import joblib
 
+
 def save_to_outputDB(cfg: OmegaConf):
     # USER = "cmk"
     # PW = "ust21"
@@ -33,21 +34,23 @@ def save_to_outputDB(cfg: OmegaConf):
     # save result to db
     # TODO: timestamp 가 00시10분 ~ 다음날 00시 00분까지
     # TODO: post_id 코드명으로
-        
+
     # FIXME: removeit
     index = pd.date_range("20240130", "20240131", freq="60T", inclusive="left")
-    
+
     # dummy data of TWH, SHAP FIXME:
     data_twh = [["DT_0014", "TWH", i, index[i]] for i in range(24)]
     # data_shap = [["incheon", "SHAP", i * 0.01, index[i]] for i in range(24)]
 
     df_twh = pd.DataFrame(
-        index=index, data=data_twh, columns=["obs_post_id", "item_code", "value", "timestamp"]
+        index=index,
+        data=data_twh,
+        columns=["obs_post_id", "item_code", "value", "timestamp"],
     )
 
     # df_total = pd.concat([df_twh, df_shap], axis=0)
     df_twh.to_sql("twh_outputs", dbConnection, if_exists="append", index=False)
-    
+
     # # print result from db
     # df_from_db = psycopg2.connect(
     #     database="tWH", user="cmk", password="ust21", host="192.168.121.234", port=5432,
@@ -71,6 +74,11 @@ def main():
     3. get results from Step2
     4. upload some results to outputDB
     """
+
+    cols = [f"future{i}" for i in range(1, 25)]
+    cols2 = [f"future{i}" for i in range(1, 25) if i % 2 == 0]
+    cols2 = [f"future{i}-{j}" for i in range(1, 25) for j in (range(10))]
+
     parser = argparse.ArgumentParser(description="HTY main configure file")
     parser.add_argument(
         "--config_name",
@@ -85,7 +93,7 @@ def main():
     time_now = datetime.now()
     cfg_base.str_time_ymd = datetime.strftime(time_now, "%y%m%d")
     # FIXME: removeit (hard coding)
-    cfg_base.str_time_ymd = "240128"
+    cfg_base.str_time_ymd = "240204"
 
     # ==========================================================================
     # TODO get input data from Step0
