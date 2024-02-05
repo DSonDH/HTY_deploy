@@ -50,6 +50,8 @@ def generate_csv(date):
 
     tomorrow=datetime.datetime.strptime(date,'%Y%m%d')+datetime.timedelta(days=1)
     tomorrow=datetime.datetime.strftime(tomorrow, '%Y%m%d')
+    tomorrow2=datetime.datetime.strptime(date,'%Y%m%d')+datetime.timedelta(days=2)
+    tomorrow2=datetime.datetime.strftime(tomorrow2, '%Y%m%d')
 
     service_key='xNAVVwgQvVuKaZv/VRqZOA==' # 기존
     #service_key='wldhxng34hkddbsgm81lwldhxng34hkddbsgm81l==' # 샘플
@@ -96,10 +98,10 @@ def generate_csv(date):
         # if oWH.loc[len(oWH)-1,['timestamp']].values[0].strftime('%H') == '00':
         #     oWH=oWH.drop(len(oWH)-1)
         print(oWH)
-        if oWH.loc[0,['timestamp']].values[0].strftime('%H') == '00':
-            oWH=oWH.drop(0)
-        # if oWH.loc[0,['timestamp']].values[0].strftime('%H')!='00':
-        #     oWH=pd.concat([oWH,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        # if pd.to_datetime(oWH.loc[[0],['timestamp']].values[0][0]).strftime('%H') == '00':
+        #     oWH=oWH.drop(0)
+        if oWH.loc[0,['timestamp']].values[0].strftime('%H')!='01':
+            oWH=pd.concat([oWH,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'010000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
         if oWH.loc[len(oWH)-1,['timestamp']].values[0].strftime('%H')!='00':
             oWH=pd.concat([oWH,pd.DataFrame({'timestamp':[datetime.datetime.strptime(tomorrow+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
         oWH.sort_values('timestamp',inplace=True)
@@ -129,8 +131,8 @@ def generate_csv(date):
         print(f"khoa_buoyNtide.py_{site} wave height api 데이터 전체 결측")
         log(date,f"khoa_buoyNtide.py_{site} wave height api 데이터 전체 결측")
         oWH = pd.DataFrame()
-        oWH=pd.concat([oWH,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
-        oWH=pd.concat([oWH,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        oWH=pd.concat([oWH,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'010000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        oWH=pd.concat([oWH,pd.DataFrame({'timestamp':[datetime.datetime.strptime(tomorrow+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
         oWH = oWH.set_index('timestamp')
         oWH=oWH.resample(rule='H').last()
         oWH=oWH.reset_index().rename(columns={"index": "timestamp"})
@@ -177,12 +179,12 @@ def generate_csv(date):
 
         # if tWS.loc[len(tWS)-1,['timestamp']].values[0].strftime('%H') == '00':
         #     tWS=tWS.drop(len(tWS)-1)
-        if tWS.loc[0,['timestamp']].values[0].strftime('%H') == '00':
-            tWS=tWS.drop(0)
-        if tWS.loc[0,['timestamp']].values[0].strftime('%H')!='00':
-            tWS=pd.concat([tWS,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
-        if tWS.loc[len(tWS)-1,['timestamp']].values[0].strftime('%H')!='23':
-            tWS=pd.concat([tWS,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        # if tWS.loc[0,['timestamp']].values[0].strftime('%H') == '00':
+        #     tWS=tWS.drop(0)
+        if tWS.loc[0,['timestamp']].values[0].strftime('%H')!='01':
+            tWS=pd.concat([tWS,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'010000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        if tWS.loc[len(tWS)-1,['timestamp']].values[0].strftime('%H')!='00':
+            tWS=pd.concat([tWS,pd.DataFrame({'timestamp':[datetime.datetime.strptime(tomorrow+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
         tWS.sort_values('timestamp',inplace=True)
         tWS = tWS.set_index('timestamp')
         tWS=tWS.resample(rule='H').last()
@@ -207,8 +209,8 @@ def generate_csv(date):
         print(f"khoa_buoyNtide.py_{site} wind speed api 데이터 전체 결측")
         log(date,f"khoa_buoyNtide.py_{site} wind speed api 데이터 전체 결측")
         tWS = pd.DataFrame()
-        tWS=pd.concat([tWS,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
-        tWS=pd.concat([tWS,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        tWS=pd.concat([tWS,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'010000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        tWS=pd.concat([tWS,pd.DataFrame({'timestamp':[datetime.datetime.strptime(tomorrow+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
         tWS = tWS.set_index('timestamp')
         tWS=tWS.resample(rule='H').last()
         tWS=tWS.reset_index().rename(columns={"index": "timestamp"})
@@ -255,12 +257,12 @@ def generate_csv(date):
         tAP['khoa_ap']=tAP['khoa_ap'].interpolate()
         # if tAP.loc[len(tAP)-1,['timestamp']].values[0].strftime('%H') == '00':
         #     tAP=tAP.drop(len(tAP)-1)
-        if tAP.loc[0,['timestamp']].values[0].strftime('%H') == '00':
-            tAP=tAP.drop(0)
-        if tAP.loc[0,['timestamp']].values[0].strftime('%H')!='00':
-            tAP=pd.concat([tAP,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
-        if tAP.loc[len(tAP)-1,['timestamp']].values[0].strftime('%H')!='23':
-            tAP=pd.concat([tAP,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        # if tAP.loc[0,['timestamp']].values[0].strftime('%H') == '00':
+        #     tAP=tAP.drop(0)
+        if tAP.loc[0,['timestamp']].values[0].strftime('%H')!='01':
+            tAP=pd.concat([tAP,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'010000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        if tAP.loc[len(tAP)-1,['timestamp']].values[0].strftime('%H')!='00':
+            tAP=pd.concat([tAP,pd.DataFrame({'timestamp':[datetime.datetime.strptime(tomorrow+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
         tAP.sort_values('timestamp',inplace=True)
         tAP = tAP.set_index('timestamp')
         tAP=tAP.resample(rule='H').last()
@@ -285,8 +287,8 @@ def generate_csv(date):
         print(f"khoa_buoyNtide.py_{site} air pressure api 데이터 전체 결측")
         log(date,f"khoa_buoyNtide.py_{site} air pressure api 데이터 전체 결측")
         tAP = pd.DataFrame()
-        tAP=pd.concat([tAP,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
-        tAP=pd.concat([tAP,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        tAP=pd.concat([tAP,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'010000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+        tAP=pd.concat([tAP,pd.DataFrame({'timestamp':[datetime.datetime.strptime(tomorrow+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
         tAP = tAP.set_index('timestamp')
         tAP=tAP.resample(rule='H').last()
         tAP=tAP.reset_index().rename(columns={"index": "timestamp"})
@@ -343,12 +345,12 @@ def generate_csv(date):
             tide['timestamp'] = pd.to_datetime(tide['timestamp'])
             # if tide.loc[len(tide)-1,['timestamp']].values[0].strftime('%H') == '00':
             #     tide=tide.drop(len(tide)-1)
-            if tide.loc[len(tide)-1,['timestamp']].values[0].strftime('%H') == '00':
-                tide=tide.drop(len(tide)-1)
-            if tide.loc[0,['timestamp']].values[0].strftime('%H')!='00':
-                tide=pd.concat([tide,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
-            if tide.loc[len(tide)-1,['timestamp']].values[0].strftime('%H')!='23':
-                tide=pd.concat([tide,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+            # if tide.loc[0,['timestamp']].values[0].strftime('%H') == '00':
+            #     tide=tide.drop(0)
+            if tide.loc[0,['timestamp']].values[0].strftime('%H')!='01':
+                tide=pd.concat([tide,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'010000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+            if tide.loc[len(tide)-1,['timestamp']].values[0].strftime('%H')!='00':
+                tide=pd.concat([tide,pd.DataFrame({'timestamp':[datetime.datetime.strptime(tomorrow+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
             tide.sort_values('timestamp',inplace=True)
             tide = tide.set_index('timestamp')
             tide=tide.resample(rule='H').last()
@@ -373,8 +375,8 @@ def generate_csv(date):
             print(f"khoa_buoyNtide.py_{code} tide api 데이터 전체 결측")
             log(date,f"khoa_buoyNtide.py_{code} tide api 데이터 전체 결측")
             tide = pd.DataFrame()
-            tide=pd.concat([tide,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
-            tide=pd.concat([tide,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+            tide=pd.concat([tide,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'010000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+            tide=pd.concat([tide,pd.DataFrame({'timestamp':[datetime.datetime.strptime(tomorrow+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
             tide = tide.set_index('timestamp')
             tide=tide.resample(rule='H').last()
             tide=tide.reset_index().rename(columns={"index": "timestamp"})
@@ -429,11 +431,11 @@ def generate_csv(date):
             tide_pre['khoa_tide_astro']=tide_pre['khoa_tide_astro'].interpolate()
 
             # if tide_pre.loc[0,['timestamp']].values[0].strftime('%H') == '00':
-            #     tide_pre=tide_pre.drop(len(tide_pre)-1)
+            #     tide_pre=tide_pre.drop(0)
             if tide_pre.loc[0,['timestamp']].values[0].strftime('%H')!='01':
                 tide_pre=pd.concat([tide_pre,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'010000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
             if tide_pre.loc[len(tide_pre)-1,['timestamp']].values[0].strftime('%H')!='00':
-                tide_pre=pd.concat([tide_pre,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+                tide_pre=pd.concat([tide_pre,pd.DataFrame({'timestamp':[datetime.datetime.strptime(tomorrow2+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
             tide_pre.sort_values('timestamp',inplace=True)
             tide_pre = tide_pre.set_index('timestamp')
             tide_pre=tide_pre.resample(rule='H').last()
@@ -457,8 +459,8 @@ def generate_csv(date):
             print(f"khoa_buoyNtide.py_{site} {code} tide_pre 데이터 전체 결측")
             log(date,f"khoa_buoyNtide.py_{site} {code} tide_pre 데이터 전체 결측")
             tide_pre = pd.DataFrame()
-            tide_pre=pd.concat([tide_pre,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
-            tide_pre=pd.concat([tide_pre,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'230000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+            tide_pre=pd.concat([tide_pre,pd.DataFrame({'timestamp':[datetime.datetime.strptime(date+'010000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+            tide_pre=pd.concat([tide_pre,pd.DataFrame({'timestamp':[datetime.datetime.strptime(tomorrow2+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
             tide_pre = tide_pre.set_index('timestamp')
             tide_pre=tide_pre.resample(rule='H').last()
             tide_pre=tide_pre.reset_index().rename(columns={"index": "timestamp"})

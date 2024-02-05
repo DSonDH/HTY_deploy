@@ -28,9 +28,9 @@ def output_db(date):
     for station in stations:
         model_path=f'../../models/twh/reproduce_{station}_allSite_residual.h5'
         model=joblib.load(model_path)
-        with open(f'../../meta/240128/{station}_24Hpred.pkl', 'rb') as r:
+        with open(f'../../meta/{date[2:]}/{station}_24Hpred.pkl', 'rb') as r:
             data=joblib.load(r)
-        with open(f'../../meta/240128/{station}.pkl', 'rb') as r_t:
+        with open(f'../../meta/{date[2:]}/{station}.pkl', 'rb') as r_t:
             data_t=joblib.load(r_t)
         data=list(data.values())
         data_t=data_t[['typhoonAP-00', 'typhoonAP-12', 'typhoonAP-24', 
@@ -153,8 +153,8 @@ def output_db(date):
                     temp_shap2[i,3] = temp_shap[i,13] #river height
                     temp_shap2[i,4] = temp_shap[i,15] #Typhoon
             #print(temp_shap2)
-            ar=np.abs(temp_shap2[0])
-            data_mm=ar/np.sum(ar)
+            ar=np.abs(temp_shap2[0]).astype('float')
+            data_mm=ar/float(np.sum(ar))
             #print(data_mm)
             
             result=pd.DataFrame()

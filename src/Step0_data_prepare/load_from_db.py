@@ -445,15 +445,24 @@ def load_astro(date, station):
 
 if __name__ == '__main__':
     # try:
-    r=load(sys.argv[1], sys.argv[2])
-    print(r)
-    with open(f'{cur_dir.parent.parent}/meta/{sys.argv[2]}_{sys.argv[1]}.pkl', 'wb') as f:
-        pickle.dump(r, f)
-    r.to_csv('temp.csv')
-    r_astro=load_astro(sys.argv[1], sys.argv[2])
-    with open(f'{cur_dir.parent.parent}/meta/astro_{sys.argv[2]}_{sys.argv[1]}.pkl', 'wb') as f:
-        pickle.dump(r_astro, f)
-    r_astro.to_csv('temp_astro.csv')
+    meta_date=sys.argv[1][2:8]
+    meta_date = datetime.datetime.strptime(meta_date,'%y%m%d')-datetime.timedelta(days=1)
+    meta_date = datetime.datetime.strftime(meta_date,'%y%m%d')
+    meta_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+f'/meta/{meta_date}'
+    
+    if os.path.isdir(meta_path) == False: os.mkdir(meta_path)
+    
+    sts=['incheon', 'tongyeong', 'janghang']
+    for st in sts:
+        r=load(sys.argv[1], st)
+        print(r)
+        with open(f'{cur_dir.parent.parent}/meta/{meta_date}/{st}.pkl', 'wb') as f:
+            pickle.dump(r, f)
+        r.to_csv('temp.csv')
+        r_astro=load_astro(sys.argv[1], st)
+        with open(f'{cur_dir.parent.parent}/meta/{meta_date}/astro_{st}.pkl', 'wb') as f:
+            pickle.dump(r_astro, f)
+        r_astro.to_csv('temp_astro.csv')
     # except KeyError:
     #     print(f'{sys.argv[2]}_failed to load dataframe')
     #     log(sys.argv[1][2:8],f'{sys.argv[2]}_failed to load dataframe')
