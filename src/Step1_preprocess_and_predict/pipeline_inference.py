@@ -50,7 +50,7 @@ def pipeline_inference(cfg: OmegaConf, X_obs: pd.DataFrame, meta: dict) -> any:
     # aaply_transformer : scaler or distribution-transformer
     transformer_stack = []
     if cfg.do_scaling:
-        transformer_path = f"models/dataTransformer/scaler_X_{cfg.station}.h5"
+        transformer_path = f"{cfg.root_dir}/models/dataTransformer/scaler_X_{cfg.station}.h5"
 
         is_dataTransformer_exist = os.path.exists(transformer_path)
         if is_dataTransformer_exist:
@@ -103,11 +103,11 @@ def pipeline_inference(cfg: OmegaConf, X_obs: pd.DataFrame, meta: dict) -> any:
 
     if cfg.is_timeseries_forecast:
         model = joblib.load(
-            f"models/twh/predict_{cfg.station}_{cfg.site}_{cfg.pred_feature}.h5"
+            f"{cfg.root_dir}/models/twh/predict_{cfg.station}_{cfg.site}_{cfg.pred_feature}.h5"
         )
     else:
         model = joblib.load(
-            f"models/twh/reproduce_{cfg.station}_{cfg.site}_{cfg.pred_feature}.h5"
+            f"{cfg.root_dir}/models/twh/reproduce_{cfg.station}_{cfg.site}_{cfg.pred_feature}.h5"
         )
 
     infer_test = model.predict(X_te)

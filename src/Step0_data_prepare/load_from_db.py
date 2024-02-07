@@ -395,11 +395,9 @@ def load(date, station):
         result=result.set_index('timestamp')
         return result
 
-import os
-import pathlib
 cur_dir=pathlib.Path(os.path.abspath('.'))
 def log(date,text):
-    log_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+'/log'
+    log_path = str(pathlib.Path(os.path.abspath('.')).parent)+'/log'
     if os.path.isdir(log_path) == False: os.mkdir(log_path)
     open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
@@ -446,21 +444,21 @@ def load_astro(date, station):
 if __name__ == '__main__':
     # try:
     meta_date=sys.argv[1][2:8]
-    meta_date = datetime.datetime.strptime(meta_date,'%y%m%d')-datetime.timedelta(days=1)
+    meta_date = datetime.datetime.strptime(meta_date,'%y%m%d')+datetime.timedelta(days=1)
     meta_date = datetime.datetime.strftime(meta_date,'%y%m%d')
-    meta_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+f'/meta/{meta_date}'
+    meta_path = str(pathlib.Path(os.path.abspath('.')).parent)+f'/meta/{sys.argv[1][2:8]}'
     
     if os.path.isdir(meta_path) == False: os.mkdir(meta_path)
     
     sts=['incheon', 'tongyeong', 'janghang']
     for st in sts:
-        r=load(sys.argv[1], st)
+        r=load(f'20{meta_date}00', st)
         print(r)
-        with open(f'{cur_dir.parent.parent}/meta/{meta_date}/{st}.pkl', 'wb') as f:
+        with open(f'{cur_dir.parent}/meta/{sys.argv[1][2:8]}/{st}.pkl', 'wb') as f:
             pickle.dump(r, f)
         r.to_csv('temp.csv')
-        r_astro=load_astro(sys.argv[1], st)
-        with open(f'{cur_dir.parent.parent}/meta/{meta_date}/astro_{st}.pkl', 'wb') as f:
+        r_astro=load_astro(f'20{meta_date}00', st)
+        with open(f'{cur_dir.parent}/meta/{sys.argv[1][2:8]}/astro_{st}.pkl', 'wb') as f:
             pickle.dump(r_astro, f)
         r_astro.to_csv('temp_astro.csv')
     # except KeyError:

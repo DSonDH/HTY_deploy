@@ -35,7 +35,7 @@ khoa (type2)
 
 
 def log(date, text):
-    log_path = str(pathlib.Path(os.path.abspath(".")).parent.parent) + "/log"
+    log_path = str(pathlib.Path(os.path.abspath(".")).parent) + "/log" # deploy/log
     if os.path.isdir(log_path) == False:
         os.mkdir(log_path)
     open(f"{log_path}/r{date[2:]}.txt", "a").write(f"{text}\n")
@@ -52,7 +52,7 @@ def generate(date):
         log(
             date,
             subprocess.run(
-                ["python", "khoa_buoyNtide.py", f"{date}"],
+                ["python", "./Step0_data_prepare/khoa_buoyNtide.py", f"{date}"],
                 check=True,
                 capture_output=True,
                 text=True,
@@ -65,7 +65,7 @@ def generate(date):
             log(
                 date,
                 subprocess.run(
-                    ["python", "kma_buoy.py", f"{date}", b],
+                    ["python", "./Step0_data_prepare/kma_buoy.py", f"{date}", b],
                     check=True,
                     capture_output=True,
                     text=True,
@@ -79,7 +79,7 @@ def generate(date):
             log(
                 date,
                 subprocess.run(
-                    ["python", "kma_asos.py", f"{date}", r],
+                    ["python", "./Step0_data_prepare/kma_asos.py", f"{date}", r],
                     check=True,
                     capture_output=True,
                     text=True,
@@ -92,7 +92,7 @@ def generate(date):
         log(
             date,
             subprocess.run(
-                ["python", "hrfco_river.py", f"{date}"],
+                ["python", "./Step0_data_prepare/hrfco_river.py", f"{date}"],
                 check=True,
                 capture_output=True,
                 text=True,
@@ -105,7 +105,7 @@ def generate(date):
         log(
             date,
             subprocess.run(
-                ["python", "kma_typhoon.py", f"{date}"],
+                ["python", "./Step0_data_prepare/kma_typhoon.py", f"{date}"],
                 check=True,
                 capture_output=True,
                 text=True,
@@ -118,7 +118,7 @@ def generate(date):
         log(
             date,
             subprocess.run(
-                ["python", "wrf_wsap.py", f"{date}"],
+                ["python", "./Step0_data_prepare/wrf_wsap.py", f"{date}"],
                 check=True,
                 capture_output=True,
                 text=True,
@@ -131,7 +131,7 @@ def generate(date):
         log(
             date,
             subprocess.run(
-                ["python", "cww3_wh.py", f"{date}"],
+                ["python", "./Step0_data_prepare/cww3_wh.py", f"{date}"],
                 check=True,
                 capture_output=True,
                 text=True,
