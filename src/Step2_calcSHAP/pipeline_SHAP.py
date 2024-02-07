@@ -85,7 +85,6 @@ def output_db(date):
                             residual,data_t],axis=1)
         temp=temp.drop(0)
         temp=temp.fillna(0)
-        print(temp.shape)
 
         for reg in range(24):
             data_X = pd.DataFrame()
@@ -184,9 +183,12 @@ def output_db(date):
             elif station == 'tongyeong':
                 result['obs_post_id']='DT_0014'
             result['value']=data_mm
-            result['timestamp']=datetime.datetime.strptime(date[2:],"%y%m%d")+datetime.timedelta(hours=time_count)
+            
+            tomorrow=datetime.datetime.strptime(date[2:],'%y%m%d')+datetime.timedelta(days=1)
+            tomorrow=datetime.datetime.strftime(tomorrow, '%y%m%d')
+            result['timestamp']=datetime.datetime.strptime(tomorrow,"%y%m%d")+datetime.timedelta(hours=time_count)
             time_count=time_count+1
-            print(result)
+            # print(result)
             result.to_sql('twh_outputs',dbConnection,if_exists="append",index=False)
 
 if __name__ == '__main__':

@@ -163,14 +163,13 @@ def generate_csv(start, id):
     input_df['timestamp'] = df['timestamp']
     input_df['source']=df['source']
     input_df['obs_post_id']=id
-    try:
-        input_df['item_code']='asos_rain1'
-        input_df['value']=df['asos_rain1']
-        input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
-    except:
+    if id=='112' or id=='245' or id == '162':
         input_df['item_code']='asos_rain2'
         input_df['value']=df['asos_rain2']
-        input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+    else:
+        input_df['item_code']='asos_rain1'
+        input_df['value']=df['asos_rain1']
+    input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
     print(input_df)
 
 
