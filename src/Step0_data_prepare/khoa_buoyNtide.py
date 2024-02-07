@@ -19,7 +19,7 @@ import os
 import pathlib
 
 def log(date,text):
-    log_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+'/log'
+    log_path = str(pathlib.Path(os.path.abspath('.')).parent)+'/log'
     if os.path.isdir(log_path) == False: os.mkdir(log_path)
     open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
@@ -68,11 +68,17 @@ def generate_csv(date):
     site = 'KG_0025'
     # obsWaveHight
     url = f'http://www.khoa.go.kr/api/oceangrid/obsWaveHight/search.do?ServiceKey={service_key}&ObsCode={site}&Date={date}&ResultType=json'
+    url2= f'http://www.khoa.go.kr/api/oceangrid/obsWaveHight/search.do?ServiceKey={service_key}&ObsCode={site}&Date={tomorrow}&ResultType=json'
     response = requests.get(url, timeout=30)
+    response_tomorrow = requests.get(url2, timeout=30)
     content = json.loads(response.text)
+    content_tomorrow = json.loads(response_tomorrow.text)
     try:
         #다음날 00시 포함하려면 2일치 불러와서 나머지 드랍때려야할듯?
         oWH = pd.DataFrame(content['result']['data'])
+        oWH_2 = pd.DataFrame(content_tomorrow['result']['data'])
+        if oWH_2['record_time'].iloc[0][-5:]=='00:00':
+            wh_tomorrow = oWH_2['wave_height'].iloc[0]
         drop_index = []
         for i in range(len(oWH)):
             if(oWH['record_time'].iloc[i][-2:]!='00'):
@@ -97,7 +103,7 @@ def generate_csv(date):
 
         # if oWH.loc[len(oWH)-1,['timestamp']].values[0].strftime('%H') == '00':
         #     oWH=oWH.drop(len(oWH)-1)
-        print(oWH)
+        # print(oWH)
         # if pd.to_datetime(oWH.loc[[0],['timestamp']].values[0][0]).strftime('%H') == '00':
         #     oWH=oWH.drop(0)
         if oWH.loc[0,['timestamp']].values[0].strftime('%H')!='01':
@@ -125,6 +131,7 @@ def generate_csv(date):
         input_oWH['obs_post_id']=site
         input_oWH['item_code']='khoa_wh'
         input_oWH['value']=oWH['khoa_wh']
+        input_oWH['value'].iloc[-1]=wh_tomorrow
         input_oWH.to_sql('twh_input',dbConnection1,if_exists="append",index=False)
 
     except KeyError:
