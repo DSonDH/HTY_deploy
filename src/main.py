@@ -47,7 +47,9 @@ def save_to_outputDB(cfg: OmegaConf):
     today=cfg.str_time_ymd
     tomorrow=datetime.datetime.strptime(today,'%y%m%d')+datetime.timedelta(days=1)
     tomorrow=datetime.datetime.strftime(tomorrow, '%y%m%d')
-    index = pd.date_range(f"20{today} 010000", f"20{tomorrow} 000000", freq="1H")
+    tomorrow2=datetime.datetime.strptime(today,'%y%m%d')+datetime.timedelta(days=2)
+    tomorrow2=datetime.datetime.strftime(tomorrow2, '%y%m%d')
+    index = pd.date_range(f"20{tomorrow} 010000", f"20{tomorrow2} 000000", freq="1H")
     
     # dummy data of TWH, SHAP FIXME:
     for station in ['incheon', 'janghang', 'tongyeong']:

@@ -153,8 +153,7 @@ def generate_csv(date):
         tot = tot.set_index('timestamp')
         tot=tot.resample(rule='H').last()
         tot=tot.reset_index().rename(columns={"index": "timestamp"})
-
-        print(tot)
+        
         #tot.to_sql('twh_inputs',dbConnection,if_exists="append",index=False)
         tot1=pd.DataFrame()
         tot2=pd.DataFrame()
@@ -168,6 +167,8 @@ def generate_csv(date):
         tot2['value']=tot['hrfco_river2']
         tot2['obs_post_id']='3012662'
         tot2['item_code']='hrfco_river2'
+        print(tot1)
+        print(tot2)
         tot1.to_sql('twh_input',dbConnection,if_exists="append",index=False)
         tot2.to_sql('twh_input',dbConnection,if_exists="append",index=False)
     except:
@@ -184,7 +185,6 @@ def generate_csv(date):
         tot['hrfco_river1']=-99
         tot['hrfco_river2']=-99
         tot=tot.reset_index().rename(columns={"index": "timestamp"})
-        print(tot)
 
         tot1=pd.DataFrame()
         tot2=pd.DataFrame()
@@ -198,6 +198,8 @@ def generate_csv(date):
         tot2['value']=tot['hrfco_river2']
         tot2['obs_post_id']='3012662'
         tot2['item_code']='hrfco_river2'
+        print(tot1)
+        print(tot2)
         tot1.to_sql('twh_input',dbConnection,if_exists="append",index=False)
         tot2.to_sql('twh_input',dbConnection,if_exists="append",index=False)
 
