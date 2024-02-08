@@ -37,7 +37,7 @@ import os
 import pathlib
 
 def log(date,text):
-    log_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+'/log'
+    log_path = str(pathlib.Path(os.path.abspath('.')).parent)+'/log'
     if os.path.isdir(log_path) == False: os.mkdir(log_path)
     open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
@@ -131,7 +131,6 @@ def generate_csv(date, id):
             print(f"kma_buoy.py_{id}_{date} 일부 결측")
             log(date,f"kma_buoy.py_{id}_{date} 일부 결측")
             df_result=df_result.fillna(-99)
-        print(df_result)
 
         input_ws=pd.DataFrame()
         input_ws['timestamp']=df_result['timestamp']
@@ -156,6 +155,10 @@ def generate_csv(date, id):
         input_wh['item_code']='kma_wh'
         input_wh['value']=df_result['kma_wh']
         input_wh.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+
+        print(input_ws)
+        print(input_ap)
+        print(input_wh)
 
     except:
         print(f"kma_buoy.py_{id} 데이터 전체 결측")
@@ -171,7 +174,6 @@ def generate_csv(date, id):
         df_result['kma_ws']=-99
         df_result['kma_ap']=-99
         df_result['kma_wh']=-99
-        print(df_result)
 
         input_ws=pd.DataFrame()
         input_ws['timestamp']=df_result['timestamp']
@@ -196,6 +198,10 @@ def generate_csv(date, id):
         input_wh['item_code']='kma_wh'
         input_wh['value']=df_result['kma_wh']
         input_wh.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        
+        print(input_ws)
+        print(input_ap)
+        print(input_wh)
     
 if __name__ == '__main__':
     generate_csv(sys.argv[1], sys.argv[2])

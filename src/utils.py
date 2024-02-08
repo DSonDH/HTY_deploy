@@ -323,7 +323,7 @@ def apply_dataTransformer(
         # cfg.pred_features로 하면 안됨. 실제 X 안에 있는 특징값으로 해야함.
         # 모든 lagging 다 가져와서 같이 처리
         idxes_x = [i for i, item in enumerate(X_obs.columns) if feat_x in item]
-
+        
         if given_transformers is not None and feat_x in given_transformers.keys():
             transformer_tmp = given_transformers[feat_x]
         else:

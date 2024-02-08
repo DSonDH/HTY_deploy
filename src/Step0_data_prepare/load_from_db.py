@@ -49,6 +49,7 @@ def load(date, station):
         kma_buoy_22108_ws = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_ws' and obs_post_id='22108'",pgdb)
         kma_buoy_22108_ap = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_ap' and obs_post_id='22108'",pgdb)
         kma_buoy_22108_wh = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_wh' and obs_post_id='22108'",pgdb)
+
         #수치모델결측대체
         kma_buoy_DT0001_ws= pd.read_sql("select timestamp, value from twh_input where source='wrf_ws' and obs_post_id='DT_0001'",pgdb)
         kma_buoy_DT0001_ap= pd.read_sql("select timestamp, value from twh_input where source='wrf_ap' and obs_post_id='DT_0001'",pgdb)
@@ -60,18 +61,7 @@ def load(date, station):
         kma_buoy_22108_ws=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22108_ws,kma_buoy_DT0001_ws])
         kma_buoy_22108_ap=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22108_ap,kma_buoy_DT0001_ap])
         kma_buoy_22108_wh=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22108_wh,kma_buoy_DT0001_wh])
-        kma_buoy_22101_ws.dropna(axis=0,inplace=True)
-        kma_buoy_22101_ws.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22101_ap.dropna(axis=0,inplace=True)
-        kma_buoy_22101_ap.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22101_wh.dropna(axis=0,inplace=True)
-        kma_buoy_22101_wh.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22108_ws.dropna(axis=0,inplace=True)
-        kma_buoy_22108_ws.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22108_ap.dropna(axis=0,inplace=True)
-        kma_buoy_22108_ap.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22108_wh.dropna(axis=0,inplace=True)
-        kma_buoy_22108_wh.drop(labels='value_y',axis=1,inplace=True)
+
         #결측치 replace to nan
         kma_buoy_22101_ws=kma_buoy_22101_ws.replace(-99, np.nan)
         kma_buoy_22101_ap=kma_buoy_22101_ap.replace(-99, np.nan)
@@ -79,19 +69,26 @@ def load(date, station):
         kma_buoy_22108_ws=kma_buoy_22108_ws.replace(-99, np.nan)
         kma_buoy_22108_ap=kma_buoy_22108_ap.replace(-99, np.nan)
         kma_buoy_22108_wh=kma_buoy_22108_wh.replace(-99, np.nan)
+        
+        #nan부분 수치모델 df로 대체
+        kma_buoy_22101_ws['value_x']=np.where(pd.notnull(kma_buoy_22101_ws['value_x'])==True,kma_buoy_22101_ws['value_x'],kma_buoy_22101_ws['value_y'])
+        kma_buoy_22101_ap['value_x']=np.where(pd.notnull(kma_buoy_22101_ap['value_x'])==True,kma_buoy_22101_ap['value_x'],kma_buoy_22101_ap['value_y'])
+        kma_buoy_22101_wh['value_x']=np.where(pd.notnull(kma_buoy_22101_wh['value_x'])==True,kma_buoy_22101_wh['value_x'],kma_buoy_22101_wh['value_y'])
+        kma_buoy_22108_ws['value_x']=np.where(pd.notnull(kma_buoy_22108_ws['value_x'])==True,kma_buoy_22108_ws['value_x'],kma_buoy_22108_ws['value_y'])
+        kma_buoy_22108_ap['value_x']=np.where(pd.notnull(kma_buoy_22108_ap['value_x'])==True,kma_buoy_22108_ap['value_x'],kma_buoy_22108_ap['value_y'])
+        kma_buoy_22108_wh['value_x']=np.where(pd.notnull(kma_buoy_22108_wh['value_x'])==True,kma_buoy_22108_wh['value_x'],kma_buoy_22108_wh['value_y'])
+        kma_buoy_22101_ws.drop(labels='value_y',axis=1,inplace=True)
+        kma_buoy_22101_ap.drop(labels='value_y',axis=1,inplace=True)
+        kma_buoy_22101_wh.drop(labels='value_y',axis=1,inplace=True)
+        kma_buoy_22108_ws.drop(labels='value_y',axis=1,inplace=True)
+        kma_buoy_22108_ap.drop(labels='value_y',axis=1,inplace=True)
+        kma_buoy_22108_wh.drop(labels='value_y',axis=1,inplace=True)
         kma_buoy_22101_ws.columns=['timestamp','value']
         kma_buoy_22101_ap.columns=['timestamp','value']
         kma_buoy_22101_wh.columns=['timestamp','value']
         kma_buoy_22108_ws.columns=['timestamp','value']
         kma_buoy_22108_ap.columns=['timestamp','value']
         kma_buoy_22108_wh.columns=['timestamp','value']
-        #nan부분 수치모델 df로 대체
-        kma_buoy_22101_ws['value']=np.where(pd.notnull(kma_buoy_22101_ws['value'])==True,kma_buoy_22101_ws['value'],kma_buoy_DT0001_ws['value'])
-        kma_buoy_22101_ap['value']=np.where(pd.notnull(kma_buoy_22101_ap['value'])==True,kma_buoy_22101_ap['value'],kma_buoy_DT0001_ap['value'])
-        kma_buoy_22101_wh['value']=np.where(pd.notnull(kma_buoy_22101_wh['value'])==True,kma_buoy_22101_wh['value'],kma_buoy_DT0001_wh['value'])
-        kma_buoy_22108_ws['value']=np.where(pd.notnull(kma_buoy_22108_ws['value'])==True,kma_buoy_22108_ws['value'],kma_buoy_DT0001_ws['value'])
-        kma_buoy_22108_ap['value']=np.where(pd.notnull(kma_buoy_22108_ap['value'])==True,kma_buoy_22108_ap['value'],kma_buoy_DT0001_ap['value'])
-        kma_buoy_22108_wh['value']=np.where(pd.notnull(kma_buoy_22108_wh['value'])==True,kma_buoy_22108_wh['value'],kma_buoy_DT0001_wh['value'])
 
         kma_buoy=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22101_ws,kma_buoy_22101_ap,kma_buoy_22101_wh])
         kma_buoy2=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22108_ws,kma_buoy_22108_ap,kma_buoy_22108_wh])
@@ -122,18 +119,7 @@ def load(date, station):
         kma_buoy_22102_ws=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22102_ws,kma_buoy_DT0024_ws])
         kma_buoy_22102_ap=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22102_ap,kma_buoy_DT0024_ap])
         kma_buoy_22102_wh=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22102_wh,kma_buoy_DT0024_wh])
-        kma_buoy_22108_ws.dropna(axis=0,inplace=True)
-        kma_buoy_22108_ws.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22108_ap.dropna(axis=0,inplace=True)
-        kma_buoy_22108_ap.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22108_wh.dropna(axis=0,inplace=True)
-        kma_buoy_22108_wh.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22102_ws.dropna(axis=0,inplace=True)
-        kma_buoy_22102_ws.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22102_ap.dropna(axis=0,inplace=True)
-        kma_buoy_22102_ap.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22102_wh.dropna(axis=0,inplace=True)
-        kma_buoy_22102_wh.drop(labels='value_y',axis=1,inplace=True)
+        
         #결측치 replace to nan
         kma_buoy_22108_ws=kma_buoy_22108_ws.replace(-99, np.nan)
         kma_buoy_22108_ap=kma_buoy_22108_ap.replace(-99, np.nan)
@@ -141,19 +127,26 @@ def load(date, station):
         kma_buoy_22102_ws=kma_buoy_22102_ws.replace(-99, np.nan)
         kma_buoy_22102_ap=kma_buoy_22102_ap.replace(-99, np.nan)
         kma_buoy_22102_wh=kma_buoy_22102_wh.replace(-99, np.nan)
+        
+        #nan부분 수치모델 df로 대체
+        kma_buoy_22108_ws['value_x']=np.where(pd.notnull(kma_buoy_22108_ws['value_x'])==True,kma_buoy_22108_ws['value_x'],kma_buoy_22108_ws['value_y'])
+        kma_buoy_22108_ap['value_x']=np.where(pd.notnull(kma_buoy_22108_ap['value_x'])==True,kma_buoy_22108_ap['value_x'],kma_buoy_22108_ap['value_y'])
+        kma_buoy_22108_wh['value_x']=np.where(pd.notnull(kma_buoy_22108_wh['value_x'])==True,kma_buoy_22108_wh['value_x'],kma_buoy_22108_wh['value_y'])
+        kma_buoy_22102_ws['value_x']=np.where(pd.notnull(kma_buoy_22102_ws['value_x'])==True,kma_buoy_22102_ws['value_x'],kma_buoy_22102_ws['value_y'])
+        kma_buoy_22102_ap['value_x']=np.where(pd.notnull(kma_buoy_22102_ap['value_x'])==True,kma_buoy_22102_ap['value_x'],kma_buoy_22102_ap['value_y'])
+        kma_buoy_22102_wh['value_x']=np.where(pd.notnull(kma_buoy_22102_wh['value_x'])==True,kma_buoy_22102_wh['value_x'],kma_buoy_22102_wh['value_y'])
+        kma_buoy_22108_ws.drop(labels='value_y',axis=1,inplace=True)
+        kma_buoy_22108_ap.drop(labels='value_y',axis=1,inplace=True)
+        kma_buoy_22108_wh.drop(labels='value_y',axis=1,inplace=True)
+        kma_buoy_22102_ws.drop(labels='value_y',axis=1,inplace=True)
+        kma_buoy_22102_ap.drop(labels='value_y',axis=1,inplace=True)
+        kma_buoy_22102_wh.drop(labels='value_y',axis=1,inplace=True)
         kma_buoy_22108_ws.columns=['timestamp','value']
         kma_buoy_22108_ap.columns=['timestamp','value']
         kma_buoy_22108_wh.columns=['timestamp','value']
         kma_buoy_22102_ws.columns=['timestamp','value']
         kma_buoy_22102_ap.columns=['timestamp','value']
         kma_buoy_22102_wh.columns=['timestamp','value']
-        #nan부분 수치모델 df로 대체
-        kma_buoy_22108_ws['value']=np.where(pd.notnull(kma_buoy_22108_ws['value'])==True,kma_buoy_22108_ws['value'],kma_buoy_DT0024_ws['value'])
-        kma_buoy_22108_ap['value']=np.where(pd.notnull(kma_buoy_22108_ap['value'])==True,kma_buoy_22108_ap['value'],kma_buoy_DT0024_ap['value'])
-        kma_buoy_22108_wh['value']=np.where(pd.notnull(kma_buoy_22108_wh['value'])==True,kma_buoy_22108_wh['value'],kma_buoy_DT0024_wh['value'])
-        kma_buoy_22102_ws['value']=np.where(pd.notnull(kma_buoy_22102_ws['value'])==True,kma_buoy_22102_ws['value'],kma_buoy_DT0024_ws['value'])
-        kma_buoy_22102_ap['value']=np.where(pd.notnull(kma_buoy_22102_ap['value'])==True,kma_buoy_22102_ap['value'],kma_buoy_DT0024_ap['value'])
-        kma_buoy_22102_wh['value']=np.where(pd.notnull(kma_buoy_22102_wh['value'])==True,kma_buoy_22102_wh['value'],kma_buoy_DT0024_wh['value'])
 
         kma_buoy=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22108_ws,kma_buoy_22108_ap,kma_buoy_22108_wh])
         kma_buoy2=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22102_ws,kma_buoy_22102_ap,kma_buoy_22102_wh])
@@ -184,18 +177,7 @@ def load(date, station):
         kma_buoy_22103_ws=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22103_ws,kma_buoy_DT0014_ws])
         kma_buoy_22103_ap=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22103_ap,kma_buoy_DT0014_ap])
         kma_buoy_22103_wh=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22103_wh,kma_buoy_DT0014_wh])
-        kma_buoy_22104_ws.dropna(axis=0,inplace=True)
-        kma_buoy_22104_ws.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22104_ap.dropna(axis=0,inplace=True)
-        kma_buoy_22104_ap.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22104_wh.dropna(axis=0,inplace=True)
-        kma_buoy_22104_wh.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22103_ws.dropna(axis=0,inplace=True)
-        kma_buoy_22103_ws.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22103_ap.dropna(axis=0,inplace=True)
-        kma_buoy_22103_ap.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22103_wh.dropna(axis=0,inplace=True)
-        kma_buoy_22103_wh.drop(labels='value_y',axis=1,inplace=True)
+        
         #결측치 replace to nan
         kma_buoy_22104_ws=kma_buoy_22104_ws.replace(-99, np.nan)
         kma_buoy_22104_ap=kma_buoy_22104_ap.replace(-99, np.nan)
@@ -203,19 +185,26 @@ def load(date, station):
         kma_buoy_22103_ws=kma_buoy_22103_ws.replace(-99, np.nan)
         kma_buoy_22103_ap=kma_buoy_22103_ap.replace(-99, np.nan)
         kma_buoy_22103_wh=kma_buoy_22103_wh.replace(-99, np.nan)
+        
+        #nan부분 수치모델 df로 대체
+        kma_buoy_22104_ws['value_x']=np.where(pd.notnull(kma_buoy_22104_ws['value_x'])==True,kma_buoy_22104_ws['value_x'],kma_buoy_22104_ws['value_y'])
+        kma_buoy_22104_ap['value_x']=np.where(pd.notnull(kma_buoy_22104_ap['value_x'])==True,kma_buoy_22104_ap['value_x'],kma_buoy_22104_ap['value_y'])
+        kma_buoy_22104_wh['value_x']=np.where(pd.notnull(kma_buoy_22104_wh['value_x'])==True,kma_buoy_22104_wh['value_x'],kma_buoy_22104_wh['value_y'])
+        kma_buoy_22103_ws['value_x']=np.where(pd.notnull(kma_buoy_22103_ws['value_x'])==True,kma_buoy_22103_ws['value_x'],kma_buoy_22103_ws['value_y'])
+        kma_buoy_22103_ap['value_x']=np.where(pd.notnull(kma_buoy_22103_ap['value_x'])==True,kma_buoy_22103_ap['value_x'],kma_buoy_22103_ap['value_y'])
+        kma_buoy_22103_wh['value_x']=np.where(pd.notnull(kma_buoy_22103_wh['value_x'])==True,kma_buoy_22103_wh['value_x'],kma_buoy_22103_wh['value_y'])
+        kma_buoy_22104_ws.drop(labels='value_y',axis=1,inplace=True)
+        kma_buoy_22104_ap.drop(labels='value_y',axis=1,inplace=True)
+        kma_buoy_22104_wh.drop(labels='value_y',axis=1,inplace=True)
+        kma_buoy_22103_ws.drop(labels='value_y',axis=1,inplace=True)
+        kma_buoy_22103_ap.drop(labels='value_y',axis=1,inplace=True)
+        kma_buoy_22103_wh.drop(labels='value_y',axis=1,inplace=True)
         kma_buoy_22104_ws.columns=['timestamp','value']
         kma_buoy_22104_ap.columns=['timestamp','value']
         kma_buoy_22104_wh.columns=['timestamp','value']
         kma_buoy_22103_ws.columns=['timestamp','value']
         kma_buoy_22103_ap.columns=['timestamp','value']
         kma_buoy_22103_wh.columns=['timestamp','value']
-        #nan부분 수치모델 df로 대체
-        kma_buoy_22104_ws['value']=np.where(pd.notnull(kma_buoy_22104_ws['value'])==True,kma_buoy_22104_ws['value'],kma_buoy_DT0014_ws['value'])
-        kma_buoy_22104_ap['value']=np.where(pd.notnull(kma_buoy_22104_ap['value'])==True,kma_buoy_22104_ap['value'],kma_buoy_DT0014_ap['value'])
-        kma_buoy_22104_wh['value']=np.where(pd.notnull(kma_buoy_22104_wh['value'])==True,kma_buoy_22104_wh['value'],kma_buoy_DT0014_wh['value'])
-        kma_buoy_22103_ws['value']=np.where(pd.notnull(kma_buoy_22103_ws['value'])==True,kma_buoy_22103_ws['value'],kma_buoy_DT0014_ws['value'])
-        kma_buoy_22103_ap['value']=np.where(pd.notnull(kma_buoy_22103_ap['value'])==True,kma_buoy_22103_ap['value'],kma_buoy_DT0014_ap['value'])
-        kma_buoy_22103_wh['value']=np.where(pd.notnull(kma_buoy_22103_wh['value'])==True,kma_buoy_22103_wh['value'],kma_buoy_DT0014_wh['value'])
 
         kma_buoy=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22104_ws,kma_buoy_22104_ap,kma_buoy_22104_wh])
         kma_buoy2=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22103_ws,kma_buoy_22103_ap,kma_buoy_22103_wh])
@@ -230,6 +219,7 @@ def load(date, station):
     residual = pd.merge(khoa_tide, khoa_tide_astro, on='timestamp')
     residual['residual']=(residual['khoa_tide']-residual['khoa_tide_astro'])/100
     residual.drop(['khoa_tide','khoa_tide_astro'],axis=1,inplace=True)
+    
     #hrfco_river
     #kma_typhoon =pd.read_sql(f"select timestamp, typhoon_ws_0, typhoon_ws_12, typhoon_ws_24, typhoon_ap_0, typhoon_ap_12, typhoon_ap_24 from twh_inputs where source='kma_typhoon' and site='{station}'",pgdb)
     if station == 'incheon': post_id='DT_0001'
@@ -254,14 +244,14 @@ def load(date, station):
                                                                                    kma_typhoon_ap_0,
                                                                                    kma_typhoon_ap_12,
                                                                                    kma_typhoon_ap_24])
-
+    
     df     =reduce(lambda left, right: pd.merge(left, right, on='timestamp'), [kma_buoy, kma_buoy2, kma_asos, kma_asos2, residual, kma_typhoon])
     
     if station == 'incheon': 
         df['river1']=0
         df=df[['timestamp', 'ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2', 'river1', 'residual', 
             'typhoon_ws_0', 'typhoon_ws_12', 'typhoon_ws_24', 'typhoon_ap_0', 'typhoon_ap_12', 'typhoon_ap_24']]
-        print(df)
+        
     elif station == 'janghang':
         river1   =pd.read_sql("select timestamp, value from twh_input where source='hrfco_river' and obs_post_id='3014670'",pgdb)
         river2   =pd.read_sql("select timestamp, value from twh_input where source='hrfco_river' and obs_post_id='3012662'",pgdb)
@@ -286,24 +276,19 @@ def load(date, station):
         ap_khoa=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [ap_khoa,ap_wrf])
         wh_khoa=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [wh_khoa,wh_cww3])
         ws_khoa=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [ws_khoa,ws_wrf])
-        ap_khoa.dropna(axis=0,inplace=True)
-        ap_khoa.drop(labels='value_y',axis=1,inplace=True)
-        wh_khoa.dropna(axis=0,inplace=True)
-        wh_khoa.drop(labels='value_y',axis=1,inplace=True)
-        ws_khoa.dropna(axis=0,inplace=True)
-        ws_khoa.drop(labels='value_y',axis=1,inplace=True)
+        
         #결측치 replace to nan
         ap_khoa=ap_khoa.replace(-99, np.nan)
         wh_khoa=wh_khoa.replace(-99, np.nan)
         ws_khoa=ws_khoa.replace(-99, np.nan)
-        ap_khoa.columns=['timestamp','value']
-        wh_khoa.columns=['timestamp','value']
-        ws_khoa.columns=['timestamp','value']
-        #nan부분 수치모델 df로 대체
-        ap_khoa['value']=np.where(pd.notnull(ap_khoa['value'])==True,ap_khoa['value'],ap_wrf['value'])
-        wh_khoa['value']=np.where(pd.notnull(wh_khoa['value'])==True,wh_khoa['value'],wh_cww3['value'])
-        ws_khoa['value']=np.where(pd.notnull(ws_khoa['value'])==True,ws_khoa['value'],ws_wrf['value'])
 
+        #nan부분 수치모델 df로 대체
+        ap_khoa['value_x']=np.where(pd.notnull(ap_khoa['value_x'])==True,ap_khoa['value_x'],ap_khoa['value_y'])
+        wh_khoa['value_x']=np.where(pd.notnull(wh_khoa['value_x'])==True,wh_khoa['value_x'],wh_khoa['value_y'])
+        ws_khoa['value_x']=np.where(pd.notnull(ws_khoa['value_x'])==True,ws_khoa['value_x'],ws_khoa['value_y'])
+        ap_khoa.drop(labels='value_y',axis=1,inplace=True)
+        wh_khoa.drop(labels='value_y',axis=1,inplace=True)
+        ws_khoa.drop(labels='value_y',axis=1,inplace=True)
         ap_khoa.columns=['timestamp', 'khoa_ap']
         wh_khoa.columns=['timestamp', 'khoa_wh']
         ws_khoa.columns=['timestamp', 'khoa_ws']
@@ -312,7 +297,7 @@ def load(date, station):
 
         df=df[['timestamp', 'ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2', 'khoa_ap', 'khoa_wh', 'khoa_ws', 'river1', 'residual', 
             'typhoon_ws_0', 'typhoon_ws_12', 'typhoon_ws_24', 'typhoon_ap_0', 'typhoon_ap_12', 'typhoon_ap_24']]
-        
+    
     df['ws1']=df['ws1'].replace(-99,np.NaN)
     df['ws1']=df['ws1'].rolling(window=6, min_periods=1, closed='right').mean()
     df['ws1']=df['ws1'].replace(np.NaN,-99)
@@ -395,11 +380,9 @@ def load(date, station):
         result=result.set_index('timestamp')
         return result
 
-import os
-import pathlib
 cur_dir=pathlib.Path(os.path.abspath('.'))
 def log(date,text):
-    log_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+'/log'
+    log_path = str(pathlib.Path(os.path.abspath('.')).parent)+'/log'
     if os.path.isdir(log_path) == False: os.mkdir(log_path)
     open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
@@ -417,7 +400,6 @@ def load_astro(date, station):
     if station == 'incheon':
         astro=pd.read_sql("select timestamp, value from twh_input where source='khoa_tide_astro' and obs_post_id='DT_0001'",pgdb)
         astro=astro.sort_values('timestamp',ignore_index=True)
-        print(astro)
         astro['timestamp']=astro['timestamp'].astype('str')
         start_index=astro.index[astro['timestamp'].str.startswith(start_date)].tolist()[0]
         end_index=astro.index[astro['timestamp'].str.startswith(end_date)].tolist()[0]
@@ -425,7 +407,6 @@ def load_astro(date, station):
     if station == 'janghang':
         astro=pd.read_sql("select timestamp, value from twh_input where source='khoa_tide_astro' and obs_post_id='DT_0024'",pgdb)
         astro=astro.sort_values('timestamp',ignore_index=True)
-        print(astro)
         astro['timestamp']=astro['timestamp'].astype('str')
         start_index=astro.index[astro['timestamp'].str.startswith(start_date)].tolist()[0]
         end_index=astro.index[astro['timestamp'].str.startswith(end_date)].tolist()[0]
@@ -433,12 +414,12 @@ def load_astro(date, station):
     if station == 'tongyeong':
         astro=pd.read_sql("select timestamp, value from twh_input where source='khoa_tide_astro' and obs_post_id='DT_0014'",pgdb)
         astro=astro.sort_values('timestamp',ignore_index=True)
-        print(astro)
         astro['timestamp']=astro['timestamp'].astype('str')
         start_index=astro.index[astro['timestamp'].str.startswith(start_date)].tolist()[0]
         end_index=astro.index[astro['timestamp'].str.startswith(end_date)].tolist()[0]
         astro=astro.iloc[start_index:end_index+1]
     astro=astro.reset_index(drop=True)
+    # print(astro)
     return astro
         
 
@@ -446,21 +427,21 @@ def load_astro(date, station):
 if __name__ == '__main__':
     # try:
     meta_date=sys.argv[1][2:8]
-    meta_date = datetime.datetime.strptime(meta_date,'%y%m%d')-datetime.timedelta(days=1)
+    meta_date = datetime.datetime.strptime(meta_date,'%y%m%d')+datetime.timedelta(days=1)
     meta_date = datetime.datetime.strftime(meta_date,'%y%m%d')
-    meta_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+f'/meta/{meta_date}'
+    meta_path = str(pathlib.Path(os.path.abspath('.')).parent)+f'/meta/{sys.argv[1][2:8]}'
     
     if os.path.isdir(meta_path) == False: os.mkdir(meta_path)
     
     sts=['incheon', 'tongyeong', 'janghang']
     for st in sts:
-        r=load(sys.argv[1], st)
-        print(r)
-        with open(f'{cur_dir.parent.parent}/meta/{meta_date}/{st}.pkl', 'wb') as f:
+        r=load(f'20{meta_date}00', st)
+        # print(r)
+        with open(f'{cur_dir.parent}/meta/{sys.argv[1][2:8]}/{st}.pkl', 'wb') as f:
             pickle.dump(r, f)
         r.to_csv('temp.csv')
-        r_astro=load_astro(sys.argv[1], st)
-        with open(f'{cur_dir.parent.parent}/meta/{meta_date}/astro_{st}.pkl', 'wb') as f:
+        r_astro=load_astro(f'20{meta_date}00', st)
+        with open(f'{cur_dir.parent}/meta/{sys.argv[1][2:8]}/astro_{st}.pkl', 'wb') as f:
             pickle.dump(r_astro, f)
         r_astro.to_csv('temp_astro.csv')
     # except KeyError:

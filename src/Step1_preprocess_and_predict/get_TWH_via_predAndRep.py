@@ -5,7 +5,7 @@ import joblib
 import pandas as pd
 import numpy as np
 
-sys.path.append("/home/sdh/HTY_deploy")
+sys.path.append("../../")
 from omegaconf import DictConfig, OmegaConf
 
 from .pipeline_inference import pipeline_inference
@@ -22,7 +22,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     """
     # =====================================
     # prediction 단계
-    list_all_models = os.listdir(f"models/twh/")
+    list_all_models = os.listdir(f"{cfg.root_dir}/models/twh/")
     cfg.exp_name = "predict_deploy"
     cfg.is_timeseries_forecast = True
     cfg.do_diff_input = True
@@ -259,7 +259,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
         # 인덱스 알아서 찾고, 빈데는 nan으로 채워서 새로운 칼럼 생성됨!
         df_residual[f"residual_infer{pred_idx + 1:02d}"] = infer_step4
 
-    df_astro = joblib.load(f"meta/{cfg.str_time_ymd}/astro_{cfg.station}.pkl")
+    df_astro = joblib.load(f"{cfg.root_dir}/meta/{cfg.str_time_ymd}/astro_{cfg.station}.pkl")
     df_astro_val = df_astro.iloc[7:]["value"]
 
     # 예측 천문조값 합쳐야 함 !!
@@ -272,7 +272,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     df_TWH[:] = df_residual.values + df_astro_val.values
 
     # save to pkl
-    joblib.dump(df_TWH, f"meta/{cfg.str_time_ymd}/{cfg.station}_24pred_TWH.pkl")
+    joblib.dump(df_TWH, f"{cfg.root_dir}/meta/{cfg.str_time_ymd}/{cfg.station}_24pred_TWH.pkl")
 
 
 def run_step1_allPort(cfg_base: OmegaConf) -> None:
@@ -283,7 +283,7 @@ def run_step1_allPort(cfg_base: OmegaConf) -> None:
     cfg_base.is_step4 = True
     cfg_base.pred_hours = ["range(1_24_1)"]
     cfg_base.pred_hours_decoded = convert_pred_hours(cfg_base.pred_hours)
-    cfg_base.meta_path = "meta"
+    cfg_base.meta_path = f"{cfg_base.root_dir}/meta"
 
     # =================
     for station in cfg_base.stations:

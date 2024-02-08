@@ -15,7 +15,7 @@ import os
 import pathlib
 
 def log(date,text):
-    log_path = str(pathlib.Path(os.path.abspath('.')).parent.parent)+'/log'
+    log_path = str(pathlib.Path(os.path.abspath('.')).parent)+'/log'
     if os.path.isdir(log_path) == False: os.mkdir(log_path)
     open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
@@ -91,26 +91,32 @@ def generate(date):
             input_df['value']=df_temp['typhoon_ap_0']
             input_df['source']=df_temp['source']+'_ap_0'
             input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+            print(input_df)
             input_df['item_code']='typhoon_ap_12'
             input_df['value']=df_temp['typhoon_ap_12']
             input_df['source']=df_temp['source']+'_ap_12'
             input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+            print(input_df)
             input_df['item_code']='typhoon_ap_24'
             input_df['value']=df_temp['typhoon_ap_24']
             input_df['source']=df_temp['source']+'_ap_24'
             input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+            print(input_df)
             input_df['item_code']='typhoon_ws_0'
             input_df['value']=df_temp['typhoon_ws_0']
             input_df['source']=df_temp['source']+'_ws_0'
             input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+            print(input_df)
             input_df['item_code']='typhoon_ws_12'
             input_df['value']=df_temp['typhoon_ws_12']
             input_df['source']=df_temp['source']+'_ws_12'
             input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+            print(input_df)
             input_df['item_code']='typhoon_ws_24'
             input_df['value']=df_temp['typhoon_ws_24']
             input_df['source']=df_temp['source']+'_ws_24'
             input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+            print(input_df)
         exit()
 
     df = pd.DataFrame(text)[0].str.split(expand=True)
@@ -254,36 +260,48 @@ def generate(date):
         target_index=target_index.shift(1).fillna(False)
         target=kma_typhoon[target_index]
         target=target.fillna(0)
-        print(target)
 
         input_df=pd.DataFrame()
         input_df['timestamp']=target['timestamp']
         input_df['source']=target['source']+'_ap_0'
-        input_df['obs_post_id']=station
+
+        
+        if station == 'incheon':
+            input_df['obs_post_id']='DT_0001'
+        elif station == 'janghang':
+            input_df['obs_post_id']='DT_0024'
+        elif station == 'tongyeong':
+            input_df['obs_post_id']='DT_0014'
 
         input_df['item_code']='typhoon_ap_0'
         input_df['value']=target['typhoon_ap_0']
         input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        print(input_df)
         input_df['source']=target['source']+'_ap_12'
         input_df['item_code']='typhoon_ap_12'
         input_df['value']=target['typhoon_ap_12']
         input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        print(input_df)
         input_df['source']=target['source']+'_ap_24'
         input_df['item_code']='typhoon_ap_24'
         input_df['value']=target['typhoon_ap_24']
         input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        print(input_df)
         input_df['source']=target['source']+'_ws_0'
         input_df['item_code']='typhoon_ws_0'
         input_df['value']=target['typhoon_ws_0']
         input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        print(input_df)
         input_df['source']=target['source']+'_ws_12'
         input_df['item_code']='typhoon_ws_12'
         input_df['value']=target['typhoon_ws_12']
         input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        print(input_df)
         input_df['source']=target['source']+'_ws_24'
         input_df['item_code']='typhoon_ws_24'
         input_df['value']=target['typhoon_ws_24']
         input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        print(input_df)
 
 if __name__ == "__main__":
     generate(sys.argv[1])

@@ -77,7 +77,7 @@ def pipeline_preprocess(cfg: OmegaConf, X: pd.DataFrame) -> (pd.DataFrame, dict)
 
     # replace residual if residual diff > 1
     feat_res = X.filter(like=f"residual")
-    feat_mask_res = feat_res.diff(axis=1) > 1
+    feat_mask_res = abs(feat_res.diff(axis=1)) > 1
     for i, bool in enumerate(feat_mask_res.values[0]):
         if bool and i > 0:
             feat_res[i] = feat_res[i - 1]
