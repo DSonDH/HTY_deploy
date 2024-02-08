@@ -53,8 +53,6 @@ def pipeline_preprocess(cfg: OmegaConf, X: pd.DataFrame) -> (pd.DataFrame, dict)
 
     X = X.drop(columns=list(meta.keys()))
 
-    # TODO:FIXME: 수치모델 자료가 있고, X에 결측값이 있으면 수치모델로 덮어쓰는 로직.
-    
     if X is not None and X.dtypes.value_counts().size <= 0:
         logger(
             cfg,

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 pipeline_inference: 통영 predict할때 X칼럼갯수 111개가 아님!
 pipeline_inference: 통영 predict할때 X칼럼갯수 111개가 아님!
 pipeline_inference: 통영 predict할때 X칼럼갯수 111개가 아님!
@@ -368,3 +369,16 @@ pipeline_inference: 장항 predict할때 X칼럼갯수 97개가 아님!
 pipeline_inference: 장항 predict할때 X칼럼갯수 97개가 아님!
 pipeline_inference: 장항 predict할때 X칼럼갯수 97개가 아님!
 pipeline_inference: 장항 predict할때 X칼럼갯수 97개가 아님!
+=======
+khoa_buoyNtide.py_KG_0025 wave height api 일부 결측
+kma_buoy.py_22102_20240204 일부 결측
+kma_typhoon.py_2024년도 태풍 정보 없음
+>>>>>>> ea247e86dfa6dd70b96c55e61c2e586d00b8ee24
+pipeline_inference: 통영 predict할때 X칼럼갯수 111개가 아님!
+pipeline_inference: 통영 predict할때 X칼럼갯수 111개가 아님!
+pipeline_inference: 통영 predict할때 X칼럼갯수 111개가 아님!
+pipeline_inference: 통영 predict할때 X칼럼갯수 111개가 아님!
+pipeline_inference: 통영 predict할때 X칼럼갯수 111개가 아님!
+pipeline_inference: 통영 predict할때 X칼럼갯수 111개가 아님!
+pipeline_inference: 통영 predict할때 X칼럼갯수 111개가 아님!
+pipeline_inference: 통영 predict할때 X칼럼갯수 111개가 아님!

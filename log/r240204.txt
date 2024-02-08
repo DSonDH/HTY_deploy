@@ -1,0 +1,994 @@
+실행시각: 2024-02-05 11:25:36
+             timestamp source     site  khoa_wh
+0  2024-02-04 00:00:00      2  KG_0025      1.8
+1  2024-02-04 01:00:00      2  KG_0025      1.8
+2  2024-02-04 02:00:00      2  KG_0025      1.7
+3  2024-02-04 03:00:00      2  KG_0025      1.6
+4  2024-02-04 04:00:00      2  KG_0025      1.5
+5  2024-02-04 05:00:00      2  KG_0025      1.5
+6  2024-02-04 06:00:00      2  KG_0025      1.4
+7  2024-02-04 07:00:00      2  KG_0025      1.3
+8  2024-02-04 08:00:00      2  KG_0025      1.4
+9  2024-02-04 09:00:00      2  KG_0025      1.5
+10 2024-02-04 10:00:00      2  KG_0025      1.5
+11 2024-02-04 11:00:00      2  KG_0025      1.4
+12 2024-02-04 12:00:00      2  KG_0025      1.4
+13 2024-02-04 13:00:00      2  KG_0025      1.4
+14 2024-02-04 14:00:00      2  KG_0025      1.3
+15 2024-02-04 15:00:00      2  KG_0025      1.4
+16 2024-02-04 16:00:00      2  KG_0025      1.4
+17 2024-02-04 17:00:00      2  KG_0025      1.6
+18 2024-02-04 18:00:00      2  KG_0025      1.8
+19 2024-02-04 19:00:00      2  KG_0025      1.9
+20 2024-02-04 20:00:00      2  KG_0025      2.1
+21 2024-02-04 21:00:00      2  KG_0025      2.2
+22 2024-02-04 22:00:00      2  KG_0025      2.3
+23 2024-02-04 23:00:00      2  KG_0025      2.1
+khoa_buoyNtide.py_KG_0025 wave height api 일부 결측
+             timestamp   source     site  khoa_wh  khoa_ap  khoa_ws
+0  2024-02-04 00:00:00  khoa_wh  KG_0025      1.8      NaN      NaN
+1  2024-02-04 01:00:00  khoa_wh  KG_0025      1.8      NaN      NaN
+2  2024-02-04 02:00:00  khoa_wh  KG_0025      1.7      NaN      NaN
+3  2024-02-04 03:00:00  khoa_wh  KG_0025      1.6      NaN      NaN
+4  2024-02-04 04:00:00  khoa_wh  KG_0025      1.5      NaN      NaN
+5  2024-02-04 05:00:00  khoa_wh  KG_0025      1.5      NaN      NaN
+6  2024-02-04 06:00:00  khoa_wh  KG_0025      1.4      NaN      NaN
+7  2024-02-04 07:00:00  khoa_wh  KG_0025      1.3      NaN      NaN
+8  2024-02-04 08:00:00  khoa_wh  KG_0025      1.4      NaN      NaN
+9  2024-02-04 09:00:00  khoa_wh  KG_0025      1.5      NaN      NaN
+10 2024-02-04 10:00:00  khoa_wh  KG_0025      1.5      NaN      NaN
+11 2024-02-04 11:00:00  khoa_wh  KG_0025      1.4      NaN      NaN
+12 2024-02-04 12:00:00  khoa_wh  KG_0025      1.4      NaN      NaN
+13 2024-02-04 13:00:00  khoa_wh  KG_0025      1.4      NaN      NaN
+14 2024-02-04 14:00:00  khoa_wh  KG_0025      1.3      NaN      NaN
+15 2024-02-04 15:00:00  khoa_wh  KG_0025      1.4      NaN      NaN
+16 2024-02-04 16:00:00  khoa_wh  KG_0025      1.4      NaN      NaN
+17 2024-02-04 17:00:00  khoa_wh  KG_0025      1.6      NaN      NaN
+18 2024-02-04 18:00:00  khoa_wh  KG_0025      1.8      NaN      NaN
+19 2024-02-04 19:00:00  khoa_wh  KG_0025      1.9      NaN      NaN
+20 2024-02-04 20:00:00  khoa_wh  KG_0025      2.1      NaN      NaN
+21 2024-02-04 21:00:00  khoa_wh  KG_0025      2.2      NaN      NaN
+22 2024-02-04 22:00:00  khoa_wh  KG_0025      2.3      NaN      NaN
+23 2024-02-04 23:00:00  khoa_wh  KG_0025      2.1      NaN      NaN
+24 2024-02-05 00:00:00  khoa_wh  KG_0025    -99.0      NaN      NaN
+             timestamp   source     site  khoa_ws  khoa_ap  khoa_wh
+0  2024-02-04 00:00:00  khoa_ws  KG_0025     11.5      NaN      NaN
+1  2024-02-04 01:00:00  khoa_ws  KG_0025     11.5      NaN      NaN
+2  2024-02-04 02:00:00  khoa_ws  KG_0025     11.5      NaN      NaN
+3  2024-02-04 03:00:00  khoa_ws  KG_0025     10.6      NaN      NaN
+4  2024-02-04 04:00:00  khoa_ws  KG_0025     10.2      NaN      NaN
+5  2024-02-04 05:00:00  khoa_ws  KG_0025      9.9      NaN      NaN
+6  2024-02-04 06:00:00  khoa_ws  KG_0025     10.2      NaN      NaN
+7  2024-02-04 07:00:00  khoa_ws  KG_0025     10.6      NaN      NaN
+8  2024-02-04 08:00:00  khoa_ws  KG_0025     10.2      NaN      NaN
+9  2024-02-04 09:00:00  khoa_ws  KG_0025     10.1      NaN      NaN
+10 2024-02-04 10:00:00  khoa_ws  KG_0025      9.7      NaN      NaN
+11 2024-02-04 11:00:00  khoa_ws  KG_0025      9.6      NaN      NaN
+12 2024-02-04 12:00:00  khoa_ws  KG_0025      9.3      NaN      NaN
+13 2024-02-04 13:00:00  khoa_ws  KG_0025      9.2      NaN      NaN
+14 2024-02-04 14:00:00  khoa_ws  KG_0025      9.1      NaN      NaN
+15 2024-02-04 15:00:00  khoa_ws  KG_0025     10.1      NaN      NaN
+16 2024-02-04 16:00:00  khoa_ws  KG_0025     11.1      NaN      NaN
+17 2024-02-04 17:00:00  khoa_ws  KG_0025     11.6      NaN      NaN
+18 2024-02-04 18:00:00  khoa_ws  KG_0025     11.3      NaN      NaN
+19 2024-02-04 19:00:00  khoa_ws  KG_0025     12.5      NaN      NaN
+20 2024-02-04 20:00:00  khoa_ws  KG_0025     13.3      NaN      NaN
+21 2024-02-04 21:00:00  khoa_ws  KG_0025     13.4      NaN      NaN
+22 2024-02-04 22:00:00  khoa_ws  KG_0025     12.7      NaN      NaN
+23 2024-02-04 23:00:00  khoa_ws  KG_0025     12.9      NaN      NaN
+24 2024-02-05 00:00:00  khoa_ws  KG_0025     13.0      NaN      NaN
+             timestamp   source     site  khoa_ap  khoa_ws  khoa_wh
+0  2024-02-04 00:00:00  khoa_ap  KG_0025   1024.3      NaN      NaN
+1  2024-02-04 01:00:00  khoa_ap  KG_0025   1023.9      NaN      NaN
+2  2024-02-04 02:00:00  khoa_ap  KG_0025   1023.6      NaN      NaN
+3  2024-02-04 03:00:00  khoa_ap  KG_0025   1023.7      NaN      NaN
+4  2024-02-04 04:00:00  khoa_ap  KG_0025   1023.7      NaN      NaN
+5  2024-02-04 05:00:00  khoa_ap  KG_0025   1023.6      NaN      NaN
+6  2024-02-04 06:00:00  khoa_ap  KG_0025   1023.1      NaN      NaN
+7  2024-02-04 07:00:00  khoa_ap  KG_0025   1023.6      NaN      NaN
+8  2024-02-04 08:00:00  khoa_ap  KG_0025   1024.8      NaN      NaN
+9  2024-02-04 09:00:00  khoa_ap  KG_0025   1024.8      NaN      NaN
+10 2024-02-04 10:00:00  khoa_ap  KG_0025   1025.2      NaN      NaN
+11 2024-02-04 11:00:00  khoa_ap  KG_0025   1025.3      NaN      NaN
+12 2024-02-04 12:00:00  khoa_ap  KG_0025   1024.9      NaN      NaN
+13 2024-02-04 13:00:00  khoa_ap  KG_0025   1024.1      NaN      NaN
+14 2024-02-04 14:00:00  khoa_ap  KG_0025   1023.6      NaN      NaN
+15 2024-02-04 15:00:00  khoa_ap  KG_0025   1023.0      NaN      NaN
+16 2024-02-04 16:00:00  khoa_ap  KG_0025   1022.5      NaN      NaN
+17 2024-02-04 17:00:00  khoa_ap  KG_0025   1022.7      NaN      NaN
+18 2024-02-04 18:00:00  khoa_ap  KG_0025   1023.2      NaN      NaN
+19 2024-02-04 19:00:00  khoa_ap  KG_0025   1022.3      NaN      NaN
+20 2024-02-04 20:00:00  khoa_ap  KG_0025   1021.7      NaN      NaN
+21 2024-02-04 21:00:00  khoa_ap  KG_0025   1021.1      NaN      NaN
+22 2024-02-04 22:00:00  khoa_ap  KG_0025   1022.1      NaN      NaN
+23 2024-02-04 23:00:00  khoa_ap  KG_0025   1021.3      NaN      NaN
+24 2024-02-05 00:00:00  khoa_ap  KG_0025   1020.4      NaN      NaN
+             timestamp     source     site  khoa_tide  khoa_tide_astro
+0  2024-02-04 00:00:00  khoa_tide  DT_0001      531.0              NaN
+1  2024-02-04 01:00:00  khoa_tide  DT_0001      433.0              NaN
+2  2024-02-04 02:00:00  khoa_tide  DT_0001      340.0              NaN
+3  2024-02-04 03:00:00  khoa_tide  DT_0001      271.0              NaN
+4  2024-02-04 04:00:00  khoa_tide  DT_0001      236.0              NaN
+5  2024-02-04 05:00:00  khoa_tide  DT_0001      252.0              NaN
+6  2024-02-04 06:00:00  khoa_tide  DT_0001      319.0              NaN
+7  2024-02-04 07:00:00  khoa_tide  DT_0001      407.0              NaN
+8  2024-02-04 08:00:00  khoa_tide  DT_0001      498.0              NaN
+9  2024-02-04 09:00:00  khoa_tide  DT_0001      578.0              NaN
+10 2024-02-04 10:00:00  khoa_tide  DT_0001      624.0              NaN
+11 2024-02-04 11:00:00  khoa_tide  DT_0001      635.0              NaN
+12 2024-02-04 12:00:00  khoa_tide  DT_0001      605.0              NaN
+13 2024-02-04 13:00:00  khoa_tide  DT_0001      555.0              NaN
+14 2024-02-04 14:00:00  khoa_tide  DT_0001      483.0              NaN
+15 2024-02-04 15:00:00  khoa_tide  DT_0001      413.0              NaN
+16 2024-02-04 16:00:00  khoa_tide  DT_0001      371.0              NaN
+17 2024-02-04 17:00:00  khoa_tide  DT_0001      353.0              NaN
+18 2024-02-04 18:00:00  khoa_tide  DT_0001      376.0              NaN
+19 2024-02-04 19:00:00  khoa_tide  DT_0001      430.0              NaN
+20 2024-02-04 20:00:00  khoa_tide  DT_0001      499.0              NaN
+21 2024-02-04 21:00:00  khoa_tide  DT_0001      562.0              NaN
+22 2024-02-04 22:00:00  khoa_tide  DT_0001      603.0              NaN
+23 2024-02-04 23:00:00  khoa_tide  DT_0001      614.0              NaN
+24 2024-02-05 00:00:00  khoa_tide  DT_0001      584.0              NaN
+             timestamp     source     site  khoa_tide  khoa_tide_astro
+0  2024-02-04 00:00:00  khoa_tide  DT_0014      145.0              NaN
+1  2024-02-04 01:00:00  khoa_tide  DT_0014      151.0              NaN
+2  2024-02-04 02:00:00  khoa_tide  DT_0014      164.0              NaN
+3  2024-02-04 03:00:00  khoa_tide  DT_0014      177.0              NaN
+4  2024-02-04 04:00:00  khoa_tide  DT_0014      174.0              NaN
+5  2024-02-04 05:00:00  khoa_tide  DT_0014      171.0              NaN
+6  2024-02-04 06:00:00  khoa_tide  DT_0014      158.0              NaN
+7  2024-02-04 07:00:00  khoa_tide  DT_0014      147.0              NaN
+8  2024-02-04 08:00:00  khoa_tide  DT_0014      133.0              NaN
+9  2024-02-04 09:00:00  khoa_tide  DT_0014      122.0              NaN
+10 2024-02-04 10:00:00  khoa_tide  DT_0014      132.0              NaN
+11 2024-02-04 11:00:00  khoa_tide  DT_0014      140.0              NaN
+12 2024-02-04 12:00:00  khoa_tide  DT_0014      151.0              NaN
+13 2024-02-04 13:00:00  khoa_tide  DT_0014      157.0              NaN
+14 2024-02-04 14:00:00  khoa_tide  DT_0014      164.0              NaN
+15 2024-02-04 15:00:00  khoa_tide  DT_0014      173.0              NaN
+16 2024-02-04 16:00:00  khoa_tide  DT_0014      163.0              NaN
+17 2024-02-04 17:00:00  khoa_tide  DT_0014      154.0              NaN
+18 2024-02-04 18:00:00  khoa_tide  DT_0014      149.0              NaN
+19 2024-02-04 19:00:00  khoa_tide  DT_0014      124.0              NaN
+20 2024-02-04 20:00:00  khoa_tide  DT_0014      121.0              NaN
+21 2024-02-04 21:00:00  khoa_tide  DT_0014      106.0              NaN
+22 2024-02-04 22:00:00  khoa_tide  DT_0014      120.0              NaN
+23 2024-02-04 23:00:00  khoa_tide  DT_0014      122.0              NaN
+24 2024-02-05 00:00:00  khoa_tide  DT_0014      133.0              NaN
+             timestamp     source     site  khoa_tide  khoa_tide_astro
+0  2024-02-04 00:00:00  khoa_tide  DT_0024      321.0              NaN
+1  2024-02-04 01:00:00  khoa_tide  DT_0024      268.0              NaN
+2  2024-02-04 02:00:00  khoa_tide  DT_0024      211.0              NaN
+3  2024-02-04 03:00:00  khoa_tide  DT_0024      197.0              NaN
+4  2024-02-04 04:00:00  khoa_tide  DT_0024      206.0              NaN
+5  2024-02-04 05:00:00  khoa_tide  DT_0024      256.0              NaN
+6  2024-02-04 06:00:00  khoa_tide  DT_0024      351.0              NaN
+7  2024-02-04 07:00:00  khoa_tide  DT_0024      428.0              NaN
+8  2024-02-04 08:00:00  khoa_tide  DT_0024      485.0              NaN
+9  2024-02-04 09:00:00  khoa_tide  DT_0024      519.0              NaN
+10 2024-02-04 10:00:00  khoa_tide  DT_0024      498.0              NaN
+11 2024-02-04 11:00:00  khoa_tide  DT_0024      468.0              NaN
+12 2024-02-04 12:00:00  khoa_tide  DT_0024      439.0              NaN
+13 2024-02-04 13:00:00  khoa_tide  DT_0024      377.0              NaN
+14 2024-02-04 14:00:00  khoa_tide  DT_0024      330.0              NaN
+15 2024-02-04 15:00:00  khoa_tide  DT_0024      304.0              NaN
+16 2024-02-04 16:00:00  khoa_tide  DT_0024      294.0              NaN
+17 2024-02-04 17:00:00  khoa_tide  DT_0024      310.0              NaN
+18 2024-02-04 18:00:00  khoa_tide  DT_0024      363.0              NaN
+19 2024-02-04 19:00:00  khoa_tide  DT_0024      422.0              NaN
+20 2024-02-04 20:00:00  khoa_tide  DT_0024      467.0              NaN
+21 2024-02-04 21:00:00  khoa_tide  DT_0024      489.0              NaN
+22 2024-02-04 22:00:00  khoa_tide  DT_0024      499.0              NaN
+23 2024-02-04 23:00:00  khoa_tide  DT_0024      457.0              NaN
+24 2024-02-05 00:00:00  khoa_tide  DT_0024      394.0              NaN
+             timestamp           source     site  khoa_tide_astro  khoa_tide
+0  2024-02-04 00:00:00  khoa_tide_astro  DT_0001            523.0        NaN
+1  2024-02-04 01:00:00  khoa_tide_astro  DT_0001            428.0        NaN
+2  2024-02-04 02:00:00  khoa_tide_astro  DT_0001            332.0        NaN
+3  2024-02-04 03:00:00  khoa_tide_astro  DT_0001            253.0        NaN
+4  2024-02-04 04:00:00  khoa_tide_astro  DT_0001            212.0        NaN
+5  2024-02-04 05:00:00  khoa_tide_astro  DT_0001            223.0        NaN
+6  2024-02-04 06:00:00  khoa_tide_astro  DT_0001            284.0        NaN
+7  2024-02-04 07:00:00  khoa_tide_astro  DT_0001            376.0        NaN
+8  2024-02-04 08:00:00  khoa_tide_astro  DT_0001            477.0        NaN
+9  2024-02-04 09:00:00  khoa_tide_astro  DT_0001            564.0        NaN
+10 2024-02-04 10:00:00  khoa_tide_astro  DT_0001            619.0        NaN
+11 2024-02-04 11:00:00  khoa_tide_astro  DT_0001            632.0        NaN
+12 2024-02-04 12:00:00  khoa_tide_astro  DT_0001            603.0        NaN
+13 2024-02-04 13:00:00  khoa_tide_astro  DT_0001            541.0        NaN
+14 2024-02-04 14:00:00  khoa_tide_astro  DT_0001            465.0        NaN
+15 2024-02-04 15:00:00  khoa_tide_astro  DT_0001            391.0        NaN
+16 2024-02-04 16:00:00  khoa_tide_astro  DT_0001            338.0        NaN
+17 2024-02-04 17:00:00  khoa_tide_astro  DT_0001            319.0        NaN
+18 2024-02-04 18:00:00  khoa_tide_astro  DT_0001            339.0        NaN
+19 2024-02-04 19:00:00  khoa_tide_astro  DT_0001            388.0        NaN
+20 2024-02-04 20:00:00  khoa_tide_astro  DT_0001            453.0        NaN
+21 2024-02-04 21:00:00  khoa_tide_astro  DT_0001            515.0        NaN
+22 2024-02-04 22:00:00  khoa_tide_astro  DT_0001            559.0        NaN
+23 2024-02-04 23:00:00  khoa_tide_astro  DT_0001            573.0        NaN
+24 2024-02-05 00:00:00  khoa_tide_astro  DT_0001            552.0        NaN
+25 2024-02-05 01:00:00  khoa_tide_astro  DT_0001            500.0        NaN
+26 2024-02-05 02:00:00  khoa_tide_astro  DT_0001            426.0        NaN
+27 2024-02-05 03:00:00  khoa_tide_astro  DT_0001            345.0        NaN
+28 2024-02-05 04:00:00  khoa_tide_astro  DT_0001            277.0        NaN
+29 2024-02-05 05:00:00  khoa_tide_astro  DT_0001            238.0        NaN
+30 2024-02-05 06:00:00  khoa_tide_astro  DT_0001            239.0        NaN
+31 2024-02-05 07:00:00  khoa_tide_astro  DT_0001            281.0        NaN
+32 2024-02-05 08:00:00  khoa_tide_astro  DT_0001            355.0        NaN
+33 2024-02-05 09:00:00  khoa_tide_astro  DT_0001            446.0        NaN
+34 2024-02-05 10:00:00  khoa_tide_astro  DT_0001            532.0        NaN
+35 2024-02-05 11:00:00  khoa_tide_astro  DT_0001            597.0        NaN
+36 2024-02-05 12:00:00  khoa_tide_astro  DT_0001            626.0        NaN
+37 2024-02-05 13:00:00  khoa_tide_astro  DT_0001            619.0        NaN
+38 2024-02-05 14:00:00  khoa_tide_astro  DT_0001            577.0        NaN
+39 2024-02-05 15:00:00  khoa_tide_astro  DT_0001            514.0        NaN
+40 2024-02-05 16:00:00  khoa_tide_astro  DT_0001            447.0        NaN
+41 2024-02-05 17:00:00  khoa_tide_astro  DT_0001            390.0        NaN
+42 2024-02-05 18:00:00  khoa_tide_astro  DT_0001            353.0        NaN
+43 2024-02-05 19:00:00  khoa_tide_astro  DT_0001            344.0        NaN
+44 2024-02-05 20:00:00  khoa_tide_astro  DT_0001            363.0        NaN
+45 2024-02-05 21:00:00  khoa_tide_astro  DT_0001            406.0        NaN
+46 2024-02-05 22:00:00  khoa_tide_astro  DT_0001            459.0        NaN
+47 2024-02-05 23:00:00  khoa_tide_astro  DT_0001            509.0        NaN
+48 2024-02-06 00:00:00  khoa_tide_astro  DT_0001            541.0        NaN
+             timestamp           source     site  khoa_tide_astro  khoa_tide
+0  2024-02-04 00:00:00  khoa_tide_astro  DT_0014            132.0        NaN
+1  2024-02-04 01:00:00  khoa_tide_astro  DT_0014            148.0        NaN
+2  2024-02-04 02:00:00  khoa_tide_astro  DT_0014            159.0        NaN
+3  2024-02-04 03:00:00  khoa_tide_astro  DT_0014            163.0        NaN
+4  2024-02-04 04:00:00  khoa_tide_astro  DT_0014            160.0        NaN
+5  2024-02-04 05:00:00  khoa_tide_astro  DT_0014            151.0        NaN
+6  2024-02-04 06:00:00  khoa_tide_astro  DT_0014            139.0        NaN
+7  2024-02-04 07:00:00  khoa_tide_astro  DT_0014            125.0        NaN
+8  2024-02-04 08:00:00  khoa_tide_astro  DT_0014            114.0        NaN
+9  2024-02-04 09:00:00  khoa_tide_astro  DT_0014            109.0        NaN
+10 2024-02-04 10:00:00  khoa_tide_astro  DT_0014            111.0        NaN
+11 2024-02-04 11:00:00  khoa_tide_astro  DT_0014            118.0        NaN
+12 2024-02-04 12:00:00  khoa_tide_astro  DT_0014            129.0        NaN
+13 2024-02-04 13:00:00  khoa_tide_astro  DT_0014            140.0        NaN
+14 2024-02-04 14:00:00  khoa_tide_astro  DT_0014            150.0        NaN
+15 2024-02-04 15:00:00  khoa_tide_astro  DT_0014            154.0        NaN
+16 2024-02-04 16:00:00  khoa_tide_astro  DT_0014            150.0        NaN
+17 2024-02-04 17:00:00  khoa_tide_astro  DT_0014            138.0        NaN
+18 2024-02-04 18:00:00  khoa_tide_astro  DT_0014            120.0        NaN
+19 2024-02-04 19:00:00  khoa_tide_astro  DT_0014            101.0        NaN
+20 2024-02-04 20:00:00  khoa_tide_astro  DT_0014             86.0        NaN
+21 2024-02-04 21:00:00  khoa_tide_astro  DT_0014             78.0        NaN
+22 2024-02-04 22:00:00  khoa_tide_astro  DT_0014             80.0        NaN
+23 2024-02-04 23:00:00  khoa_tide_astro  DT_0014             90.0        NaN
+24 2024-02-05 00:00:00  khoa_tide_astro  DT_0014            105.0        NaN
+25 2024-02-05 01:00:00  khoa_tide_astro  DT_0014            122.0        NaN
+26 2024-02-05 02:00:00  khoa_tide_astro  DT_0014            139.0        NaN
+27 2024-02-05 03:00:00  khoa_tide_astro  DT_0014            154.0        NaN
+28 2024-02-05 04:00:00  khoa_tide_astro  DT_0014            164.0        NaN
+29 2024-02-05 05:00:00  khoa_tide_astro  DT_0014            168.0        NaN
+30 2024-02-05 06:00:00  khoa_tide_astro  DT_0014            164.0        NaN
+31 2024-02-05 07:00:00  khoa_tide_astro  DT_0014            155.0        NaN
+32 2024-02-05 08:00:00  khoa_tide_astro  DT_0014            141.0        NaN
+33 2024-02-05 09:00:00  khoa_tide_astro  DT_0014            126.0        NaN
+34 2024-02-05 10:00:00  khoa_tide_astro  DT_0014            113.0        NaN
+35 2024-02-05 11:00:00  khoa_tide_astro  DT_0014            107.0        NaN
+36 2024-02-05 12:00:00  khoa_tide_astro  DT_0014            107.0        NaN
+37 2024-02-05 13:00:00  khoa_tide_astro  DT_0014            114.0        NaN
+38 2024-02-05 14:00:00  khoa_tide_astro  DT_0014            125.0        NaN
+39 2024-02-05 15:00:00  khoa_tide_astro  DT_0014            138.0        NaN
+40 2024-02-05 16:00:00  khoa_tide_astro  DT_0014            147.0        NaN
+41 2024-02-05 17:00:00  khoa_tide_astro  DT_0014            150.0        NaN
+42 2024-02-05 18:00:00  khoa_tide_astro  DT_0014            142.0        NaN
+43 2024-02-05 19:00:00  khoa_tide_astro  DT_0014            127.0        NaN
+44 2024-02-05 20:00:00  khoa_tide_astro  DT_0014            107.0        NaN
+45 2024-02-05 21:00:00  khoa_tide_astro  DT_0014             88.0        NaN
+46 2024-02-05 22:00:00  khoa_tide_astro  DT_0014             75.0        NaN
+47 2024-02-05 23:00:00  khoa_tide_astro  DT_0014             71.0        NaN
+48 2024-02-06 00:00:00  khoa_tide_astro  DT_0014             77.0        NaN
+             timestamp           source     site  khoa_tide_astro  khoa_tide
+0  2024-02-04 00:00:00  khoa_tide_astro  DT_0024            312.0        NaN
+1  2024-02-04 01:00:00  khoa_tide_astro  DT_0024            246.0        NaN
+2  2024-02-04 02:00:00  khoa_tide_astro  DT_0024            198.0        NaN
+3  2024-02-04 03:00:00  khoa_tide_astro  DT_0024            176.0        NaN
+4  2024-02-04 04:00:00  khoa_tide_astro  DT_0024            188.0        NaN
+5  2024-02-04 05:00:00  khoa_tide_astro  DT_0024            236.0        NaN
+6  2024-02-04 06:00:00  khoa_tide_astro  DT_0024            314.0        NaN
+7  2024-02-04 07:00:00  khoa_tide_astro  DT_0024            400.0        NaN
+8  2024-02-04 08:00:00  khoa_tide_astro  DT_0024            468.0        NaN
+9  2024-02-04 09:00:00  khoa_tide_astro  DT_0024            502.0        NaN
+10 2024-02-04 10:00:00  khoa_tide_astro  DT_0024            497.0        NaN
+11 2024-02-04 11:00:00  khoa_tide_astro  DT_0024            463.0        NaN
+12 2024-02-04 12:00:00  khoa_tide_astro  DT_0024            413.0        NaN
+13 2024-02-04 13:00:00  khoa_tide_astro  DT_0024            359.0        NaN
+14 2024-02-04 14:00:00  khoa_tide_astro  DT_0024            312.0        NaN
+15 2024-02-04 15:00:00  khoa_tide_astro  DT_0024            280.0        NaN
+16 2024-02-04 16:00:00  khoa_tide_astro  DT_0024            270.0        NaN
+17 2024-02-04 17:00:00  khoa_tide_astro  DT_0024            284.0        NaN
+18 2024-02-04 18:00:00  khoa_tide_astro  DT_0024            325.0        NaN
+19 2024-02-04 19:00:00  khoa_tide_astro  DT_0024            382.0        NaN
+20 2024-02-04 20:00:00  khoa_tide_astro  DT_0024            435.0        NaN
+21 2024-02-04 21:00:00  khoa_tide_astro  DT_0024            464.0        NaN
+22 2024-02-04 22:00:00  khoa_tide_astro  DT_0024            461.0        NaN
+23 2024-02-04 23:00:00  khoa_tide_astro  DT_0024            428.0        NaN
+24 2024-02-05 00:00:00  khoa_tide_astro  DT_0024            376.0        NaN
+25 2024-02-05 01:00:00  khoa_tide_astro  DT_0024            316.0        NaN
+26 2024-02-05 02:00:00  khoa_tide_astro  DT_0024            258.0        NaN
+27 2024-02-05 03:00:00  khoa_tide_astro  DT_0024            213.0        NaN
+28 2024-02-05 04:00:00  khoa_tide_astro  DT_0024            190.0        NaN
+29 2024-02-05 05:00:00  khoa_tide_astro  DT_0024            194.0        NaN
+30 2024-02-05 06:00:00  khoa_tide_astro  DT_0024            229.0        NaN
+31 2024-02-05 07:00:00  khoa_tide_astro  DT_0024            294.0        NaN
+32 2024-02-05 08:00:00  khoa_tide_astro  DT_0024            374.0        NaN
+33 2024-02-05 09:00:00  khoa_tide_astro  DT_0024            446.0        NaN
+34 2024-02-05 10:00:00  khoa_tide_astro  DT_0024            490.0        NaN
+35 2024-02-05 11:00:00  khoa_tide_astro  DT_0024            502.0        NaN
+36 2024-02-05 12:00:00  khoa_tide_astro  DT_0024            486.0        NaN
+37 2024-02-05 13:00:00  khoa_tide_astro  DT_0024            449.0        NaN
+38 2024-02-05 14:00:00  khoa_tide_astro  DT_0024            401.0        NaN
+39 2024-02-05 15:00:00  khoa_tide_astro  DT_0024            353.0        NaN
+40 2024-02-05 16:00:00  khoa_tide_astro  DT_0024            313.0        NaN
+41 2024-02-05 17:00:00  khoa_tide_astro  DT_0024            286.0        NaN
+42 2024-02-05 18:00:00  khoa_tide_astro  DT_0024            279.0        NaN
+43 2024-02-05 19:00:00  khoa_tide_astro  DT_0024            299.0        NaN
+44 2024-02-05 20:00:00  khoa_tide_astro  DT_0024            344.0        NaN
+45 2024-02-05 21:00:00  khoa_tide_astro  DT_0024            396.0        NaN
+46 2024-02-05 22:00:00  khoa_tide_astro  DT_0024            435.0        NaN
+47 2024-02-05 23:00:00  khoa_tide_astro  DT_0024            448.0        NaN
+48 2024-02-06 00:00:00  khoa_tide_astro  DT_0024            433.0        NaN
+
+20240204 20240205
+             timestamp    source   site  kma_ws  kma_ap  kma_wh
+0  2024-02-04 01:00:00  kma_buoy  22101     2.8  1027.1     0.2
+1  2024-02-04 02:00:00  kma_buoy  22101     4.0  1027.0     0.2
+2  2024-02-04 03:00:00  kma_buoy  22101     4.5  1026.8     0.2
+3  2024-02-04 04:00:00  kma_buoy  22101     4.8  1026.5     0.3
+4  2024-02-04 05:00:00  kma_buoy  22101     3.5  1026.7     0.3
+5  2024-02-04 06:00:00  kma_buoy  22101     4.8  1026.3     0.3
+6  2024-02-04 07:00:00  kma_buoy  22101     5.8  1026.5     0.3
+7  2024-02-04 08:00:00  kma_buoy  22101     4.2  1027.0     0.4
+8  2024-02-04 09:00:00  kma_buoy  22101     4.2  1027.1     0.4
+9  2024-02-04 10:00:00  kma_buoy  22101     4.9  1027.1     0.4
+10 2024-02-04 11:00:00  kma_buoy  22101     4.5  1027.1     0.4
+11 2024-02-04 12:00:00  kma_buoy  22101     4.6  1027.1     0.4
+12 2024-02-04 13:00:00  kma_buoy  22101     4.1  1026.4     0.3
+13 2024-02-04 14:00:00  kma_buoy  22101     4.9  1025.6     0.3
+14 2024-02-04 15:00:00  kma_buoy  22101     4.7  1024.7     0.3
+15 2024-02-04 16:00:00  kma_buoy  22101     3.1  1024.5     0.3
+16 2024-02-04 17:00:00  kma_buoy  22101     2.8  1024.2     0.3
+17 2024-02-04 18:00:00  kma_buoy  22101     3.2  1023.9     0.2
+18 2024-02-04 19:00:00  kma_buoy  22101     2.8  1023.9     0.3
+19 2024-02-04 20:00:00  kma_buoy  22101     3.9  1023.5     0.3
+20 2024-02-04 21:00:00  kma_buoy  22101     4.1  1023.7     0.3
+21 2024-02-04 22:00:00  kma_buoy  22101     3.5  1023.4     0.3
+22 2024-02-04 23:00:00  kma_buoy  22101     3.6  1022.9     0.3
+23 2024-02-05 00:00:00  kma_buoy  22101     4.6  1022.5     0.4
+
+20240204 20240205
+             timestamp    source   site  kma_ws  kma_ap  kma_wh
+0  2024-02-04 01:00:00  kma_buoy  22108     6.0  1026.5     0.6
+1  2024-02-04 02:00:00  kma_buoy  22108     7.0  1026.6     0.6
+2  2024-02-04 03:00:00  kma_buoy  22108     6.4  1026.4     0.6
+3  2024-02-04 04:00:00  kma_buoy  22108     5.8  1026.3     0.6
+4  2024-02-04 05:00:00  kma_buoy  22108     5.6  1025.7     0.6
+5  2024-02-04 06:00:00  kma_buoy  22108     5.4  1025.8     0.6
+6  2024-02-04 07:00:00  kma_buoy  22108     5.0  1026.3     0.6
+7  2024-02-04 08:00:00  kma_buoy  22108     5.1  1026.7     0.6
+8  2024-02-04 09:00:00  kma_buoy  22108     5.5  1026.5     0.6
+9  2024-02-04 10:00:00  kma_buoy  22108     5.8  1026.5     0.7
+10 2024-02-04 11:00:00  kma_buoy  22108     5.0  1026.7     0.8
+11 2024-02-04 12:00:00  kma_buoy  22108     5.3  1025.6     0.8
+12 2024-02-04 13:00:00  kma_buoy  22108     4.2  1025.1     0.8
+13 2024-02-04 14:00:00  kma_buoy  22108     4.3  1024.3     0.8
+14 2024-02-04 15:00:00  kma_buoy  22108     4.3  1023.8     0.8
+15 2024-02-04 16:00:00  kma_buoy  22108     4.9  1023.4     0.8
+16 2024-02-04 17:00:00  kma_buoy  22108     6.1  1023.0     0.7
+17 2024-02-04 18:00:00  kma_buoy  22108     4.7  1023.1     0.7
+18 2024-02-04 19:00:00  kma_buoy  22108     3.5  1022.9     0.7
+19 2024-02-04 20:00:00  kma_buoy  22108     4.7  1022.7     0.7
+20 2024-02-04 21:00:00  kma_buoy  22108     4.9  1022.8     0.7
+21 2024-02-04 22:00:00  kma_buoy  22108     5.1  1022.5     0.7
+22 2024-02-04 23:00:00  kma_buoy  22108     5.3  1021.3     0.7
+23 2024-02-05 00:00:00  kma_buoy  22108     5.7  1021.1     0.8
+
+20240204 20240205
+kma_buoy.py_22102_20240204 일부 결측
+             timestamp    source   site  kma_ws  kma_ap  kma_wh
+0  2024-02-04 01:00:00  kma_buoy  22102     7.3  1025.3     1.1
+1  2024-02-04 02:00:00  kma_buoy  22102     6.9  1025.3     1.1
+2  2024-02-04 03:00:00  kma_buoy  22102     5.9  1025.6     1.0
+3  2024-02-04 04:00:00  kma_buoy  22102     6.4  1025.2     0.9
+4  2024-02-04 05:00:00  kma_buoy  22102     4.7  1024.8     0.9
+5  2024-02-04 06:00:00  kma_buoy  22102     5.0  1025.3     0.8
+6  2024-02-04 07:00:00  kma_buoy  22102     5.7  1025.4     0.8
+7  2024-02-04 08:00:00  kma_buoy  22102     6.7  1025.3     0.7
+8  2024-02-04 09:00:00  kma_buoy  22102     4.8  1026.0     0.8
+9  2024-02-04 10:00:00  kma_buoy  22102     5.5  1025.9     0.8
+10 2024-02-04 11:00:00  kma_buoy  22102     5.9  1025.6     0.8
+11 2024-02-04 12:00:00  kma_buoy  22102     4.7  1024.6     0.8
+12 2024-02-04 13:00:00  kma_buoy  22102     5.6  1023.4     0.8
+13 2024-02-04 14:00:00  kma_buoy  22102     5.3  1022.9     0.8
+14 2024-02-04 15:00:00  kma_buoy  22102     5.9  1022.6     0.7
+15 2024-02-04 16:00:00  kma_buoy  22102     6.2  1021.9     0.7
+16 2024-02-04 17:00:00  kma_buoy  22102     5.0  1021.5     0.7
+17 2024-02-04 18:00:00  kma_buoy  22102     5.1  1021.5     0.8
+18 2024-02-04 19:00:00  kma_buoy  22102     5.2  1021.5     0.8
+19 2024-02-04 20:00:00  kma_buoy  22102     5.4  1021.6     0.8
+20 2024-02-04 21:00:00  kma_buoy  22102     6.2  1020.7     0.8
+21 2024-02-04 22:00:00  kma_buoy  22102     7.3  1019.9     0.9
+22 2024-02-04 23:00:00  kma_buoy  22102     5.9  1018.9     0.9
+23 2024-02-05 00:00:00  kma_buoy  22102   -99.0   -99.0   -99.0
+
+20240204 20240205
+             timestamp    source   site  kma_ws  kma_ap  kma_wh
+0  2024-02-04 01:00:00  kma_buoy  22104     8.3  1024.4     1.5
+1  2024-02-04 02:00:00  kma_buoy  22104     8.3  1024.2     1.5
+2  2024-02-04 03:00:00  kma_buoy  22104     8.6  1024.0     1.5
+3  2024-02-04 04:00:00  kma_buoy  22104     9.4  1023.8     1.4
+4  2024-02-04 05:00:00  kma_buoy  22104     8.4  1023.6     1.4
+5  2024-02-04 06:00:00  kma_buoy  22104     8.7  1024.0     1.4
+6  2024-02-04 07:00:00  kma_buoy  22104     9.5  1024.5     1.5
+7  2024-02-04 08:00:00  kma_buoy  22104    10.6  1025.4     1.7
+8  2024-02-04 09:00:00  kma_buoy  22104    11.1  1025.0     1.6
+9  2024-02-04 10:00:00  kma_buoy  22104     9.0  1025.7     1.6
+10 2024-02-04 11:00:00  kma_buoy  22104     9.8  1025.5     1.6
+11 2024-02-04 12:00:00  kma_buoy  22104    10.5  1024.6     1.8
+12 2024-02-04 13:00:00  kma_buoy  22104    10.4  1023.9     1.7
+13 2024-02-04 14:00:00  kma_buoy  22104    10.4  1024.0     1.7
+14 2024-02-04 15:00:00  kma_buoy  22104    10.4  1023.7     1.6
+15 2024-02-04 16:00:00  kma_buoy  22104    11.6  1023.6     1.9
+16 2024-02-04 17:00:00  kma_buoy  22104    11.9  1023.7     1.6
+17 2024-02-04 18:00:00  kma_buoy  22104    11.5  1023.7     1.7
+18 2024-02-04 19:00:00  kma_buoy  22104    13.6  1022.8     2.0
+19 2024-02-04 20:00:00  kma_buoy  22104    12.7  1022.5     1.9
+20 2024-02-04 21:00:00  kma_buoy  22104    13.1  1022.3     2.4
+21 2024-02-04 22:00:00  kma_buoy  22104    12.0  1022.7     2.1
+22 2024-02-04 23:00:00  kma_buoy  22104    12.3  1021.2     2.1
+23 2024-02-05 00:00:00  kma_buoy  22104    12.3  1020.9     2.2
+
+20240204 20240205
+             timestamp    source   site  kma_ws  kma_ap  kma_wh
+0  2024-02-04 01:00:00  kma_buoy  22103    10.0  1023.0     1.9
+1  2024-02-04 02:00:00  kma_buoy  22103     9.4  1023.2     1.9
+2  2024-02-04 03:00:00  kma_buoy  22103     9.4  1023.3     1.8
+3  2024-02-04 04:00:00  kma_buoy  22103     9.5  1022.8     1.6
+4  2024-02-04 05:00:00  kma_buoy  22103     9.1  1022.9     1.5
+5  2024-02-04 06:00:00  kma_buoy  22103     9.1  1022.8     1.4
+6  2024-02-04 07:00:00  kma_buoy  22103     8.8  1024.2     1.4
+7  2024-02-04 08:00:00  kma_buoy  22103     9.0  1024.4     1.4
+8  2024-02-04 09:00:00  kma_buoy  22103     8.2  1024.9     1.4
+9  2024-02-04 10:00:00  kma_buoy  22103     8.5  1024.8     1.4
+10 2024-02-04 11:00:00  kma_buoy  22103     9.5  1023.9     1.5
+11 2024-02-04 12:00:00  kma_buoy  22103     9.7  1023.4     1.4
+12 2024-02-04 13:00:00  kma_buoy  22103     8.9  1022.7     1.6
+13 2024-02-04 14:00:00  kma_buoy  22103     9.7  1022.1     1.6
+14 2024-02-04 15:00:00  kma_buoy  22103    10.8  1021.2     1.7
+15 2024-02-04 16:00:00  kma_buoy  22103    10.0  1022.0     1.8
+16 2024-02-04 17:00:00  kma_buoy  22103    11.4  1021.3     2.0
+17 2024-02-04 18:00:00  kma_buoy  22103    12.0  1021.1     2.0
+18 2024-02-04 19:00:00  kma_buoy  22103    12.6  1020.5     2.3
+19 2024-02-04 20:00:00  kma_buoy  22103    12.6  1020.7     2.6
+20 2024-02-04 21:00:00  kma_buoy  22103    10.8  1021.5     2.5
+21 2024-02-04 22:00:00  kma_buoy  22103    12.1  1020.5     2.7
+22 2024-02-04 23:00:00  kma_buoy  22103    12.8  1019.1     2.7
+23 2024-02-05 00:00:00  kma_buoy  22103    13.8  1019.1     2.5
+
+             timestamp    source obs_post_id   item_code  value
+0  2024-02-04 01:00:00  kma_asos         201  asos_rain1    0.0
+1  2024-02-04 02:00:00  kma_asos         201  asos_rain1    0.0
+2  2024-02-04 03:00:00  kma_asos         201  asos_rain1    0.0
+3  2024-02-04 04:00:00  kma_asos         201  asos_rain1    0.0
+4  2024-02-04 05:00:00  kma_asos         201  asos_rain1    0.0
+5  2024-02-04 06:00:00  kma_asos         201  asos_rain1    0.0
+6  2024-02-04 07:00:00  kma_asos         201  asos_rain1    0.0
+7  2024-02-04 08:00:00  kma_asos         201  asos_rain1    0.0
+8  2024-02-04 09:00:00  kma_asos         201  asos_rain1    0.0
+9  2024-02-04 10:00:00  kma_asos         201  asos_rain1    0.0
+10 2024-02-04 11:00:00  kma_asos         201  asos_rain1    0.0
+11 2024-02-04 12:00:00  kma_asos         201  asos_rain1    0.0
+12 2024-02-04 13:00:00  kma_asos         201  asos_rain1    0.0
+13 2024-02-04 14:00:00  kma_asos         201  asos_rain1    0.0
+14 2024-02-04 15:00:00  kma_asos         201  asos_rain1    0.0
+15 2024-02-04 16:00:00  kma_asos         201  asos_rain1    0.0
+16 2024-02-04 17:00:00  kma_asos         201  asos_rain1    0.0
+17 2024-02-04 18:00:00  kma_asos         201  asos_rain1    0.0
+18 2024-02-04 19:00:00  kma_asos         201  asos_rain1    0.0
+19 2024-02-04 20:00:00  kma_asos         201  asos_rain1    0.0
+20 2024-02-04 21:00:00  kma_asos         201  asos_rain1    0.0
+21 2024-02-04 22:00:00  kma_asos         201  asos_rain1    0.0
+22 2024-02-04 23:00:00  kma_asos         201  asos_rain1    0.0
+23 2024-02-05 00:00:00  kma_asos         201  asos_rain1    0.0
+
+             timestamp    source obs_post_id   item_code  value
+0  2024-02-04 01:00:00  kma_asos         112  asos_rain2    0.0
+1  2024-02-04 02:00:00  kma_asos         112  asos_rain2    0.0
+2  2024-02-04 03:00:00  kma_asos         112  asos_rain2    0.0
+3  2024-02-04 04:00:00  kma_asos         112  asos_rain2    0.0
+4  2024-02-04 05:00:00  kma_asos         112  asos_rain2    0.0
+5  2024-02-04 06:00:00  kma_asos         112  asos_rain2    0.0
+6  2024-02-04 07:00:00  kma_asos         112  asos_rain2    0.0
+7  2024-02-04 08:00:00  kma_asos         112  asos_rain2    0.0
+8  2024-02-04 09:00:00  kma_asos         112  asos_rain2    0.0
+9  2024-02-04 10:00:00  kma_asos         112  asos_rain2    0.0
+10 2024-02-04 11:00:00  kma_asos         112  asos_rain2    0.0
+11 2024-02-04 12:00:00  kma_asos         112  asos_rain2    0.0
+12 2024-02-04 13:00:00  kma_asos         112  asos_rain2    0.0
+13 2024-02-04 14:00:00  kma_asos         112  asos_rain2    0.0
+14 2024-02-04 15:00:00  kma_asos         112  asos_rain2    0.0
+15 2024-02-04 16:00:00  kma_asos         112  asos_rain2    0.0
+16 2024-02-04 17:00:00  kma_asos         112  asos_rain2    0.0
+17 2024-02-04 18:00:00  kma_asos         112  asos_rain2    0.0
+18 2024-02-04 19:00:00  kma_asos         112  asos_rain2    0.0
+19 2024-02-04 20:00:00  kma_asos         112  asos_rain2    0.0
+20 2024-02-04 21:00:00  kma_asos         112  asos_rain2    0.0
+21 2024-02-04 22:00:00  kma_asos         112  asos_rain2    0.0
+22 2024-02-04 23:00:00  kma_asos         112  asos_rain2    0.0
+23 2024-02-05 00:00:00  kma_asos         112  asos_rain2    0.0
+
+             timestamp    source obs_post_id   item_code  value
+0  2024-02-04 01:00:00  kma_asos         243  asos_rain1    0.0
+1  2024-02-04 02:00:00  kma_asos         243  asos_rain1    0.0
+2  2024-02-04 03:00:00  kma_asos         243  asos_rain1    0.0
+3  2024-02-04 04:00:00  kma_asos         243  asos_rain1    0.0
+4  2024-02-04 05:00:00  kma_asos         243  asos_rain1    0.0
+5  2024-02-04 06:00:00  kma_asos         243  asos_rain1    0.0
+6  2024-02-04 07:00:00  kma_asos         243  asos_rain1    0.0
+7  2024-02-04 08:00:00  kma_asos         243  asos_rain1    0.0
+8  2024-02-04 09:00:00  kma_asos         243  asos_rain1    0.0
+9  2024-02-04 10:00:00  kma_asos         243  asos_rain1    0.0
+10 2024-02-04 11:00:00  kma_asos         243  asos_rain1    0.0
+11 2024-02-04 12:00:00  kma_asos         243  asos_rain1    0.0
+12 2024-02-04 13:00:00  kma_asos         243  asos_rain1    0.0
+13 2024-02-04 14:00:00  kma_asos         243  asos_rain1    0.0
+14 2024-02-04 15:00:00  kma_asos         243  asos_rain1    0.0
+15 2024-02-04 16:00:00  kma_asos         243  asos_rain1    0.0
+16 2024-02-04 17:00:00  kma_asos         243  asos_rain1    0.0
+17 2024-02-04 18:00:00  kma_asos         243  asos_rain1    0.0
+18 2024-02-04 19:00:00  kma_asos         243  asos_rain1    0.0
+19 2024-02-04 20:00:00  kma_asos         243  asos_rain1    0.2
+20 2024-02-04 21:00:00  kma_asos         243  asos_rain1    0.7
+21 2024-02-04 22:00:00  kma_asos         243  asos_rain1    1.8
+22 2024-02-04 23:00:00  kma_asos         243  asos_rain1    1.8
+23 2024-02-05 00:00:00  kma_asos         243  asos_rain1    0.8
+
+             timestamp    source obs_post_id   item_code  value
+0  2024-02-04 01:00:00  kma_asos         245  asos_rain2    0.0
+1  2024-02-04 02:00:00  kma_asos         245  asos_rain2    0.0
+2  2024-02-04 03:00:00  kma_asos         245  asos_rain2    0.0
+3  2024-02-04 04:00:00  kma_asos         245  asos_rain2    0.0
+4  2024-02-04 05:00:00  kma_asos         245  asos_rain2    0.0
+5  2024-02-04 06:00:00  kma_asos         245  asos_rain2    0.0
+6  2024-02-04 07:00:00  kma_asos         245  asos_rain2    0.0
+7  2024-02-04 08:00:00  kma_asos         245  asos_rain2    0.0
+8  2024-02-04 09:00:00  kma_asos         245  asos_rain2    0.0
+9  2024-02-04 10:00:00  kma_asos         245  asos_rain2    0.0
+10 2024-02-04 11:00:00  kma_asos         245  asos_rain2    0.0
+11 2024-02-04 12:00:00  kma_asos         245  asos_rain2    0.0
+12 2024-02-04 13:00:00  kma_asos         245  asos_rain2    0.0
+13 2024-02-04 14:00:00  kma_asos         245  asos_rain2    0.0
+14 2024-02-04 15:00:00  kma_asos         245  asos_rain2    0.0
+15 2024-02-04 16:00:00  kma_asos         245  asos_rain2    0.0
+16 2024-02-04 17:00:00  kma_asos         245  asos_rain2    0.0
+17 2024-02-04 18:00:00  kma_asos         245  asos_rain2    0.0
+18 2024-02-04 19:00:00  kma_asos         245  asos_rain2    0.0
+19 2024-02-04 20:00:00  kma_asos         245  asos_rain2    0.3
+20 2024-02-04 21:00:00  kma_asos         245  asos_rain2    0.8
+21 2024-02-04 22:00:00  kma_asos         245  asos_rain2    1.5
+22 2024-02-04 23:00:00  kma_asos         245  asos_rain2    1.9
+23 2024-02-05 00:00:00  kma_asos         245  asos_rain2    0.9
+
+             timestamp    source obs_post_id   item_code  value
+0  2024-02-04 01:00:00  kma_asos         294  asos_rain1    0.0
+1  2024-02-04 02:00:00  kma_asos         294  asos_rain1    0.0
+2  2024-02-04 03:00:00  kma_asos         294  asos_rain1    0.0
+3  2024-02-04 04:00:00  kma_asos         294  asos_rain1    0.0
+4  2024-02-04 05:00:00  kma_asos         294  asos_rain1    0.0
+5  2024-02-04 06:00:00  kma_asos         294  asos_rain1    0.0
+6  2024-02-04 07:00:00  kma_asos         294  asos_rain1    0.0
+7  2024-02-04 08:00:00  kma_asos         294  asos_rain1    0.0
+8  2024-02-04 09:00:00  kma_asos         294  asos_rain1    0.0
+9  2024-02-04 10:00:00  kma_asos         294  asos_rain1    0.0
+10 2024-02-04 11:00:00  kma_asos         294  asos_rain1    0.0
+11 2024-02-04 12:00:00  kma_asos         294  asos_rain1    0.0
+12 2024-02-04 13:00:00  kma_asos         294  asos_rain1    0.0
+13 2024-02-04 14:00:00  kma_asos         294  asos_rain1    0.0
+14 2024-02-04 15:00:00  kma_asos         294  asos_rain1    0.0
+15 2024-02-04 16:00:00  kma_asos         294  asos_rain1    0.0
+16 2024-02-04 17:00:00  kma_asos         294  asos_rain1    0.0
+17 2024-02-04 18:00:00  kma_asos         294  asos_rain1    0.0
+18 2024-02-04 19:00:00  kma_asos         294  asos_rain1    0.0
+19 2024-02-04 20:00:00  kma_asos         294  asos_rain1    0.0
+20 2024-02-04 21:00:00  kma_asos         294  asos_rain1    0.0
+21 2024-02-04 22:00:00  kma_asos         294  asos_rain1    0.5
+22 2024-02-04 23:00:00  kma_asos         294  asos_rain1    2.0
+23 2024-02-05 00:00:00  kma_asos         294  asos_rain1    1.8
+
+             timestamp    source obs_post_id   item_code  value
+0  2024-02-04 01:00:00  kma_asos         162  asos_rain2    0.0
+1  2024-02-04 02:00:00  kma_asos         162  asos_rain2    0.0
+2  2024-02-04 03:00:00  kma_asos         162  asos_rain2    0.0
+3  2024-02-04 04:00:00  kma_asos         162  asos_rain2    0.0
+4  2024-02-04 05:00:00  kma_asos         162  asos_rain2    0.0
+5  2024-02-04 06:00:00  kma_asos         162  asos_rain2    0.0
+6  2024-02-04 07:00:00  kma_asos         162  asos_rain2    0.0
+7  2024-02-04 08:00:00  kma_asos         162  asos_rain2    0.0
+8  2024-02-04 09:00:00  kma_asos         162  asos_rain2    0.0
+9  2024-02-04 10:00:00  kma_asos         162  asos_rain2    0.0
+10 2024-02-04 11:00:00  kma_asos         162  asos_rain2    0.0
+11 2024-02-04 12:00:00  kma_asos         162  asos_rain2    0.0
+12 2024-02-04 13:00:00  kma_asos         162  asos_rain2    0.0
+13 2024-02-04 14:00:00  kma_asos         162  asos_rain2    0.0
+14 2024-02-04 15:00:00  kma_asos         162  asos_rain2    0.0
+15 2024-02-04 16:00:00  kma_asos         162  asos_rain2    0.0
+16 2024-02-04 17:00:00  kma_asos         162  asos_rain2    0.0
+17 2024-02-04 18:00:00  kma_asos         162  asos_rain2    0.0
+18 2024-02-04 19:00:00  kma_asos         162  asos_rain2    0.0
+19 2024-02-04 20:00:00  kma_asos         162  asos_rain2    0.0
+20 2024-02-04 21:00:00  kma_asos         162  asos_rain2    0.0
+21 2024-02-04 22:00:00  kma_asos         162  asos_rain2    0.4
+22 2024-02-04 23:00:00  kma_asos         162  asos_rain2    1.6
+23 2024-02-05 00:00:00  kma_asos         162  asos_rain2    1.4
+
+202402040100 202402050000
+             timestamp source             site river1 river2
+0  2024-02-04 01:00:00      5  3014670_3012662   2.67   3.24
+1  2024-02-04 02:00:00      5  3014670_3012662   2.68   3.24
+2  2024-02-04 03:00:00      5  3014670_3012662   2.69   3.24
+3  2024-02-04 04:00:00      5  3014670_3012662   2.69   3.24
+4  2024-02-04 05:00:00      5  3014670_3012662   2.70   3.24
+5  2024-02-04 06:00:00      5  3014670_3012662   2.71   3.24
+6  2024-02-04 07:00:00      5  3014670_3012662   2.71   3.24
+7  2024-02-04 08:00:00      5  3014670_3012662   2.73   3.24
+8  2024-02-04 09:00:00      5  3014670_3012662   2.73   3.24
+9  2024-02-04 10:00:00      5  3014670_3012662   2.74   3.24
+10 2024-02-04 11:00:00      5  3014670_3012662   2.75   3.24
+11 2024-02-04 12:00:00      5  3014670_3012662   2.76   3.24
+12 2024-02-04 13:00:00      5  3014670_3012662   2.76   3.24
+13 2024-02-04 14:00:00      5  3014670_3012662   2.77   3.24
+14 2024-02-04 15:00:00      5  3014670_3012662   2.78   3.24
+15 2024-02-04 16:00:00      5  3014670_3012662   2.79   3.24
+16 2024-02-04 17:00:00      5  3014670_3012662   2.80   3.24
+17 2024-02-04 18:00:00      5  3014670_3012662   2.81   3.24
+18 2024-02-04 19:00:00      5  3014670_3012662   2.82   3.24
+19 2024-02-04 20:00:00      5  3014670_3012662   2.83   3.24
+20 2024-02-04 21:00:00      5  3014670_3012662   2.83   3.24
+21 2024-02-04 22:00:00      5  3014670_3012662   2.82   3.24
+22 2024-02-04 23:00:00      5  3014670_3012662   2.83   3.24
+23 2024-02-05 00:00:00      5  3014670_3012662   2.85   3.24
+             timestamp       source  ... hrfco_river1  hrfco_river2
+0  2024-02-04 01:00:00  hrfco_river  ...         2.67          3.24
+1  2024-02-04 02:00:00  hrfco_river  ...         2.68          3.24
+2  2024-02-04 03:00:00  hrfco_river  ...         2.69          3.24
+3  2024-02-04 04:00:00  hrfco_river  ...         2.69          3.24
+4  2024-02-04 05:00:00  hrfco_river  ...         2.70          3.24
+5  2024-02-04 06:00:00  hrfco_river  ...         2.71          3.24
+6  2024-02-04 07:00:00  hrfco_river  ...         2.71          3.24
+7  2024-02-04 08:00:00  hrfco_river  ...         2.73          3.24
+8  2024-02-04 09:00:00  hrfco_river  ...         2.73          3.24
+9  2024-02-04 10:00:00  hrfco_river  ...         2.74          3.24
+10 2024-02-04 11:00:00  hrfco_river  ...         2.75          3.24
+11 2024-02-04 12:00:00  hrfco_river  ...         2.76          3.24
+12 2024-02-04 13:00:00  hrfco_river  ...         2.76          3.24
+13 2024-02-04 14:00:00  hrfco_river  ...         2.77          3.24
+14 2024-02-04 15:00:00  hrfco_river  ...         2.78          3.24
+15 2024-02-04 16:00:00  hrfco_river  ...         2.79          3.24
+16 2024-02-04 17:00:00  hrfco_river  ...         2.80          3.24
+17 2024-02-04 18:00:00  hrfco_river  ...         2.81          3.24
+18 2024-02-04 19:00:00  hrfco_river  ...         2.82          3.24
+19 2024-02-04 20:00:00  hrfco_river  ...         2.83          3.24
+20 2024-02-04 21:00:00  hrfco_river  ...         2.83          3.24
+21 2024-02-04 22:00:00  hrfco_river  ...         2.82          3.24
+22 2024-02-04 23:00:00  hrfco_river  ...         2.83          3.24
+23 2024-02-05 00:00:00  hrfco_river  ...         2.85          3.24
+
+[24 rows x 5 columns]
+
+kma_typhoon.py_2024년도 태풍 정보 없음
+
+2023-12-28 06:00:00
+             timestamp  source obs_post_id item_code  value
+0  2024-02-04 01:00:00  wrf_ws     KG_0025        ws  6.782
+1  2024-02-04 02:00:00  wrf_ws     KG_0025        ws  6.433
+2  2024-02-04 03:00:00  wrf_ws     KG_0025        ws  6.034
+3  2024-02-04 04:00:00  wrf_ws     KG_0025        ws  5.892
+4  2024-02-04 05:00:00  wrf_ws     KG_0025        ws  5.682
+5  2024-02-04 06:00:00  wrf_ws     KG_0025        ws  5.388
+6  2024-02-04 07:00:00  wrf_ws     KG_0025        ws  5.110
+7  2024-02-04 08:00:00  wrf_ws     KG_0025        ws  4.727
+8  2024-02-04 09:00:00  wrf_ws     KG_0025        ws  4.313
+9  2024-02-04 10:00:00  wrf_ws     KG_0025        ws  3.780
+10 2024-02-04 11:00:00  wrf_ws     KG_0025        ws  3.404
+11 2024-02-04 12:00:00  wrf_ws     KG_0025        ws  3.242
+12 2024-02-04 13:00:00  wrf_ws     KG_0025        ws  3.123
+13 2024-02-04 14:00:00  wrf_ws     KG_0025        ws  3.086
+14 2024-02-04 15:00:00  wrf_ws     KG_0025        ws  3.257
+15 2024-02-04 16:00:00  wrf_ws     KG_0025        ws  3.373
+16 2024-02-04 17:00:00  wrf_ws     KG_0025        ws  3.250
+17 2024-02-04 18:00:00  wrf_ws     KG_0025        ws  2.894
+18 2024-02-04 19:00:00  wrf_ws     KG_0025        ws  2.651
+19 2024-02-04 20:00:00  wrf_ws     KG_0025        ws  2.657
+20 2024-02-04 21:00:00  wrf_ws     KG_0025        ws  3.091
+21 2024-02-04 22:00:00  wrf_ws     KG_0025        ws  3.274
+22 2024-02-04 23:00:00  wrf_ws     KG_0025        ws  3.151
+23 2024-02-05 00:00:00  wrf_ws     KG_0025        ws  3.468
+             timestamp  source obs_post_id item_code     value
+0  2024-02-04 01:00:00  wrf_ap     KG_0025        ap  1027.538
+1  2024-02-04 02:00:00  wrf_ap     KG_0025        ap  1027.389
+2  2024-02-04 03:00:00  wrf_ap     KG_0025        ap  1027.105
+3  2024-02-04 04:00:00  wrf_ap     KG_0025        ap  1027.239
+4  2024-02-04 05:00:00  wrf_ap     KG_0025        ap  1027.397
+5  2024-02-04 06:00:00  wrf_ap     KG_0025        ap  1027.621
+6  2024-02-04 07:00:00  wrf_ap     KG_0025        ap  1027.502
+7  2024-02-04 08:00:00  wrf_ap     KG_0025        ap  1027.608
+8  2024-02-04 09:00:00  wrf_ap     KG_0025        ap  1027.719
+9  2024-02-04 10:00:00  wrf_ap     KG_0025        ap  1027.423
+10 2024-02-04 11:00:00  wrf_ap     KG_0025        ap  1027.131
+11 2024-02-04 12:00:00  wrf_ap     KG_0025        ap  1027.020
+12 2024-02-04 13:00:00  wrf_ap     KG_0025        ap  1026.773
+13 2024-02-04 14:00:00  wrf_ap     KG_0025        ap  1026.367
+14 2024-02-04 15:00:00  wrf_ap     KG_0025        ap  1025.829
+15 2024-02-04 16:00:00  wrf_ap     KG_0025        ap  1025.730
+16 2024-02-04 17:00:00  wrf_ap     KG_0025        ap  1025.589
+17 2024-02-04 18:00:00  wrf_ap     KG_0025        ap  1025.589
+18 2024-02-04 19:00:00  wrf_ap     KG_0025        ap  1025.326
+19 2024-02-04 20:00:00  wrf_ap     KG_0025        ap  1025.139
+20 2024-02-04 21:00:00  wrf_ap     KG_0025        ap  1025.046
+21 2024-02-04 22:00:00  wrf_ap     KG_0025        ap  1024.799
+22 2024-02-04 23:00:00  wrf_ap     KG_0025        ap  1024.337
+23 2024-02-05 00:00:00  wrf_ap     KG_0025        ap  1023.990
+             timestamp  source obs_post_id item_code  value
+0  2024-02-04 01:00:00  wrf_ws     DT_0001        ws  1.704
+1  2024-02-04 02:00:00  wrf_ws     DT_0001        ws  1.979
+2  2024-02-04 03:00:00  wrf_ws     DT_0001        ws  2.392
+3  2024-02-04 04:00:00  wrf_ws     DT_0001        ws  2.704
+4  2024-02-04 05:00:00  wrf_ws     DT_0001        ws  2.886
+5  2024-02-04 06:00:00  wrf_ws     DT_0001        ws  2.911
+6  2024-02-04 07:00:00  wrf_ws     DT_0001        ws  2.875
+7  2024-02-04 08:00:00  wrf_ws     DT_0001        ws  2.717
+8  2024-02-04 09:00:00  wrf_ws     DT_0001        ws  2.426
+9  2024-02-04 10:00:00  wrf_ws     DT_0001        ws  2.168
+10 2024-02-04 11:00:00  wrf_ws     DT_0001        ws  1.864
+11 2024-02-04 12:00:00  wrf_ws     DT_0001        ws  1.746
+12 2024-02-04 13:00:00  wrf_ws     DT_0001        ws  1.952
+13 2024-02-04 14:00:00  wrf_ws     DT_0001        ws  2.198
+14 2024-02-04 15:00:00  wrf_ws     DT_0001        ws  2.133
+15 2024-02-04 16:00:00  wrf_ws     DT_0001        ws  1.920
+16 2024-02-04 17:00:00  wrf_ws     DT_0001        ws  1.592
+17 2024-02-04 18:00:00  wrf_ws     DT_0001        ws  1.376
+18 2024-02-04 19:00:00  wrf_ws     DT_0001        ws  1.328
+19 2024-02-04 20:00:00  wrf_ws     DT_0001        ws  1.475
+20 2024-02-04 21:00:00  wrf_ws     DT_0001        ws  1.927
+21 2024-02-04 22:00:00  wrf_ws     DT_0001        ws  2.358
+22 2024-02-04 23:00:00  wrf_ws     DT_0001        ws  2.346
+23 2024-02-05 00:00:00  wrf_ws     DT_0001        ws  2.739
+             timestamp  source obs_post_id item_code     value
+0  2024-02-04 01:00:00  wrf_ap     DT_0001        ap  1029.044
+1  2024-02-04 02:00:00  wrf_ap     DT_0001        ap  1028.943
+2  2024-02-04 03:00:00  wrf_ap     DT_0001        ap  1028.616
+3  2024-02-04 04:00:00  wrf_ap     DT_0001        ap  1028.655
+4  2024-02-04 05:00:00  wrf_ap     DT_0001        ap  1028.467
+5  2024-02-04 06:00:00  wrf_ap     DT_0001        ap  1028.430
+6  2024-02-04 07:00:00  wrf_ap     DT_0001        ap  1028.370
+7  2024-02-04 08:00:00  wrf_ap     DT_0001        ap  1028.650
+8  2024-02-04 09:00:00  wrf_ap     DT_0001        ap  1028.742
+9  2024-02-04 10:00:00  wrf_ap     DT_0001        ap  1028.512
+10 2024-02-04 11:00:00  wrf_ap     DT_0001        ap  1028.349
+11 2024-02-04 12:00:00  wrf_ap     DT_0001        ap  1028.217
+12 2024-02-04 13:00:00  wrf_ap     DT_0001        ap  1027.804
+13 2024-02-04 14:00:00  wrf_ap     DT_0001        ap  1027.445
+14 2024-02-04 15:00:00  wrf_ap     DT_0001        ap  1026.973
+15 2024-02-04 16:00:00  wrf_ap     DT_0001        ap  1026.804
+16 2024-02-04 17:00:00  wrf_ap     DT_0001        ap  1026.513
+17 2024-02-04 18:00:00  wrf_ap     DT_0001        ap  1026.349
+18 2024-02-04 19:00:00  wrf_ap     DT_0001        ap  1026.121
+19 2024-02-04 20:00:00  wrf_ap     DT_0001        ap  1025.808
+20 2024-02-04 21:00:00  wrf_ap     DT_0001        ap  1025.455
+21 2024-02-04 22:00:00  wrf_ap     DT_0001        ap  1025.107
+22 2024-02-04 23:00:00  wrf_ap     DT_0001        ap  1025.148
+23 2024-02-05 00:00:00  wrf_ap     DT_0001        ap  1024.779
+             timestamp  source obs_post_id item_code  value
+0  2024-02-04 01:00:00  wrf_ws     DT_0024        ws  2.301
+1  2024-02-04 02:00:00  wrf_ws     DT_0024        ws  2.497
+2  2024-02-04 03:00:00  wrf_ws     DT_0024        ws  2.877
+3  2024-02-04 04:00:00  wrf_ws     DT_0024        ws  3.156
+4  2024-02-04 05:00:00  wrf_ws     DT_0024        ws  3.214
+5  2024-02-04 06:00:00  wrf_ws     DT_0024        ws  2.952
+6  2024-02-04 07:00:00  wrf_ws     DT_0024        ws  2.629
+7  2024-02-04 08:00:00  wrf_ws     DT_0024        ws  2.309
+8  2024-02-04 09:00:00  wrf_ws     DT_0024        ws  2.119
+9  2024-02-04 10:00:00  wrf_ws     DT_0024        ws  2.021
+10 2024-02-04 11:00:00  wrf_ws     DT_0024        ws  1.992
+11 2024-02-04 12:00:00  wrf_ws     DT_0024        ws  2.119
+12 2024-02-04 13:00:00  wrf_ws     DT_0024        ws  2.373
+13 2024-02-04 14:00:00  wrf_ws     DT_0024        ws  2.626
+14 2024-02-04 15:00:00  wrf_ws     DT_0024        ws  2.468
+15 2024-02-04 16:00:00  wrf_ws     DT_0024        ws  2.217
+16 2024-02-04 17:00:00  wrf_ws     DT_0024        ws  1.883
+17 2024-02-04 18:00:00  wrf_ws     DT_0024        ws  1.622
+18 2024-02-04 19:00:00  wrf_ws     DT_0024        ws  1.492
+19 2024-02-04 20:00:00  wrf_ws     DT_0024        ws  1.044
+20 2024-02-04 21:00:00  wrf_ws     DT_0024        ws  0.833
+21 2024-02-04 22:00:00  wrf_ws     DT_0024        ws  1.188
+22 2024-02-04 23:00:00  wrf_ws     DT_0024        ws  1.322
+23 2024-02-05 00:00:00  wrf_ws     DT_0024        ws  1.470
+             timestamp  source obs_post_id item_code     value
+0  2024-02-04 01:00:00  wrf_ap     DT_0024        ap  1029.151
+1  2024-02-04 02:00:00  wrf_ap     DT_0024        ap  1028.846
+2  2024-02-04 03:00:00  wrf_ap     DT_0024        ap  1028.519
+3  2024-02-04 04:00:00  wrf_ap     DT_0024        ap  1028.484
+4  2024-02-04 05:00:00  wrf_ap     DT_0024        ap  1028.386
+5  2024-02-04 06:00:00  wrf_ap     DT_0024        ap  1028.317
+6  2024-02-04 07:00:00  wrf_ap     DT_0024        ap  1028.379
+7  2024-02-04 08:00:00  wrf_ap     DT_0024        ap  1028.624
+8  2024-02-04 09:00:00  wrf_ap     DT_0024        ap  1028.711
+9  2024-02-04 10:00:00  wrf_ap     DT_0024        ap  1028.544
+10 2024-02-04 11:00:00  wrf_ap     DT_0024        ap  1028.371
+11 2024-02-04 12:00:00  wrf_ap     DT_0024        ap  1028.267
+12 2024-02-04 13:00:00  wrf_ap     DT_0024        ap  1027.854
+13 2024-02-04 14:00:00  wrf_ap     DT_0024        ap  1027.438
+14 2024-02-04 15:00:00  wrf_ap     DT_0024        ap  1026.867
+15 2024-02-04 16:00:00  wrf_ap     DT_0024        ap  1026.699
+16 2024-02-04 17:00:00  wrf_ap     DT_0024        ap  1026.398
+17 2024-02-04 18:00:00  wrf_ap     DT_0024        ap  1026.251
+18 2024-02-04 19:00:00  wrf_ap     DT_0024        ap  1026.047
+19 2024-02-04 20:00:00  wrf_ap     DT_0024        ap  1025.683
+20 2024-02-04 21:00:00  wrf_ap     DT_0024        ap  1025.311
+21 2024-02-04 22:00:00  wrf_ap     DT_0024        ap  1025.025
+22 2024-02-04 23:00:00  wrf_ap     DT_0024        ap  1025.008
+23 2024-02-05 00:00:00  wrf_ap     DT_0024        ap  1024.712
+             timestamp  source obs_post_id item_code  value
+0  2024-02-04 01:00:00  wrf_ws     DT_0014        ws  6.860
+1  2024-02-04 02:00:00  wrf_ws     DT_0014        ws  6.646
+2  2024-02-04 03:00:00  wrf_ws     DT_0014        ws  6.441
+3  2024-02-04 04:00:00  wrf_ws     DT_0014        ws  6.036
+4  2024-02-04 05:00:00  wrf_ws     DT_0014        ws  5.653
+5  2024-02-04 06:00:00  wrf_ws     DT_0014        ws  5.176
+6  2024-02-04 07:00:00  wrf_ws     DT_0014        ws  4.759
+7  2024-02-04 08:00:00  wrf_ws     DT_0014        ws  4.326
+8  2024-02-04 09:00:00  wrf_ws     DT_0014        ws  3.582
+9  2024-02-04 10:00:00  wrf_ws     DT_0014        ws  3.138
+10 2024-02-04 11:00:00  wrf_ws     DT_0014        ws  2.917
+11 2024-02-04 12:00:00  wrf_ws     DT_0014        ws  2.724
+12 2024-02-04 13:00:00  wrf_ws     DT_0014        ws  2.785
+13 2024-02-04 14:00:00  wrf_ws     DT_0014        ws  2.972
+14 2024-02-04 15:00:00  wrf_ws     DT_0014        ws  3.259
+15 2024-02-04 16:00:00  wrf_ws     DT_0014        ws  3.445
+16 2024-02-04 17:00:00  wrf_ws     DT_0014        ws  3.463
+17 2024-02-04 18:00:00  wrf_ws     DT_0014        ws  3.115
+18 2024-02-04 19:00:00  wrf_ws     DT_0014        ws  3.002
+19 2024-02-04 20:00:00  wrf_ws     DT_0014        ws  3.008
+20 2024-02-04 21:00:00  wrf_ws     DT_0014        ws  3.244
+21 2024-02-04 22:00:00  wrf_ws     DT_0014        ws  3.408
+22 2024-02-04 23:00:00  wrf_ws     DT_0014        ws  3.364
+23 2024-02-05 00:00:00  wrf_ws     DT_0014        ws  3.402
+             timestamp  source obs_post_id item_code     value
+0  2024-02-04 01:00:00  wrf_ap     DT_0014        ap  1027.508
+1  2024-02-04 02:00:00  wrf_ap     DT_0014        ap  1027.344
+2  2024-02-04 03:00:00  wrf_ap     DT_0014        ap  1027.018
+3  2024-02-04 04:00:00  wrf_ap     DT_0014        ap  1027.138
+4  2024-02-04 05:00:00  wrf_ap     DT_0014        ap  1027.229
+5  2024-02-04 06:00:00  wrf_ap     DT_0014        ap  1027.498
+6  2024-02-04 07:00:00  wrf_ap     DT_0014        ap  1027.459
+7  2024-02-04 08:00:00  wrf_ap     DT_0014        ap  1027.550
+8  2024-02-04 09:00:00  wrf_ap     DT_0014        ap  1027.635
+9  2024-02-04 10:00:00  wrf_ap     DT_0014        ap  1027.375
+10 2024-02-04 11:00:00  wrf_ap     DT_0014        ap  1027.058
+11 2024-02-04 12:00:00  wrf_ap     DT_0014        ap  1026.811
+12 2024-02-04 13:00:00  wrf_ap     DT_0014        ap  1026.466
+13 2024-02-04 14:00:00  wrf_ap     DT_0014        ap  1026.054
+14 2024-02-04 15:00:00  wrf_ap     DT_0014        ap  1025.550
+15 2024-02-04 16:00:00  wrf_ap     DT_0014        ap  1025.506
+16 2024-02-04 17:00:00  wrf_ap     DT_0014        ap  1025.396
+17 2024-02-04 18:00:00  wrf_ap     DT_0014        ap  1025.348
+18 2024-02-04 19:00:00  wrf_ap     DT_0014        ap  1025.137
+19 2024-02-04 20:00:00  wrf_ap     DT_0014        ap  1024.982
+20 2024-02-04 21:00:00  wrf_ap     DT_0014        ap  1024.831
+21 2024-02-04 22:00:00  wrf_ap     DT_0014        ap  1024.594
+22 2024-02-04 23:00:00  wrf_ap     DT_0014        ap  1024.198
+23 2024-02-05 00:00:00  wrf_ap     DT_0014        ap  1023.830
+
+/home/cmk/share/waterlevel/suchi/cww3/cww3_wavhgt_jeju.2024020312
+                      source obs_post_id item_code  value
+timestamp                                                
+2024-02-04 01:00:00  cww3_wh     KG_0025        wh  2.666
+2024-02-04 02:00:00  cww3_wh     KG_0025        wh  2.769
+2024-02-04 03:00:00  cww3_wh     KG_0025        wh  2.872
+2024-02-04 04:00:00  cww3_wh     KG_0025        wh  2.922
+2024-02-04 05:00:00  cww3_wh     KG_0025        wh  2.972
+2024-02-04 06:00:00  cww3_wh     KG_0025        wh  3.022
+2024-02-04 07:00:00  cww3_wh     KG_0025        wh  3.032
+2024-02-04 08:00:00  cww3_wh     KG_0025        wh  3.043
+2024-02-04 09:00:00  cww3_wh     KG_0025        wh  3.053
+2024-02-04 10:00:00  cww3_wh     KG_0025        wh  3.026
+2024-02-04 11:00:00  cww3_wh     KG_0025        wh  2.999
+2024-02-04 12:00:00  cww3_wh     KG_0025        wh  2.972
+2024-02-04 13:00:00  cww3_wh     KG_0025        wh  2.926
+2024-02-04 14:00:00  cww3_wh     KG_0025        wh  2.880
+2024-02-04 15:00:00  cww3_wh     KG_0025        wh  2.835
+2024-02-04 16:00:00  cww3_wh     KG_0025        wh  2.824
+2024-02-04 17:00:00  cww3_wh     KG_0025        wh  2.814
+2024-02-04 18:00:00  cww3_wh     KG_0025        wh  2.804
+2024-02-04 19:00:00  cww3_wh     KG_0025        wh  2.823
+2024-02-04 20:00:00  cww3_wh     KG_0025        wh  2.842
+2024-02-04 21:00:00  cww3_wh     KG_0025        wh  2.861
+2024-02-04 22:00:00  cww3_wh     KG_0025        wh  2.869
+2024-02-04 23:00:00  cww3_wh     KG_0025        wh  2.876
+2024-02-05 00:00:00  cww3_wh     KG_0025        wh  2.883
+/home/cmk/share/waterlevel/suchi/cww3/cww3_wavhgt_dajn.2024020312
+                      source obs_post_id item_code  value
+timestamp                                                
+2024-02-04 01:00:00  cww3_wh     DT_0001        wh  0.576
+2024-02-04 02:00:00  cww3_wh     DT_0001        wh  0.582
+2024-02-04 03:00:00  cww3_wh     DT_0001        wh  0.588
+2024-02-04 04:00:00  cww3_wh     DT_0001        wh  0.587
+2024-02-04 05:00:00  cww3_wh     DT_0001        wh  0.586
+2024-02-04 06:00:00  cww3_wh     DT_0001        wh  0.585
+2024-02-04 07:00:00  cww3_wh     DT_0001        wh  0.582
+2024-02-04 08:00:00  cww3_wh     DT_0001        wh  0.578
+2024-02-04 09:00:00  cww3_wh     DT_0001        wh  0.575
+2024-02-04 10:00:00  cww3_wh     DT_0001        wh  0.582
+2024-02-04 11:00:00  cww3_wh     DT_0001        wh  0.588
+2024-02-04 12:00:00  cww3_wh     DT_0001        wh  0.595
+2024-02-04 13:00:00  cww3_wh     DT_0001        wh  0.568
+2024-02-04 14:00:00  cww3_wh     DT_0001        wh  0.541
+2024-02-04 15:00:00  cww3_wh     DT_0001        wh  0.514
+2024-02-04 16:00:00  cww3_wh     DT_0001        wh  0.469
+2024-02-04 17:00:00  cww3_wh     DT_0001        wh  0.423
+2024-02-04 18:00:00  cww3_wh     DT_0001        wh  0.378
+2024-02-04 19:00:00  cww3_wh     DT_0001        wh  0.440
+2024-02-04 20:00:00  cww3_wh     DT_0001        wh  0.503
+2024-02-04 21:00:00  cww3_wh     DT_0001        wh  0.566
+2024-02-04 22:00:00  cww3_wh     DT_0001        wh  0.591
+2024-02-04 23:00:00  cww3_wh     DT_0001        wh  0.615
+2024-02-05 00:00:00  cww3_wh     DT_0001        wh  0.640
+/home/cmk/share/waterlevel/suchi/cww3/cww3_wavhgt_dajn.2024020312
+                      source obs_post_id item_code  value
+timestamp                                                
+2024-02-04 01:00:00  cww3_wh     DT_0024        wh  0.981
+2024-02-04 02:00:00  cww3_wh     DT_0024        wh  1.006
+2024-02-04 03:00:00  cww3_wh     DT_0024        wh  1.031
+2024-02-04 04:00:00  cww3_wh     DT_0024        wh  1.051
+2024-02-04 05:00:00  cww3_wh     DT_0024        wh  1.072
+2024-02-04 06:00:00  cww3_wh     DT_0024        wh  1.092
+2024-02-04 07:00:00  cww3_wh     DT_0024        wh  1.069
+2024-02-04 08:00:00  cww3_wh     DT_0024        wh  1.046
+2024-02-04 09:00:00  cww3_wh     DT_0024        wh  1.023
+2024-02-04 10:00:00  cww3_wh     DT_0024        wh  0.994
+2024-02-04 11:00:00  cww3_wh     DT_0024        wh  0.966
+2024-02-04 12:00:00  cww3_wh     DT_0024        wh  0.937
+2024-02-04 13:00:00  cww3_wh     DT_0024        wh  0.916
+2024-02-04 14:00:00  cww3_wh     DT_0024        wh  0.894
+2024-02-04 15:00:00  cww3_wh     DT_0024        wh  0.872
+2024-02-04 16:00:00  cww3_wh     DT_0024        wh  0.843
+2024-02-04 17:00:00  cww3_wh     DT_0024        wh  0.815
+2024-02-04 18:00:00  cww3_wh     DT_0024        wh  0.787
+2024-02-04 19:00:00  cww3_wh     DT_0024        wh  0.809
+2024-02-04 20:00:00  cww3_wh     DT_0024        wh  0.832
+2024-02-04 21:00:00  cww3_wh     DT_0024        wh  0.855
+2024-02-04 22:00:00  cww3_wh     DT_0024        wh  0.921
+2024-02-04 23:00:00  cww3_wh     DT_0024        wh  0.987
+2024-02-05 00:00:00  cww3_wh     DT_0024        wh  1.053
+/home/cmk/share/waterlevel/suchi/cww3/cww3_wavhgt_busn.2024020312
+                      source obs_post_id item_code  value
+timestamp                                                
+2024-02-04 01:00:00  cww3_wh     DT_0014        wh  2.492
+2024-02-04 02:00:00  cww3_wh     DT_0014        wh  2.579
+2024-02-04 03:00:00  cww3_wh     DT_0014        wh  2.665
+2024-02-04 04:00:00  cww3_wh     DT_0014        wh  2.708
+2024-02-04 05:00:00  cww3_wh     DT_0014        wh  2.751
+2024-02-04 06:00:00  cww3_wh     DT_0014        wh  2.794
+2024-02-04 07:00:00  cww3_wh     DT_0014        wh  2.758
+2024-02-04 08:00:00  cww3_wh     DT_0014        wh  2.721
+2024-02-04 09:00:00  cww3_wh     DT_0014        wh  2.685
+2024-02-04 10:00:00  cww3_wh     DT_0014        wh  2.600
+2024-02-04 11:00:00  cww3_wh     DT_0014        wh  2.514
+2024-02-04 12:00:00  cww3_wh     DT_0014        wh  2.428
+2024-02-04 13:00:00  cww3_wh     DT_0014        wh  2.420
+2024-02-04 14:00:00  cww3_wh     DT_0014        wh  2.411
+2024-02-04 15:00:00  cww3_wh     DT_0014        wh  2.402
+2024-02-04 16:00:00  cww3_wh     DT_0014        wh  2.420
+2024-02-04 17:00:00  cww3_wh     DT_0014        wh  2.439
+2024-02-04 18:00:00  cww3_wh     DT_0014        wh  2.457
+2024-02-04 19:00:00  cww3_wh     DT_0014        wh  2.476
+2024-02-04 20:00:00  cww3_wh     DT_0014        wh  2.495
+2024-02-04 21:00:00  cww3_wh     DT_0014        wh  2.514
+2024-02-04 22:00:00  cww3_wh     DT_0014        wh  2.558
+2024-02-04 23:00:00  cww3_wh     DT_0014        wh  2.602
+2024-02-05 00:00:00  cww3_wh     DT_0014        wh  2.645
+
+종료시각: 2024-02-05 11:26:38
