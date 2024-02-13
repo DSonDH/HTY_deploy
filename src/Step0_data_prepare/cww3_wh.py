@@ -36,7 +36,7 @@ alchemyEngine = create_engine('postgresql+psycopg2://{user}:{password}@{host}:{p
     
 
 def log(date,text):
-    log_path = str(pathlib.Path(os.path.abspath('.')).parent)+'/log'
+    log_path = str(pathlib.Path(os.path.abspath('.')).parent)+'/save/log'
     if os.path.isdir(log_path) == False: os.mkdir(log_path)
     open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 

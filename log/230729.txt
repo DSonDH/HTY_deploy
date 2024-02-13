@@ -1,1 +1,0 @@
-khoa_buoyNtide.py_DT_0024 tide api 데이터 전체 결측

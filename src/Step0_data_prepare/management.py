@@ -35,7 +35,7 @@ khoa (type2)
 
 
 def log(date, text):
-    log_path = str(pathlib.Path(os.path.abspath(".")).parent) + "/log" # deploy/log
+    log_path = str(pathlib.Path(os.path.abspath(".")).parent) + "/save/log" # deploy/log
     if os.path.isdir(log_path) == False:
         os.mkdir(log_path)
     open(f"{log_path}/r{date[2:]}.txt", "a").write(f"{text}\n")

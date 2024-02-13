@@ -259,7 +259,11 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
         # 인덱스 알아서 찾고, 빈데는 nan으로 채워서 새로운 칼럼 생성됨!
         df_residual[f"residual_infer{pred_idx + 1:02d}"] = infer_step4
 
+<<<<<<< HEAD
     df_astro = joblib.load(f"./meta/{cfg.str_time_ymd}/astro_{cfg.station}.pkl")
+=======
+    df_astro = joblib.load(f"{cfg.root_dir}/save/meta/{cfg.str_time_ymd}/astro_{cfg.station}.pkl")
+>>>>>>> 3f6970a46939be41883f12fb0d2eaa831dc487b7
     df_astro_val = df_astro.iloc[7:]["value"]
 
     # 예측 천문조값 합쳐야 함 !!
@@ -272,7 +276,11 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     df_TWH[:] = df_residual.values + df_astro_val.values
 
     # save to pkl
+<<<<<<< HEAD
     joblib.dump(df_TWH, f"./meta/{cfg.str_time_ymd}/{cfg.station}_24pred_TWH.pkl")
+=======
+    joblib.dump(df_TWH, f"{cfg.root_dir}/save/meta/{cfg.str_time_ymd}/{cfg.station}_24pred_TWH.pkl")
+>>>>>>> 3f6970a46939be41883f12fb0d2eaa831dc487b7
 
 
 def run_step1_allPort(cfg_base: OmegaConf) -> None:
@@ -283,6 +291,7 @@ def run_step1_allPort(cfg_base: OmegaConf) -> None:
     cfg_base.is_step4 = True
     cfg_base.pred_hours = ["range(1_24_1)"]
     cfg_base.pred_hours_decoded = convert_pred_hours(cfg_base.pred_hours)
+<<<<<<< HEAD
 
     import pathlib
     meta_path = str(pathlib.Path(os.path.abspath('.')).parent)+f'/meta/{sys.argv[1][2:8]}'
@@ -290,6 +299,9 @@ def run_step1_allPort(cfg_base: OmegaConf) -> None:
     # FIXME: 경로설정하는 convention 협의 봐야겟다
 
     cfg_base.meta_path = f"./meta"
+=======
+    cfg_base.meta_path = f"{cfg_base.root_dir}/save/meta"
+>>>>>>> 3f6970a46939be41883f12fb0d2eaa831dc487b7
 
     # =================
     for station in cfg_base.stations:
