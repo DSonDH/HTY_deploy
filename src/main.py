@@ -74,13 +74,8 @@ def main():
     3. get results from Step2
     4. upload some results to outputDB
     """
-
-    cols = [f"future{i}" for i in range(1, 25)]
-    cols2 = [f"future{i}" for i in range(1, 25) if i % 2 == 0]
-    cols2 = [f"future{i}-{j}" for i in range(1, 25) for j in (range(10))]
-
     parser = argparse.ArgumentParser(description="HTY main configure file")
-    parser.add_argument(
+    parser.add_argumentS(
         "--config_name",
         type=str,
         default=f"config.yaml",
@@ -96,16 +91,16 @@ def main():
     cfg_base.str_time_ymd = "240204"
 
     # ==========================================================================
-    # TODO get input data from Step0
+    # TODO: get input data from Step0
     ...
 
     # get TWH prediction results from Step1
     run_step1_allPort(cfg_base)
 
-    # TODO get SHAP results from Step2
+    # TODO: get SHAP results from Step2
     ...
 
-    # FIXME upload some results to outputDB
+    # upload some results to outputDB
     save_to_outputDB(cfg_base)
 
 

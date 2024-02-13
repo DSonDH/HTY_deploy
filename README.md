@@ -27,6 +27,7 @@ all python source codes are here
 ## TODO
 
 1. step0, step1, step2 입력, 출력자료를 main에서 컨트롤하도록 코드 통합 중
+  - main.py 의 command line인자로 날짜를 불러와 ?
 
 2. 바다누리에서 가져오던 자료를 ocean db에서 가져와 인풋테이블 삽입하도록 수정 (사내 ocean db에 샘플이 없어 쿼리, 소스코드 틀만 짜놓고 현업화시 에디터로 수정 필요함)
 
