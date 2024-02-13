@@ -46,9 +46,9 @@ def output_db(date):
         time_count=1
         model_path=f'{root_dir}/models/twh/reproduce_{station}_allSite_residual.h5'
         model=joblib.load(model_path)
-        with open(f'{root_dir}/meta/{date[2:]}/{station}_24Hpred.pkl', 'rb') as r:
+        with open(f'{root_dir}/save/meta/{date[2:]}/{station}_24Hpred.pkl', 'rb') as r:
             data=joblib.load(r)
-        with open(f'{root_dir}/meta/{date[2:]}/{station}.pkl', 'rb') as r_t:
+        with open(f'{root_dir}/save/meta/{date[2:]}/{station}.pkl', 'rb') as r_t:
             data_t=joblib.load(r_t)
         data=list(data.values())
         data_t=data_t[['typhoonAP-00', 'typhoonAP-12', 'typhoonAP-24', 

@@ -206,8 +206,12 @@ def load(date, station):
         kma_buoy_22103_ap.columns=['timestamp','value']
         kma_buoy_22103_wh.columns=['timestamp','value']
 
+
         kma_buoy=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22104_ws,kma_buoy_22104_ap,kma_buoy_22104_wh])
         kma_buoy2=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22103_ws,kma_buoy_22103_ap,kma_buoy_22103_wh])
+    
+    kma_buoy=kma_buoy.replace(np.nan, -99)
+    kma_buoy2=kma_buoy2.replace(np.nan, -99)
     kma_buoy.columns = ['timestamp','ws1', 'ap1', 'wh1']
     kma_buoy2.columns = ['timestamp','ws2', 'ap2', 'wh2']
     kma_asos['solar1']=0
@@ -286,13 +290,15 @@ def load(date, station):
         ap_khoa['value_x']=np.where(pd.notnull(ap_khoa['value_x'])==True,ap_khoa['value_x'],ap_khoa['value_y'])
         wh_khoa['value_x']=np.where(pd.notnull(wh_khoa['value_x'])==True,wh_khoa['value_x'],wh_khoa['value_y'])
         ws_khoa['value_x']=np.where(pd.notnull(ws_khoa['value_x'])==True,ws_khoa['value_x'],ws_khoa['value_y'])
+        ap_khoa=ap_khoa.replace(np.nan, -99)
+        wh_khoa=wh_khoa.replace(np.nan, -99)
+        ws_khoa=ws_khoa.replace(np.nan, -99)
         ap_khoa.drop(labels='value_y',axis=1,inplace=True)
         wh_khoa.drop(labels='value_y',axis=1,inplace=True)
         ws_khoa.drop(labels='value_y',axis=1,inplace=True)
         ap_khoa.columns=['timestamp', 'khoa_ap']
         wh_khoa.columns=['timestamp', 'khoa_wh']
         ws_khoa.columns=['timestamp', 'khoa_ws']
-
         df=reduce(lambda left, right: pd.merge(left, right, on='timestamp'), [df, ap_khoa, wh_khoa, ws_khoa])
 
         df=df[['timestamp', 'ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2', 'khoa_ap', 'khoa_wh', 'khoa_ws', 'river1', 'residual', 
@@ -308,6 +314,11 @@ def load(date, station):
 
     df.sort_values('timestamp',inplace=True,ignore_index=True)
     df.dropna(axis=0, inplace=True)
+
+    df=df.replace(-99, np.NaN)
+    print(df)
+    df.fillna(method='ffill',inplace=True)
+    df.fillna(method='bfill',inplace=True)
 
     index   =df.index[(datetime.datetime.strptime(date, '%Y%m%d%H') == df['timestamp'])].values[0]
     if station == 'incheon':
@@ -429,7 +440,7 @@ if __name__ == '__main__':
     meta_date=sys.argv[1][2:8]
     meta_date = datetime.datetime.strptime(meta_date,'%y%m%d')+datetime.timedelta(days=1)
     meta_date = datetime.datetime.strftime(meta_date,'%y%m%d')
-    meta_path = str(pathlib.Path(os.path.abspath('.')).parent)+f'/meta/{sys.argv[1][2:8]}'
+    meta_path = str(pathlib.Path(os.path.abspath('.')).parent)+f'/save/meta/{sys.argv[1][2:8]}'
     
     if os.path.isdir(meta_path) == False: os.mkdir(meta_path)
     
@@ -437,13 +448,13 @@ if __name__ == '__main__':
     for st in sts:
         r=load(f'20{meta_date}00', st)
         # print(r)
-        with open(f'{cur_dir.parent}/meta/{sys.argv[1][2:8]}/{st}.pkl', 'wb') as f:
+        with open(f'{cur_dir.parent}/save/meta/{sys.argv[1][2:8]}/{st}.pkl', 'wb') as f:
             pickle.dump(r, f)
-        r.to_csv('temp.csv')
+        r.to_csv(f'temp_{st}.csv')
         r_astro=load_astro(f'20{meta_date}00', st)
-        with open(f'{cur_dir.parent}/meta/{sys.argv[1][2:8]}/astro_{st}.pkl', 'wb') as f:
+        with open(f'{cur_dir.parent}/save/meta/{sys.argv[1][2:8]}/astro_{st}.pkl', 'wb') as f:
             pickle.dump(r_astro, f)
-        r_astro.to_csv('temp_astro.csv')
+        r_astro.to_csv(f'temp_astro_{st}.csv')
     # except KeyError:
     #     print(f'{sys.argv[2]}_failed to load dataframe')
     #     log(sys.argv[1][2:8],f'{sys.argv[2]}_failed to load dataframe')

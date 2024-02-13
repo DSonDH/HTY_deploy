@@ -4,7 +4,6 @@ from typing import Union
 from omegaconf import OmegaConf
 from utils import logger
 
-
 def replace_kma_outlier(X: pd.DataFrame, feature: str) -> pd.DataFrame:
     feat_site1 = X.filter(like=f"{feature}-buoyKMA1")
     feat_site2 = X.filter(like=f"{feature}-buoyKMA2")

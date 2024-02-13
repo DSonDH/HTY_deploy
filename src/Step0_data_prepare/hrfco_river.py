@@ -33,7 +33,7 @@ import os
 import pathlib
 
 def log(date,text):
-    log_path = str(pathlib.Path(os.path.abspath('.')).parent)+'/log'
+    log_path = str(pathlib.Path(os.path.abspath('.')).parent)+'/save/log'
     if os.path.isdir(log_path) == False: os.mkdir(log_path)
     open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
@@ -77,7 +77,6 @@ def generate_csv(date):
         end_date=end_date+'0000'
         #end_date = date+'2300'#202310122300
         start_date = date+'0100'#202310110000
-        print(start_date, end_date)
         url = f'https://api.hrfco.go.kr/{service_key}/waterlevel/list/1H/{id_1}/{start_date}/{end_date}.JSON'
         response = requests.get(url,verify=False, timeout=10)
         data_json = response.json()
@@ -117,7 +116,7 @@ def generate_csv(date):
         tot.rename(columns={'수위1':'river1'},inplace=True)
         tot.rename(columns={'수위2':'river2'},inplace=True)
         tot=tot[['timestamp','source','site','river1','river2']]
-        print(tot)
+        # print(tot)
         tot['timestamp'] = pd.to_datetime(tot['timestamp'])
         tot.reset_index(inplace=True,drop=True)
         if tot.loc[0,['timestamp']].values[0].strftime('%H')!='01':

@@ -19,6 +19,7 @@ import pathlib
 import os
 import subprocess
 
+
 def save_to_outputDB(cfg: OmegaConf):
     # USER = "cmk"
     # PW = "ust21"
@@ -53,7 +54,7 @@ def save_to_outputDB(cfg: OmegaConf):
     
     # dummy data of TWH, SHAP FIXME:
     for station in ['incheon', 'janghang', 'tongyeong']:
-        twh_path=f'{pathlib.Path(os.path.abspath(".")).parent}/meta/{cfg.str_time_ymd}/{station}_24pred_TWH.pkl'
+        twh_path=f'{pathlib.Path(os.path.abspath(".")).parent}/save/meta/{cfg.str_time_ymd}/{station}_24pred_TWH.pkl'
         clf=joblib.load(twh_path)
         twh=clf.values.tolist()[0]
     
@@ -120,7 +121,7 @@ def main(date):
     # 전날 input, output table 초기화
     drop_table1() # input table 초기화
     
-    drop_table2() # output table 초기화
+    # drop_table2() # output table 초기화
     
     # api, 수치모델 자료 --> input table
     generate(date)
@@ -145,4 +146,8 @@ def main(date):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1]) # python main.py 20240204
+    # main(sys.argv[1]) # python main.py 20240204
+    
+    yesterday=datetime.datetime.today()-datetime.timedelta(days=1)
+    yesterday=datetime.datetime.strftime(yesterday, '%Y%m%d')
+    main(yesterday)
