@@ -37,7 +37,7 @@ import os
 import pathlib
 
 def log(date,text):
-    log_path = str(pathlib.Path(os.path.abspath('.')).parent)+'/log'
+    log_path = str(pathlib.Path(os.path.abspath('.')).parent)+'/save/log'
     if os.path.isdir(log_path) == False: os.mkdir(log_path)
     open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
@@ -75,21 +75,22 @@ def generate_csv(date, id):
         end_date=datetime.strftime(end_date, '%Y%m%d')
         #url=f'https://apihub.kma.go.kr/api/typ01/url/kma_buoy.php?tm={date_num}&stn={id}&help=0&authKey={service_key}'
         url=f'https://apihub.kma.go.kr/api/typ01/url/kma_buoy2.php?tm1={start_date}0100&tm2={end_date}0000&stn={id}&help=0&authKey={service_key}'
-        print(start_date, end_date)
+        #print(start_date, end_date)
         response = requests.get(url, timeout=60)
         content = response.text
         text = content.split('\n')
         text = [item for item in text if '#' not in item]
         text = [item.replace(' ','').replace(',=','').split(',') for item in text]
+        df = pd.DataFrame(text)
+        col_list = ['시간','지점번호','풍향','풍속','GUST풍속','풍향1','풍속1','GUST풍속1','해면기압','상대습도','기온','온도',
+                '최대파고','유의파고','평균파고','파주기','파향','_1','_2']
+        df.columns = col_list        
+        col_name =['시간','풍속','해면기압','유의파고']
+        df_result = df.loc[:,col_name]
     except:
         print(f"kma_buoy.py_{id}_{date} 연결 실패")
         log(date,f"kma_buoy.py_{id}_{date} 연결 실패")
-    df = pd.DataFrame(text)
-    col_list = ['시간','지점번호','풍향','풍속','GUST풍속','풍향1','풍속1','GUST풍속1','해면기압','상대습도','기온','온도',
-            '최대파고','유의파고','평균파고','파주기','파향','_1','_2']
-    df.columns = col_list        
-    col_name =['시간','풍속','해면기압','유의파고']
-    df_result = df.loc[:,col_name]
+    
     #list_df.append(df)
     try:
         #df_result = pd.concat(list_df,ignore_index=True)
