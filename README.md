@@ -26,4 +26,5 @@ all python source codes are here
 
 ## TODO
 1. 바다누리에서 가져오던 자료를 ocean db에서 가져와 인풋테이블 삽입하도록 수정 (사내 ocean db에 샘플이 없어 쿼리, 소스코드 틀만 짜놓고 현업화시 에디터로 수정 필요함)
+
 2. code minor improvements

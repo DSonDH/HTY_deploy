@@ -1,8 +1,9 @@
 import pandas as pd
 
-from typing import Union
+from typing import Tuple
 from omegaconf import OmegaConf
 from utils import logger
+
 
 def replace_kma_outlier(X: pd.DataFrame, feature: str) -> pd.DataFrame:
     feat_site1 = X.filter(like=f"{feature}-buoyKMA1")
@@ -32,7 +33,7 @@ def replace_kma_outlier(X: pd.DataFrame, feature: str) -> pd.DataFrame:
     return X
 
 
-def pipeline_preprocess(cfg: OmegaConf, X: pd.DataFrame) -> (pd.DataFrame, dict):
+def pipeline_preprocess(cfg: OmegaConf, X: pd.DataFrame) -> Tuple[pd.DataFrame, dict]:
     """
     X에서 특징 하나하나 빼내서 전처리 하기
     X에서 메타 빼내기
