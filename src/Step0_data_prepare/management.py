@@ -1,24 +1,22 @@
-import os
 import sys
 import psycopg2
 import subprocess
-import pathlib
 import datetime
+from utils import logger
 
 user = "cmk"
 password = "ust21"
 host_product = "192.168.121.234"
 dbname = "tWH"
 port = "5432"
-input_table_name = 'twh_input'
-output_table_name = 'twh_outputs'
+input_table_name = "twh_input"
+output_table_name = "twh_outputs"
 
 new_connection = (
     "dbname={dbname} user={user} host={host} password={password} port={port}".format(
         dbname=dbname, user=user, host=host_product, password=password, port=port
     )
 )
-
 
 """
 tide (type1)
@@ -33,23 +31,16 @@ khoa (type2)
 
 """
 
-
-def log(date, text):
-    log_path = str(pathlib.Path(os.path.abspath(".")).parent) + "/save/log" # deploy/log
-    if os.path.isdir(log_path) == False:
-        os.mkdir(log_path)
-    open(f"{log_path}/r{date[2:]}.txt", "a").write(f"{text}\n")
-
-
-def generate(date):
+def generate(date: str) -> None:
     err_lst = []
     # date='20231111'
     buoy = ["22101", "22108", "22102", "22104", "22103"]
     rain = ["201", "112", "243", "245", "294", "162"]
-    log(date, f'실행시각: {datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}')
+
+    logger(date, f'실행시각: {datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}')
 
     try:
-        log(
+        logger(
             date,
             subprocess.run(
                 ["python", "./Step0_data_prepare/khoa_buoyNtide.py", f"{date}"],
@@ -58,11 +49,12 @@ def generate(date):
                 text=True,
             ).stdout,
         )  # tide (type1), khoa (type2)
-    except:
-        subprocess.CalledProcessError: err_lst.append(["khoa_buoyNtide.py", f"{date}"])
+    except subprocess.CalledProcessError:
+        err_lst.append(["khoa_buoyNtide.py", f"{date}"])
+
     for b in buoy:
         try:
-            log(
+            logger(
                 date,
                 subprocess.run(
                     ["python", "./Step0_data_prepare/kma_buoy.py", f"{date}", b],
@@ -71,12 +63,12 @@ def generate(date):
                     text=True,
                 ).stdout,
             )  # 부이 (type3)
-        except:
-            subprocess.CalledProcessError: err_lst.append(["kma_buoy.py", f"{date}", b])
+        except subprocess.CalledProcessError:
+            err_lst.append(["kma_buoy.py", f"{date}", b])
 
     for r in rain:
         try:
-            log(
+            logger(
                 date,
                 subprocess.run(
                     ["python", "./Step0_data_prepare/kma_asos.py", f"{date}", r],
@@ -85,11 +77,11 @@ def generate(date):
                     text=True,
                 ).stdout,
             )  # 비 (type4)
-        except:
-            subprocess.CalledProcessError: err_lst.append(["kma_asos.py", f"{date}", r])
+        except subprocess.CalledProcessError:
+            err_lst.append(["kma_asos.py", f"{date}", r])
 
     try:
-        log(
+        logger(
             date,
             subprocess.run(
                 ["python", "./Step0_data_prepare/hrfco_river.py", f"{date}"],
@@ -98,11 +90,11 @@ def generate(date):
                 text=True,
             ).stdout,
         )  # 강수위 (type5)
-    except:
-        subprocess.CalledProcessError: err_lst.append(["hrfco_river.py", f"{date}"])
+    except subprocess.CalledProcessError:
+        err_lst.append(["hrfco_river.py", f"{date}"])
 
     try:
-        log(
+        logger(
             date,
             subprocess.run(
                 ["python", "./Step0_data_prepare/kma_typhoon.py", f"{date}"],
@@ -111,11 +103,11 @@ def generate(date):
                 text=True,
             ).stdout,
         )  # 태풍 (type6)
-    except:
-        subprocess.CalledProcessError: err_lst.append(["kma_typhoon.py", f"{date}"])
+    except subprocess.CalledProcessError:
+        err_lst.append(["kma_typhoon.py", f"{date}"])
 
     try:
-        log(
+        logger(
             date,
             subprocess.run(
                 ["python", "./Step0_data_prepare/wrf_wsap.py", f"{date}"],
@@ -124,11 +116,11 @@ def generate(date):
                 text=True,
             ).stdout,
         )  # wrf
-    except:
-        subprocess.CalledProcessError: err_lst.append(["wrf_wsap.py", f"{date}"])
+    except subprocess.CalledProcessError:
+        err_lst.append(["wrf_wsap.py", f"{date}"])
 
     try:
-        log(
+        logger(
             date,
             subprocess.run(
                 ["python", "./Step0_data_prepare/cww3_wh.py", f"{date}"],
@@ -137,38 +129,34 @@ def generate(date):
                 text=True,
             ).stdout,
         )  # cww3
-    except:
-        subprocess.CalledProcessError: err_lst.append(["cww3_wh.py", f"{date}"])
-    log(date, f'종료시각: {datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}')
+    except subprocess.CalledProcessError:
+        err_lst.append(["cww3_wh.py", f"{date}"])
 
-
-def drop_table1():
-    try:
-        conn=psycopg2.connect(new_connection)
-    except:
-        print("connection failed")
-    cur=conn.cursor()
-    cur.execute(f"DELETE FROM {input_table_name}")
-    conn.commit()
-    cur.close()
-    conn.close()
-
-def drop_table2():
-    try:
-        conn=psycopg2.connect(new_connection)
-    except:
-        print("connection failed")
-    cur=conn.cursor()
-    cur.execute(f"DELETE FROM {output_table_name}")
-    conn.commit()
-    cur.close()
-    conn.close()
+    logger(date, f'종료시각: {datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}')
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == '0':
+    if sys.argv[1] == "0":
         generate(sys.argv[2])
-    elif sys.argv[1] == '1':
-        drop_table1()
-    elif sys.argv[1] == '2':
-        drop_table2()
+
+    elif sys.argv[1] == "1":
+        try:
+            conn = psycopg2.connect(new_connection)
+        except:
+            print("connection failed")
+        cur = conn.cursor()
+        cur.execute(f"DELETE FROM {input_table_name}")
+        conn.commit()
+        cur.close()
+        conn.close()
+
+    elif sys.argv[1] == "2":
+        try:
+            conn = psycopg2.connect(new_connection)
+        except:
+            print("connection failed")
+        cur = conn.cursor()
+        cur.execute(f"DELETE FROM {output_table_name}")
+        conn.commit()
+        cur.close()
+        conn.close()

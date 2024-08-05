@@ -11,15 +11,9 @@ pd.set_option('mode.chained_assignment',  None)
 import warnings
 warnings.simplefilter(action='ignore', category=FutureWarning) # FutureWarning 제거
 
-import os
-import pathlib
+from utils import logger
 
-def log(date,text):
-    log_path = str(pathlib.Path(os.path.abspath('.')).parent)+'/save/log'
-    if os.path.isdir(log_path) == False: os.mkdir(log_path)
-    open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
-
-def generate(date):
+def generate(date: str):
 
     user = 'cmk'
     password = 'ust21'
@@ -37,7 +31,7 @@ def generate(date):
         conn=psycopg2.connect(new_connection)
     except:
         print(f"kma_typhoon.py_{date} db connection failed")
-        log(date,f"kma_typhoon.py_{date} db connection failed")
+        logger(date,f"kma_typhoon.py_{date} db connection failed")
         exit()
     cur = conn.cursor() 
     alchemyEngine = create_engine('postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}'.format(dbname=dbname,
@@ -56,7 +50,7 @@ def generate(date):
     text = content.text.split('\n')[2:-2]
     if len(text)==0:
         print(f"kma_typhoon.py_{year}년도 태풍 정보 없음")
-        log(date,f"kma_typhoon.py_{year}년도 태풍 정보 없음")
+        logger(date,f"kma_typhoon.py_{year}년도 태풍 정보 없음")
         st=['incheon', 'janghang', 'tongyeong']
         for station in st:
             df_temp = pd.DataFrame()

@@ -16,33 +16,18 @@ ASOS 목록은 지도에서 조회가능
 강화(201), 인천(112), 부안(243), 정읍(245), 거제(294), 통영(162)
 '''
 
-
 #라이브러리
-from urllib.request import urlopen 
-from urllib.parse import urlencode, unquote, quote_plus
-import urllib 
-import requests 
-import json 
-import pandas as pd 
-from datetime import datetime, timedelta
-from tqdm import tqdm
-import time
-import numpy as np
 import sys
-
 import psycopg2
 import warnings
+import requests 
+import pandas as pd 
+from utils import logger
+from datetime import datetime, timedelta
 warnings.simplefilter(action='ignore', category=FutureWarning) # FutureWarning 제거
 
 from sqlalchemy import create_engine
 
-import os
-import pathlib
-
-def log(date,text):
-    log_path = str(pathlib.Path(os.path.abspath('.')).parent)+'/save/log'
-    if os.path.isdir(log_path) == False: os.mkdir(log_path)
-    open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
 def generate_csv(start, id):
     user = 'cmk'
@@ -69,7 +54,7 @@ def generate_csv(start, id):
         dbConnection=alchemyEngine.connect()
     except:
         print(f"kma_asos.py_db connection failed")
-        log(start,f"kma_asos.py_db connection failed")
+        logger(start,f"kma_asos.py_db connection failed")
         exit()
      
     
@@ -109,12 +94,12 @@ def generate_csv(start, id):
             else:
                 if i!=1:
                     print(f"누적 강수량 결측 발생:{start_date} {i}")
-                    log(start,f"{start_date} {i} 누적 강수량 결측 발생")
+                    logger(start,f"{start_date} {i} 누적 강수량 결측 발생")
         df.drop(columns='RN',inplace=True)
         df.rename(columns={'new_RN':'RN'},inplace=True)
     except:
         print(f"kma_asos.py_{id} {start} api 호출 에러")
-        log(start,f"kma_asos.py_{id} {start} api 호출 에러")
+        logger(start,f"kma_asos.py_{id} {start} api 호출 에러")
         df = pd.DataFrame({'YYMMDDHHMI':[datetime.strptime(start_date, "%Y%m%d%H%M"), datetime.strptime(end_date, "%Y%m%d%H%M")]})
         df.set_index('YYMMDDHHMI',inplace=True)
         df=df.resample(rule='H').last()
@@ -157,7 +142,7 @@ def generate_csv(start, id):
     df['site']=id
     if df.isnull().values.any():
         print(f"kma_asos.py_{id}_{start} 일부 결측")
-        log(start,f"kma_asos.py_{id}_{start} 일부 결측")
+        logger(start,f"kma_asos.py_{id}_{start} 일부 결측")
         df=df.fillna(-99)
     input_df=pd.DataFrame()
     input_df['timestamp'] = df['timestamp']

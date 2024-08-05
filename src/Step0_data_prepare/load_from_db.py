@@ -21,6 +21,8 @@ type6   (kma_typhoon)
 
 import os
 import pathlib
+from utils import logger
+
 
 def load(date, station):
 
@@ -392,10 +394,7 @@ def load(date, station):
         return result
 
 cur_dir=pathlib.Path(os.path.abspath('.'))
-def log(date,text):
-    log_path = str(pathlib.Path(os.path.abspath('.')).parent)+'/log'
-    if os.path.isdir(log_path) == False: os.mkdir(log_path)
-    open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
+
 
 def load_astro(date, station):
     pgdb = psycopg2.connect(database='tWH',
@@ -457,7 +456,7 @@ if __name__ == '__main__':
         r_astro.to_csv(f'temp_astro_{st}.csv')
     # except KeyError:
     #     print(f'{sys.argv[2]}_failed to load dataframe')
-    #     log(sys.argv[1][2:8],f'{sys.argv[2]}_failed to load dataframe')
+    #     logger(sys.argv[1][2:8],f'{sys.argv[2]}_failed to load dataframe')
     # except IndexError:
     #     print(f'{sys.argv[2]}_입력시간 데이터 없음')
-    #     log(sys.argv[1][2:8],f'{sys.argv[2]}_입력시간 데이터 없음')
+    #     logger(sys.argv[1][2:8],f'{sys.argv[2]}_입력시간 데이터 없음')

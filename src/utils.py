@@ -31,6 +31,17 @@ def logger(str_date_ymd: str, message: str) -> None:
     open(f"{log_path}/{str_date_ymd}.txt", "a").write(f"{message}\n")
 
 
+# def log(date: str, text: str) -> None:
+#     log_path = str(pathlib.Path(os.path.abspath("."))) + "/save/log"  # deploy/log
+#     # log_path = str(pathlib.Path(os.path.abspath(".")).parent) + "/save/log" # deploy/log
+
+#     if os.path.isdir(log_path) == False:
+#         os.mkdir(log_path)
+#     open(f"{log_path}/r{date[2:]}.txt", "a").write(f"{text}\n")
+
+
+
+
 def get_intersection_fill_nan(df: pd.DataFrame, toi: pd.DatetimeIndex) -> pd.DataFrame:
     """df에서 toi와 intersect하는 부분을 선택하고,
     나머지 부분은 nan으로 채워서 df와 동일한 크기의 df를 반환한다.

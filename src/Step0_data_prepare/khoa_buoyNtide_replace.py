@@ -3,7 +3,6 @@ import pandas as pd
 import os
 import datetime
 from sqlalchemy import create_engine
-import psycopg2
 import sys
 
 LOCATION=r'C:\instantclient_21_12'

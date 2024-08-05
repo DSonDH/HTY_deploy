@@ -36,10 +36,8 @@ def save_to_outputDB(cfg: OmegaConf):
 
     # dummy data of TWH, SHAP FIXME:
     for station in ["incheon", "janghang", "tongyeong"]:
-        twh_path = (
-            f"{pathlib.Path(os.path.abspath(".")).parent}/save/meta/{cfg.str_time_ymd}/"
-            f"{station}_24pred_TWH.pkl"
-        )        
+        twh_path = f"{pathlib.Path(os.path.abspath('.'))}/save/meta/{cfg.str_time_ymd}/{station}_24pred_TWH.pkl"
+        # twh_path = f"{pathlib.Path(os.path.abspath('.')).parent}/save/meta/{cfg.str_time_ymd}/{station}_24pred_TWH.pkl"
 
         clf = joblib.load(twh_path)
         twh = clf.values.tolist()[0]
@@ -60,7 +58,7 @@ def save_to_outputDB(cfg: OmegaConf):
         df_twh.to_sql("twh_outputs", dbConnection, if_exists="append", index=False)
 
 
-def main(date):
+def main(date: str):
     """deploy main code
     새벽 00시 10분에 모델 돌리기 시작하기로 함.
 
@@ -69,8 +67,9 @@ def main(date):
     3. get results from Step2
     4. upload some results to outputDB
     """
-    root_dir = pathlib.Path(os.path.abspath(".")).parent  # deploy path
-
+    root_dir = pathlib.Path(os.path.abspath("."))  #.parent  # deploy path
+    # root_dir = pathlib.Path(os.path.abspath(".")).parent  # deploy path
+        
     cfg_base = OmegaConf.load(f"{root_dir}/conf/config.yaml")
 
     cfg_base.str_time_ymd = f"{date[2:8]}"

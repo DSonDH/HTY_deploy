@@ -70,7 +70,7 @@ def pipeline_preprocess(cfg: OmegaConf, X: pd.DataFrame) -> Tuple[pd.DataFrame, 
 
     # 연구에 사용한 전처리 방법들 적용할거 적용
 
-    # 기압 튀는거 제거할순 없고 (현업화니까) 이전 값으러 덮어쓰기
+    # 기압 튀는거 제거할순 없고 (현업화니까) 이전 값으로 덮어쓰기
     X = replace_kma_outlier(X, "ap")
     X = replace_kma_outlier(X, "ws")
     X = replace_kma_outlier(X, "wh")

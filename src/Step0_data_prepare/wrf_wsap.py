@@ -6,14 +6,12 @@
 
 from netCDF4 import Dataset as NetCDFFile
 import datetime
-from datetime import timedelta
 import numpy as np
 import os
 import pandas as pd
-import psycopg2
 from sqlalchemy import create_engine
-import pathlib
 import sys
+from utils import logger
 
 lat_lon_dict = {
     "east_namhae":(34.222,128.419),
@@ -36,10 +34,6 @@ alchemyEngine = create_engine('postgresql+psycopg2://{user}:{password}@{host}:{p
                                         port=port,
                                         table_nm = table_name))
 
-def log(date,text):
-    log_path = str(pathlib.Path(os.path.abspath('.')).parent)+'/save/log'
-    if os.path.isdir(log_path) == False: os.mkdir(log_path)
-    open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
 def read_wrf(cnt_file):
     nc=NetCDFFile(cnt_file)
@@ -60,7 +54,7 @@ def add_wrf(date):
         dbConnection=alchemyEngine.connect()
     except:
         print(f"wrf_wsap.py_db connection failed")
-        log(date,f"wrf_wsap.py_db connection failed")
+        logger(date,f"wrf_wsap.py_db connection failed")
         exit()
     today=datetime.datetime.strptime(date,"%Y%m%d")
     yesterday=datetime.datetime.strftime(today-datetime.timedelta(days=1),"%Y%m%d")

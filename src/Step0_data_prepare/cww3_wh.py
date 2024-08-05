@@ -7,11 +7,9 @@
 import pandas as pd
 import numpy as np
 import datetime
-import psycopg2
 from sqlalchemy import create_engine
-import os
-import pathlib
 import sys
+from utils import logger
 
 lat_lon_dict = {
     "east_namhae":(34.222,128.419), #제주
@@ -33,19 +31,14 @@ alchemyEngine = create_engine('postgresql+psycopg2://{user}:{password}@{host}:{p
                                         password=password,
                                         port=port,
                                         table_nm = table_name))
-    
 
-def log(date,text):
-    log_path = str(pathlib.Path(os.path.abspath('.')).parent)+'/save/log'
-    if os.path.isdir(log_path) == False: os.mkdir(log_path)
-    open(f'{log_path}/{date[2:]}.txt','a').write(f'{text}\n')
 
 def add_cww3(date):
     try:
         dbConnection=alchemyEngine.connect()
     except:
         print(f"cww3_wh.py_db connection failed")
-        log(date,f"cww3_wh.py_db connection failed")
+        logger(date,f"cww3_wh.py_db connection failed")
         exit()
 
     today=datetime.datetime.strptime(date,"%Y%m%d")
@@ -63,7 +56,7 @@ def add_cww3(date):
             path=f'/home/cmk/share/waterlevel/suchi/cww3/cww3_wavhgt_{loc}.{yesterday}12'
             file = open(path)
         except:
-            log(date,f'wrf_{path}_수치모델 데이터 없음')
+            logger(date,f'wrf_{path}_수치모델 데이터 없음')
         print(path)
         contents = file.read()
         file.close() # 파일을 닫아주는 라인
