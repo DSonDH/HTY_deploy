@@ -32,7 +32,7 @@ port = "5432"
 table_name = "twh_inputs"
 
 
-def generate_csv(date: str, id: int):
+def generate_csv_kma_buoy(date: str, id: int):
     new_connection = "dbname={dbname} user={user} host={host} password={password} port={port}".format(
         dbname=dbname, user=user, host=host_product, password=password, port=port
     )
@@ -290,4 +290,4 @@ def generate_csv(date: str, id: int):
 
 
 if __name__ == "__main__":
-    generate_csv(sys.argv[1], sys.argv[2])
+    generate_csv_kma_buoy(sys.argv[1], sys.argv[2])

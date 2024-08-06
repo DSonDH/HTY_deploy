@@ -18,7 +18,7 @@ port = "5432"
 table_name1 = "twh_inputs"
 
 
-def generate_csv(date: str):
+def generate_csv_khoa_buoyNtide(date: str):
 
     new_connection1 = "dbname={dbname} user={user} host={host} password={password} port={port}".format(
         dbname=dbname, user=user, host=host_product, password=password, port=port
@@ -38,7 +38,7 @@ def generate_csv(date: str):
     try:
         conn1 = psycopg2.connect(new_connection1)
         dbConnection1 = alchemyEngine1.connect()
-        cur1 = conn1.cursor()
+        # cur1 = conn1.cursor()
     except:
         print("khoa_buoyNtide.py_db connection failed")
         logger(date, f"khoa_buoyNtide.py_db connection failed")
@@ -492,6 +492,7 @@ def generate_csv(date: str):
         print(input_tAP)
         input_tAP.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
 
+    # FIXME: hard coding
     obsCode = ["DT_0001", "DT_0014", "DT_0024"]
 
     for code in obsCode:
@@ -798,6 +799,7 @@ def generate_csv(date: str):
                 "twh_input", dbConnection1, if_exists="append", index=False
             )
 
+    print("khoa_buoyNtide.py done")
 
 if __name__ == "__main__":
-    generate_csv(sys.argv[1])
+    generate_csv_khoa_buoyNtide(sys.argv[1])

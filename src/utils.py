@@ -23,7 +23,7 @@ from sklearn.preprocessing import (
 def logger(str_date_ymd: str, message: str) -> None:
     """현재 날짜에 맞는 파일이름의 파일이 없으면 새로 쓰기, 있으면 append"""
 
-    log_path = str(pathlib.Path(os.path.abspath("."))) + "/log/"
+    log_path = str(pathlib.Path(os.path.abspath("."))) + "/save/log/"
 
     if os.path.isdir(log_path) == False:
         os.mkdir(log_path)

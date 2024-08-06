@@ -13,7 +13,7 @@ warnings.simplefilter(action='ignore', category=FutureWarning) # FutureWarning ì
 
 from utils import logger
 
-def generate(date: str):
+def generate_kma_typhoon(date: str):
 
     user = 'cmk'
     password = 'ust21'
@@ -298,4 +298,4 @@ def generate(date: str):
         print(input_df)
 
 if __name__ == "__main__":
-    generate(sys.argv[1])
+    generate_kma_typhoon(sys.argv[1])

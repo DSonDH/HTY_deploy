@@ -1,0 +1,64 @@
+종료시각: 2024-08-05 13:13:41
+실행시각: 2024-08-05 13:15:03
+khoa_buoyNtide.py_KG_0025 wave height api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 wind speed api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 air pressure api 데이터 전체 결측
+실행시각: 2024-08-05 13:25:44
+khoa_buoyNtide.py_KG_0025 wave height api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 wind speed api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 air pressure api 데이터 전체 결측
+종료시각: 2024-08-05 13:27:01
+실행시각: 2024-08-05 13:29:08
+khoa_buoyNtide.py_KG_0025 wave height api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 wind speed api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 air pressure api 데이터 전체 결측
+종료시각: 2024-08-05 13:29:30
+실행시각: 2024-08-05 13:35:46
+khoa_buoyNtide.py_KG_0025 wave height api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 wind speed api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 air pressure api 데이터 전체 결측
+종료시각: 2024-08-05 13:36:07
+실행시각: 2024-08-05 13:37:53
+khoa_buoyNtide.py_KG_0025 wave height api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 wind speed api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 air pressure api 데이터 전체 결측
+종료시각: 2024-08-05 13:38:12
+실행시각: 2024-08-05 14:16:48
+khoa_buoyNtide.py_KG_0025 wave height api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 wind speed api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 air pressure api 데이터 전체 결측
+종료시각: 2024-08-05 14:17:08
+실행시각: 2024-08-05 15:07:57
+khoa_buoyNtide.py_KG_0025 wave height api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 wind speed api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 air pressure api 데이터 전체 결측
+실행시각: 2024-08-05 15:08:17
+khoa_buoyNtide.py_KG_0025 wave height api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 wind speed api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 air pressure api 데이터 전체 결측
+종료시각: 2024-08-05 15:08:37
+실행시각: 2024-08-05 16:20:56
+khoa_buoyNtide.py_KG_0025 wave height api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 wind speed api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 air pressure api 데이터 전체 결측
+종료시각: 2024-08-05 16:21:17
+실행시각: 2024-08-05 16:25:41
+khoa_buoyNtide.py_KG_0025 wave height api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 wind speed api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 air pressure api 데이터 전체 결측
+종료시각: 2024-08-05 16:26:04
+실행시각: 2024-08-05 17:30:31
+khoa_buoyNtide.py_KG_0025 wave height api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 wind speed api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 air pressure api 데이터 전체 결측
+종료시각: 2024-08-05 17:30:52
+실행시각: 2024-08-05 17:39:04
+khoa_buoyNtide.py_KG_0025 wave height api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 wind speed api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 air pressure api 데이터 전체 결측
+종료시각: 2024-08-05 17:39:25
+실행시각: 2024-08-05 17:45:49
+khoa_buoyNtide.py_KG_0025 wave height api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 wind speed api 데이터 전체 결측
+khoa_buoyNtide.py_KG_0025 air pressure api 데이터 전체 결측
+종료시각: 2024-08-05 17:46:12

@@ -22,6 +22,8 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     """
     # =====================================
     # prediction 단계
+    print("Each feature 24hour prediciton start!")
+
     list_all_models = os.listdir(f"./models/twh/")
     cfg.exp_name = "predict_deploy"
     cfg.is_timeseries_forecast = True
@@ -80,7 +82,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
             # data load
             X, meta = pipeline_preprocess(cfg, X_origin)
 
-            # get prediction resul
+            # get prediction result
             (infer_test, X_obs_one_feature_predict) = pipeline_inference(cfg, X, meta)
 
             if feature == "residual":
@@ -124,6 +126,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
         f"{cfg.meta_path}/{cfg.str_time_ymd}/{cfg.station}_24Hpred.pkl",
     )
 
+    print("24H prediction result merging start!")
     # ==========================================================================
     # merge X_reproduce with y_predicted each feature
     # ==========================================================================
@@ -215,7 +218,8 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
                 )
 
         X_dump = pd.concat([X_dump, toBeAppended], axis=1)
-    #
+
+    print("Total Wave Height conversion start! \n")
     # ==========================================================================
     # TODO final reproduction 작업
     # ==========================================================================
@@ -299,4 +303,5 @@ def run_step1_allPort(cfg_base: OmegaConf) -> None:
         cfg.pred_hour = cfg.pred_hours[0]  # 어차피 예측시간 1개니깐 하드코딩함
         cfg.pred_hour_decoded = cfg.pred_hours_decoded[0]
 
+        print(f"\n================ {station.upper()} AI model inference start! ================")
         reproduce_using_prediction_readingLog(cfg)

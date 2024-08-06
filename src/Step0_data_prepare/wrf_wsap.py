@@ -49,7 +49,7 @@ def read_wrf(cnt_file):
     #c_time2=[round((datetime(1968,5,23)+timedelta(seconds=int(i))-datetime(1900,1,1)).total_seconds()/60/60) for i in c_time]
     return nc_lat,nc_lon,nc_u,nc_v,nc_p,nc_time
 
-def add_wrf(date):
+def add_wrf(date:str):
     try:
         dbConnection=alchemyEngine.connect()
     except:
@@ -64,6 +64,8 @@ def add_wrf(date):
     # today = '20231230'    
 
     fol_path=f'/home/cmk/share/waterlevel/suchi/wrf/'
+    # FIXME: wrf file 경로 불러오기
+    
     target_path=''
     file_lst=os.listdir(fol_path)
     for file in file_lst:

@@ -43,7 +43,7 @@ alchemyEngine = create_engine(
 dbConnection = alchemyEngine.connect()
 
 
-def output_db(date):
+def shap_to_db(date):
     root_dir = pathlib.Path(os.path.abspath("."))
     # root_dir = pathlib.Path(os.path.abspath(".")).parent
 
@@ -124,7 +124,7 @@ def output_db(date):
                     zero,
                     zero,
                     zero,
-                    zero,  # rain,solar
+                    zero,  # rain,solar  FIXME:
                     zero,  # river
                     residual,
                     data_t,
@@ -146,7 +146,7 @@ def output_db(date):
                     zero,
                     zero,
                     zero,
-                    zero,  # rain,solar
+                    zero,  # rain,solar FIXME:
                     river1,
                     river2,
                     residual,
@@ -167,7 +167,7 @@ def output_db(date):
                     zero,
                     zero,
                     zero,
-                    zero,  # rain,solar
+                    zero,  # rain,solar FIXME:
                     zero,
                     zero,
                     zero,  # khoa
@@ -389,7 +389,7 @@ def output_db(date):
 
 
 if __name__ == "__main__":
-    output_db(sys.argv[1])
+    shap_to_db(sys.argv[1])
 
     #
     # for station in stations:

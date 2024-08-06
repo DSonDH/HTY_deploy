@@ -21,15 +21,9 @@ type6   (kma_typhoon)
 
 import os
 import pathlib
-from utils import logger
 
 
-def load(date, station):
-
-    # station = 'incheon' 
-    # station = 'janghang' 
-    # station = 'tongyeong' 
-
+def load_features(date:str, station:str):
     pgdb = psycopg2.connect(database='tWH',
                             user='cmk',
                             password='ust21',
@@ -322,7 +316,8 @@ def load(date, station):
     df.fillna(method='ffill',inplace=True)
     df.fillna(method='bfill',inplace=True)
 
-    index   =df.index[(datetime.datetime.strptime(date, '%Y%m%d%H') == df['timestamp'])].values[0]
+    index = df.index[(datetime.datetime.strptime(date, '%Y%m%d%H') == df['timestamp'])].values[0]
+    
     if station == 'incheon':
         result_0 = df.loc[index-6,['timestamp', 'ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1']]
         result_1 = df.loc[index-5,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1']]
@@ -433,30 +428,43 @@ def load_astro(date, station):
     return astro
         
 
-
-if __name__ == '__main__':
+def load_from_db(date:str):
     # try:
-    meta_date=sys.argv[1][2:8]
-    meta_date = datetime.datetime.strptime(meta_date,'%y%m%d')+datetime.timedelta(days=1)
-    meta_date = datetime.datetime.strftime(meta_date,'%y%m%d')
-    meta_path = str(pathlib.Path(os.path.abspath('.')).parent)+f'/save/meta/{sys.argv[1][2:8]}'
-    
-    if os.path.isdir(meta_path) == False: os.mkdir(meta_path)
-    
-    sts=['incheon', 'tongyeong', 'janghang']
+    meta_date = date[2:8]
+    meta_date = datetime.datetime.strptime(meta_date, "%y%m%d") + datetime.timedelta(days=1)
+    meta_date = datetime.datetime.strftime(meta_date, "%y%m%d")
+    meta_path = (
+        str(pathlib.Path(os.path.abspath("."))) + f"/save/meta/{date[2:8]}"
+    )
+    # meta_path = str(pathlib.Path(os.path.abspath('.')).parent)+f'/save/meta/{date[2:8]}'
+
+    if os.path.isdir(meta_path) == False:
+        os.mkdir(meta_path)
+
+    sts = ["incheon", "tongyeong", "janghang"]
     for st in sts:
-        r=load(f'20{meta_date}00', st)
+        result = load_features(f"20{meta_date}00", st)
         # print(r)
-        with open(f'{cur_dir.parent}/save/meta/{sys.argv[1][2:8]}/{st}.pkl', 'wb') as f:
-            pickle.dump(r, f)
-        r.to_csv(f'temp_{st}.csv')
-        r_astro=load_astro(f'20{meta_date}00', st)
-        with open(f'{cur_dir.parent}/save/meta/{sys.argv[1][2:8]}/astro_{st}.pkl', 'wb') as f:
+        
+        # with open(f'{cur_dir.parent}/save/meta/{date[2:8]}/{st}.pkl', 'wb') as f:
+        with open(f"{cur_dir}/save/meta/{date[2:8]}/{st}.pkl", "wb") as f:
+            pickle.dump(result, f)
+        result.to_csv(f"temp_{st}.csv")
+        r_astro = load_astro(f"20{meta_date}00", st)
+
+        # with open(f'{cur_dir.parent}/save/meta/{date[2:8]}/astro_{st}.pkl', 'wb') as f:
+        with open(f"{cur_dir}/save/meta/{date[2:8]}/astro_{st}.pkl", "wb") as f:
             pickle.dump(r_astro, f)
-        r_astro.to_csv(f'temp_astro_{st}.csv')
+        r_astro.to_csv(f"temp_astro_{st}.csv")
+
     # except KeyError:
     #     print(f'{sys.argv[2]}_failed to load dataframe')
-    #     logger(sys.argv[1][2:8],f'{sys.argv[2]}_failed to load dataframe')
+    #     logger(date[2:8],f'{sys.argv[2]}_failed to load dataframe')
     # except IndexError:
     #     print(f'{sys.argv[2]}_입력시간 데이터 없음')
-    #     logger(sys.argv[1][2:8],f'{sys.argv[2]}_입력시간 데이터 없음')
+    #     logger(date[2:8],f'{sys.argv[2]}_입력시간 데이터 없음')
+
+
+if __name__ == '__main__':
+    load_from_db(sys.argv[1])
+    

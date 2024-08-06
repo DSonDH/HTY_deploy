@@ -29,7 +29,7 @@ warnings.simplefilter(action='ignore', category=FutureWarning) # FutureWarning �
 from sqlalchemy import create_engine
 
 
-def generate_csv(start, id):
+def generate_csv_kma_asos(date_start:str, id:int):
     user = 'cmk'
     password = 'ust21'
     host_product = '192.168.121.234'
@@ -54,7 +54,7 @@ def generate_csv(start, id):
         dbConnection=alchemyEngine.connect()
     except:
         print(f"kma_asos.py_db connection failed")
-        logger(start,f"kma_asos.py_db connection failed")
+        logger(date_start,f"kma_asos.py_db connection failed")
         exit()
      
     
@@ -72,8 +72,8 @@ def generate_csv(start, id):
     #end = "20231012"
 
 
-    start_date = datetime(int(start[:4]),int(start[4:6]),int(start[6:8])).strftime("%Y%m%d")+'0100'
-    end_start=datetime.strptime(start,'%Y%m%d')+timedelta(days=1)
+    start_date = datetime(int(date_start[:4]),int(date_start[4:6]),int(date_start[6:8])).strftime("%Y%m%d")+'0100'
+    end_start=datetime.strptime(date_start,'%Y%m%d')+timedelta(days=1)
     end_start=datetime.strftime(end_start,'%Y%m%d')
     end_date = datetime(int(end_start[:4]),int(end_start[4:6]),int(end_start[6:8])).strftime("%Y%m%d")+'0000'
 
@@ -94,12 +94,12 @@ def generate_csv(start, id):
             else:
                 if i!=1:
                     print(f"누적 강수량 결측 발생:{start_date} {i}")
-                    logger(start,f"{start_date} {i} 누적 강수량 결측 발생")
+                    logger(date_start,f"{start_date} {i} 누적 강수량 결측 발생")
         df.drop(columns='RN',inplace=True)
         df.rename(columns={'new_RN':'RN'},inplace=True)
     except:
-        print(f"kma_asos.py_{id} {start} api 호출 에러")
-        logger(start,f"kma_asos.py_{id} {start} api 호출 에러")
+        print(f"kma_asos.py_{id} {date_start} api 호출 에러")
+        logger(date_start,f"kma_asos.py_{id} {date_start} api 호출 에러")
         df = pd.DataFrame({'YYMMDDHHMI':[datetime.strptime(start_date, "%Y%m%d%H%M"), datetime.strptime(end_date, "%Y%m%d%H%M")]})
         df.set_index('YYMMDDHHMI',inplace=True)
         df=df.resample(rule='H').last()
@@ -141,8 +141,8 @@ def generate_csv(start, id):
     df['source']='kma_asos'
     df['site']=id
     if df.isnull().values.any():
-        print(f"kma_asos.py_{id}_{start} 일부 결측")
-        logger(start,f"kma_asos.py_{id}_{start} 일부 결측")
+        print(f"kma_asos.py_{id}_{date_start} 일부 결측")
+        logger(date_start,f"kma_asos.py_{id}_{date_start} 일부 결측")
         df=df.fillna(-99)
     input_df=pd.DataFrame()
     input_df['timestamp'] = df['timestamp']
@@ -159,4 +159,4 @@ def generate_csv(start, id):
 
 
 if __name__ == '__main__':
-    generate_csv(sys.argv[1], sys.argv[2])
+    generate_csv_kma_asos(sys.argv[1], sys.argv[2])

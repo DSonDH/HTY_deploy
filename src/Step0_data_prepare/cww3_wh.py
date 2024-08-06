@@ -33,7 +33,7 @@ alchemyEngine = create_engine('postgresql+psycopg2://{user}:{password}@{host}:{p
                                         table_nm = table_name))
 
 
-def add_cww3(date):
+def add_cww3(date:str):
     try:
         dbConnection=alchemyEngine.connect()
     except:
@@ -54,6 +54,7 @@ def add_cww3(date):
     for loc in observatory_lst:
         try:
             path=f'/home/cmk/share/waterlevel/suchi/cww3/cww3_wavhgt_{loc}.{yesterday}12'
+            #FIXME: cww3 file 경로 불러오기
             file = open(path)
         except:
             logger(date,f'wrf_{path}_수치모델 데이터 없음')

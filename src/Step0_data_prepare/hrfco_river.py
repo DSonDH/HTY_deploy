@@ -27,7 +27,7 @@ from sqlalchemy import create_engine
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 
-def generate_csv(date):
+def generate_csv_hrfco_river(date:str):
     log_date=date
     user = 'cmk'
     password = 'ust21'
@@ -193,4 +193,4 @@ def generate_csv(date):
         tot2.to_sql('twh_input',dbConnection,if_exists="append",index=False)
 
 if __name__ == '__main__':
-    generate_csv(sys.argv[1])
+    generate_csv_hrfco_river(sys.argv[1])
