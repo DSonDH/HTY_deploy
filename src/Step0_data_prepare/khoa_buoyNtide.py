@@ -6,13 +6,14 @@ import requests
 import numpy as np
 import pandas as pd
 
-from utils import logger
+# from utils import logger
+# import logger
 from sqlalchemy import create_engine
 
 
 user = "cmk"
 password = "ust21"
-host_product = "192.168.121.234"
+host_product = "localhost"
 dbname = "tWH"
 port = "5432"
 table_name1 = "twh_inputs"
@@ -41,7 +42,7 @@ def generate_csv_khoa_buoyNtide(date: str):
         # cur1 = conn1.cursor()
     except:
         print("khoa_buoyNtide.py_db connection failed")
-        logger(date, f"khoa_buoyNtide.py_db connection failed")
+        # logger(date, f"khoa_buoyNtide.py_db connection failed")
         exit()
 
     tomorrow = datetime.datetime.strptime(date, "%Y%m%d") + datetime.timedelta(days=1)
@@ -162,14 +163,14 @@ def generate_csv_khoa_buoyNtide(date: str):
         if input_oWH["value"].isna().sum() > 0:
             input_oWH["value"] = input_oWH["value"].fillna(-99)
             print(f"khoa_buoyNtide.py_{site} wave height api 일부 결측")
-            logger(date, f"khoa_buoyNtide.py_{site} wave height api 일부 결측")
+            # logger(date, f"khoa_buoyNtide.py_{site} wave height api 일부 결측")
 
         print(input_oWH)
         input_oWH.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
 
     except KeyError:
         print(f"khoa_buoyNtide.py_{site} wave height api 데이터 전체 결측")
-        logger(date, f"khoa_buoyNtide.py_{site} wave height api 데이터 전체 결측")
+        # logger(date, f"khoa_buoyNtide.py_{site} wave height api 데이터 전체 결측")
         oWH = pd.DataFrame()
         oWH = pd.concat(
             [
@@ -294,7 +295,7 @@ def generate_csv_khoa_buoyNtide(date: str):
         if tWS["khoa_ws"].isna().sum() > 0:
             tWS["khoa_ws"] = tWS["khoa_ws"].fillna(-99)
             print(f"khoa_buoyNtide.py_{site} wind speed api 일부 결측")
-            logger(date, f"khoa_buoyNtide.py_{site} wind speed api 일부 결측")
+            # logger(date, f"khoa_buoyNtide.py_{site} wind speed api 일부 결측")
 
         input_tWS = pd.DataFrame()
         input_tWS["timestamp"] = tWS["timestamp"]
@@ -306,7 +307,7 @@ def generate_csv_khoa_buoyNtide(date: str):
         input_tWS.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
     except KeyError:
         print(f"khoa_buoyNtide.py_{site} wind speed api 데이터 전체 결측")
-        logger(date, f"khoa_buoyNtide.py_{site} wind speed api 데이터 전체 결측")
+        # logger(date, f"khoa_buoyNtide.py_{site} wind speed api 데이터 전체 결측")
         tWS = pd.DataFrame()
         tWS = pd.concat(
             [
@@ -430,7 +431,7 @@ def generate_csv_khoa_buoyNtide(date: str):
         if tAP["khoa_ap"].isna().sum() > 0:
             tAP["khoa_ap"] = tAP["khoa_ap"].fillna(-99)
             print(f"khoa_buoyNtide.py_{site} air pressure api 일부 결측")
-            logger(date, f"khoa_buoyNtide.py_{site} air pressure api 일부 결측")
+            # logger(date, f"khoa_buoyNtide.py_{site} air pressure api 일부 결측")
 
         input_tAP = pd.DataFrame()
         input_tAP["timestamp"] = tAP["timestamp"]
@@ -442,7 +443,7 @@ def generate_csv_khoa_buoyNtide(date: str):
         input_tAP.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
     except KeyError:
         print(f"khoa_buoyNtide.py_{site} air pressure api 데이터 전체 결측")
-        logger(date, f"khoa_buoyNtide.py_{site} air pressure api 데이터 전체 결측")
+        # logger(date, f"khoa_buoyNtide.py_{site} air pressure api 데이터 전체 결측")
         tAP = pd.DataFrame()
         tAP = pd.concat(
             [
@@ -572,7 +573,7 @@ def generate_csv_khoa_buoyNtide(date: str):
             if tide["khoa_tide"].isna().sum() > 0:
                 tide["khoa_tide"] = tide["khoa_tide"].fillna(-99)
                 print(f"khoa_buoyNtide.py_{code} tide 일부 결측")
-                logger(date, f"khoa_buoyNtide.py_{code} tide 일부 결측")
+                # logger(date, f"khoa_buoyNtide.py_{code} tide 일부 결측")
             tide["khoa_tide_astro"] = np.NaN
             tide["site"] = code
             tide["source"] = "khoa_tide"
@@ -589,7 +590,7 @@ def generate_csv_khoa_buoyNtide(date: str):
             )
         except KeyError:
             print(f"khoa_buoyNtide.py_{code} tide api 데이터 전체 결측")
-            logger(date, f"khoa_buoyNtide.py_{code} tide api 데이터 전체 결측")
+            # logger(date, f"khoa_buoyNtide.py_{code} tide api 데이터 전체 결측")
             tide = pd.DataFrame()
             tide = pd.concat(
                 [
@@ -729,7 +730,7 @@ def generate_csv_khoa_buoyNtide(date: str):
             if tide_pre["khoa_tide_astro"].isna().sum() > 0:
                 tide_pre["khoa_tide_astro"] = tide_pre["khoa_tide_astro"].fillna(-99)
                 print(f"khoa_buoyNtide.py_{site} {code} tide_pre 일부 결측")
-                logger(date, f"khoa_buoyNtide.py_{site} {code} tide_pre 일부 결측")
+                # logger(date, f"khoa_buoyNtide.py_{site} {code} tide_pre 일부 결측")
             tide_pre["khoa_tide"] = np.NaN
             tide_pre["source"] = "khoa_tide_astro"
             tide_pre["site"] = code
@@ -746,7 +747,7 @@ def generate_csv_khoa_buoyNtide(date: str):
             )
         except KeyError:
             print(f"khoa_buoyNtide.py_{site} {code} tide_pre 데이터 전체 결측")
-            logger(date, f"khoa_buoyNtide.py_{site} {code} tide_pre 데이터 전체 결측")
+            # logger(date, f"khoa_buoyNtide.py_{site} {code} tide_pre 데이터 전체 결측")
             tide_pre = pd.DataFrame()
             tide_pre = pd.concat(
                 [

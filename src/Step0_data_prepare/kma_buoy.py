@@ -20,13 +20,14 @@ import sys
 import requests
 import psycopg2
 import pandas as pd
-from utils import logger
+import logger
+# from utils import logger
 from sqlalchemy import create_engine
 from datetime import datetime, timedelta
 
 user = "cmk"
 password = "ust21"
-host_product = "192.168.121.234"
+host_product = "localhost"
 dbname = "tWH"
 port = "5432"
 table_name = "twh_inputs"
@@ -53,7 +54,7 @@ def generate_csv_kma_buoy(date: str, id: int):
         dbConnection = alchemyEngine.connect()
     except:
         print(f"kma_buoy.py_db connection failed")
-        logger(date, f"kma_buoy.py_db connection failed")
+        # logger(date, f"kma_buoy.py_db connection failed")
         exit()
 
     service_key = (
@@ -103,7 +104,7 @@ def generate_csv_kma_buoy(date: str, id: int):
         df_result = df.loc[:, col_name]
     except:
         print(f"kma_buoy.py_{id}_{date} 연결 실패")
-        logger(date, f"kma_buoy.py_{id}_{date} 연결 실패")
+        # logger(date, f"kma_buoy.py_{id}_{date} 연결 실패")
 
     # list_df.append(df)
     try:
@@ -188,7 +189,7 @@ def generate_csv_kma_buoy(date: str, id: int):
         df_result.rename(columns={"wh": "kma_wh"}, inplace=True)
         if df_result.isnull().values.any():
             print(f"kma_buoy.py_{id}_{date} 일부 결측")
-            logger(date, f"kma_buoy.py_{id}_{date} 일부 결측")
+            # logger(date, f"kma_buoy.py_{id}_{date} 일부 결측")
             df_result = df_result.fillna(-99)
 
         input_ws = pd.DataFrame()
@@ -221,7 +222,7 @@ def generate_csv_kma_buoy(date: str, id: int):
 
     except:
         print(f"kma_buoy.py_{id} 데이터 전체 결측")
-        logger(date, f"kma_buoy.py_{id} 데이터 전체 결측")
+        # logger(date, f"kma_buoy.py_{id} 데이터 전체 결측")
         df_result = pd.DataFrame()
         df_result = pd.concat(
             [

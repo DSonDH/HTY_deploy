@@ -20,7 +20,8 @@ import requests
 import psycopg2
 import pandas as pd
 
-from utils import logger
+# from utils import logger
+# import logger
 from datetime import datetime, timedelta
 from sqlalchemy import create_engine
 
@@ -31,7 +32,7 @@ def generate_csv_hrfco_river(date:str):
     log_date=date
     user = 'cmk'
     password = 'ust21'
-    host_product = '192.168.121.234'
+    host_product = 'localhost'
     dbname = 'tWH'
     port='5432'
     table_name = 'twh_input'
@@ -45,7 +46,7 @@ def generate_csv_hrfco_river(date:str):
         conn=psycopg2.connect(new_connection)
     except:
         print(f"hrfco_river.py_{date} connection failed")
-        logger(log_date,f"hrfco_river.py_{date} connection failed")
+        # logger(log_date,f"hrfco_river.py_{date} connection failed")
     cur = conn.cursor() 
     alchemyEngine = create_engine('postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}'.format(dbname=dbname,
                                         user=user,
@@ -118,7 +119,7 @@ def generate_csv_hrfco_river(date:str):
         tot=tot.resample(rule='H').last()
         if (tot['river1']==' ').any() or (tot['river2']==' ').any():
             print(f'hrfco_river.py_{date} 데이터 일부 결측')
-            logger(log_date,f'hrfco_river.py_{date} 데이터 일부 결측')
+            # logger(log_date,f'hrfco_river.py_{date} 데이터 일부 결측')
             tot['river1'].replace(' ',-99,inplace=True)
             tot['river2'].replace(' ',-99,inplace=True)
         tot['river1']=tot['river1'].astype('float')
@@ -162,7 +163,7 @@ def generate_csv_hrfco_river(date:str):
         tot2.to_sql('twh_input',dbConnection,if_exists="append",index=False)
     except:
         print(f'hrfco_river.py_{date} 데이터 전체 결측')
-        logger(log_date,f'hrfco_river.py_{date} 데이터 전체 결측')
+        # logger(log_date,f'hrfco_river.py_{date} 데이터 전체 결측')
         tot=pd.DataFrame()
         tot=pd.concat([tot,pd.DataFrame({'timestamp':[datetime.strptime(start_date+'00','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
         tot=pd.concat([tot,pd.DataFrame({'timestamp':[datetime.strptime(end_date+'00','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)

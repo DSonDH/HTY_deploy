@@ -11,13 +11,14 @@ pd.set_option('mode.chained_assignment',  None)
 import warnings
 warnings.simplefilter(action='ignore', category=FutureWarning) # FutureWarning 제거
 
-from utils import logger
+# from utils import logger
+# import logger
 
 def generate_kma_typhoon(date: str):
 
     user = 'cmk'
     password = 'ust21'
-    host_product = '192.168.121.234'
+    host_product = 'localhost'
     dbname = 'tWH'
     port='5432'
     table_name = 'twh_inputs'
@@ -31,7 +32,7 @@ def generate_kma_typhoon(date: str):
         conn=psycopg2.connect(new_connection)
     except:
         print(f"kma_typhoon.py_{date} db connection failed")
-        logger(date,f"kma_typhoon.py_{date} db connection failed")
+        # logger(date,f"kma_typhoon.py_{date} db connection failed")
         exit()
     cur = conn.cursor() 
     alchemyEngine = create_engine('postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}'.format(dbname=dbname,
@@ -50,7 +51,7 @@ def generate_kma_typhoon(date: str):
     text = content.text.split('\n')[2:-2]
     if len(text)==0:
         print(f"kma_typhoon.py_{year}년도 태풍 정보 없음")
-        logger(date,f"kma_typhoon.py_{year}년도 태풍 정보 없음")
+        # logger(date,f"kma_typhoon.py_{year}년도 태풍 정보 없음")
         st=['incheon', 'janghang', 'tongyeong']
         for station in st:
             df_temp = pd.DataFrame()
