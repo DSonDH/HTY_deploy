@@ -6,6 +6,8 @@ from utils import logger
 
 
 def replace_kma_outlier(X: pd.DataFrame, feature: str) -> pd.DataFrame:
+    """replace value from the previous value if the value is outlier"""
+
     feat_site1 = X.filter(like=f"{feature}-buoyKMA1")
     feat_site2 = X.filter(like=f"{feature}-buoyKMA2")
 
@@ -21,11 +23,11 @@ def replace_kma_outlier(X: pd.DataFrame, feature: str) -> pd.DataFrame:
 
     for i, bool in enumerate(feat_mask_site1.values[0]):
         if bool and i > 0:
-            feat_site1[i] = feat_site1[i - 1]
+            feat_site1.iloc[0, i] = feat_site1.iloc[0, i - 1]
 
     for i, bool in enumerate(feat_mask_site2.values[0]):
         if bool and i > 0:
-            feat_site2[i] = feat_site2[i - 1]
+            feat_site2.iloc[0, i] = feat_site2.iloc[0, i - 1]
 
     X[feat_site1.columns] = feat_site1
     X[feat_site2.columns] = feat_site2

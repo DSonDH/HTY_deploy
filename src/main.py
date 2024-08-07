@@ -38,10 +38,12 @@ def save_to_outputDB(cfg: OmegaConf):
 
     # dummy data of TWH, SHAP FIXME:
     for station in ["incheon", "janghang", "tongyeong"]:
-        twh_path = f"{pathlib.Path(os.path.abspath('.'))}/save/meta/{cfg.str_time_ymd}/{station}_24pred_TWH.pkl"
-        # twh_path = f"{pathlib.Path(os.path.abspath('.')).parent}/save/meta/{cfg.str_time_ymd}/{station}_24pred_TWH.pkl"
+        twh_path = f"{pathlib.Path(os.path.abspath('.'))}/save/meta/{cfg.str_time_ymd}/{station}_24pred_TWH.csv"
+        # twh_path = f"{pathlib.Path(os.path.abspath('.')).parent}/save/meta/{cfg.str_time_ymd}/{station}_24pred_TWH.csv"
 
-        twh_fromAI = joblib.load(twh_path)
+        twh_fromAI = pd.read_csv(twh_path, index_col="timestamp")
+        twh_fromAI.drop(columns=["Unnamed: 0"], inplace=True)
+        # twh_fromAI = joblib.load(twh_path)
         twh = twh_fromAI.values.tolist()[0]
 
         if station == "incheon":
@@ -159,12 +161,12 @@ def main(date_yesterday: str):
         # 과거 실측조위
         tide_obs = get_value_from_db(pgdb, "twh_input", "source='khoa_tide'", post_id)
         tide_obs.loc[idx_time_past].drop_duplicates()  # 과거~현재 자료
-        tide_obs = tide_obs.loc[~tide_obs.index.duplicated(keep="first")]
+        tide_obs = tide_obs.loc[~tide_obs.index.duplicated(keep="last")]  # !!! keep last해야지 마지막에 제대로 수정한 값을 가져올 수 있음
 
         # 인공지능 모델
         tide_AI = get_value_from_db(pgdb, "twh_outputs", "item_code='TWH'", post_id)
         tide_AI = tide_AI.loc[idx_time_future]  # 미래자료
-        tide_AI = tide_AI.loc[~tide_AI.index.duplicated(keep="first")]
+        tide_AI = tide_AI.loc[~tide_AI.index.duplicated(keep="last")]
         tide_AI.rename(columns={"value": "tide_AI"}, inplace=True)
 
         # 예측조위
@@ -172,44 +174,43 @@ def main(date_yesterday: str):
             pgdb, "twh_input", "source='khoa_tide_astro'", post_id
         )
         tide_astro = tide_astro.loc[idx_time_future]
-        tide_astro = tide_astro.loc[~tide_astro.index.duplicated(keep="first")]
+        tide_astro = tide_astro.loc[~tide_astro.index.duplicated(keep="last")]
         tide_astro.rename(columns={"value": "tide_astro"}, inplace=True)
         # FIXME: twh_input, twh_inputs 구분이 필요없을거같은데 ?
-        # FIXME: 240630, 20240630 로그가 둘 다 저장되고있음 고치기 ㅠㅠㅠ
         # SHAP
         shap_ws = get_value_from_db(
             pgdb, "twh_outputs", "item_code='SHAP_WIND_SPED'", post_id
         )
         shap_ws = shap_ws.loc[idx_time_future]
-        shap_ws = shap_ws.loc[~shap_ws.index.duplicated(keep="first")]
+        shap_ws = shap_ws.loc[~shap_ws.index.duplicated(keep="last")]
         shap_ws = shap_ws.rename(columns={"value": "shap_ws"})
 
         shap_ap = get_value_from_db(
             pgdb, "twh_outputs", "item_code='SHAP_AIR_PRES'", post_id
         )
         shap_ap = shap_ap.loc[idx_time_future]
-        shap_ap = shap_ap.loc[~shap_ap.index.duplicated(keep="first")]
+        shap_ap = shap_ap.loc[~shap_ap.index.duplicated(keep="last")]
         shap_ap = shap_ap.rename(columns={"value": "shap_ap"})
 
         shap_wh = get_value_from_db(
             pgdb, "twh_outputs", "item_code='SHAP_WAVE_HEIGHT'", post_id
         )
         shap_wh = shap_wh.loc[idx_time_future]
-        shap_wh = shap_wh.loc[~shap_wh.index.duplicated(keep="first")]
+        shap_wh = shap_wh.loc[~shap_wh.index.duplicated(keep="last")]
         shap_wh = shap_wh.rename(columns={"value": "shap_wh"})
 
         shap_river = get_value_from_db(
             pgdb, "twh_outputs", "item_code='SHAP_RIVER'", post_id
         )
         shap_river = shap_river.loc[idx_time_future]
-        shap_river = shap_river.loc[~shap_river.index.duplicated(keep="first")]
+        shap_river = shap_river.loc[~shap_river.index.duplicated(keep="last")]
         shap_river = shap_river.rename(columns={"value": "shap_river"})
 
         shap_typhoon = get_value_from_db(
             pgdb, "twh_outputs", "item_code='SHAP_TYPHOON'", post_id
         )
         shap_typhoon = shap_typhoon.loc[idx_time_future]
-        shap_typhoon = shap_typhoon.loc[~shap_typhoon.index.duplicated(keep="first")]
+        shap_typhoon = shap_typhoon.loc[~shap_typhoon.index.duplicated(keep="last")]
         shap_typhoon = shap_typhoon.rename(columns={"value": "shap_typhoon"})
 
         df_output = pd.DataFrame()

@@ -26,10 +26,10 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     list_all_models = os.listdir(f"./models/twh/")
     cfg.exp_name = "predict_deploy"
     cfg.is_timeseries_forecast = True
-    cfg.do_diff_input = True    
+    cfg.do_diff_input = True
     X_origin = joblib.load(f"{cfg.meta_path}/{cfg.str_time_ymd}/{cfg.station}.pkl")
 
-    if (X_origin == -99.).any().sum() > 0:
+    if (X_origin == -99.0).any().sum() > 0:
         print("There are missing values in the input data!")
 
     X_predict_dict = {}
@@ -39,7 +39,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
             feature = "riverHeight"
         elif "residual" in col:
             feature = "residual"
-            
+
         else:
             feature = col.split("-")[0]
 
@@ -57,7 +57,9 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
                 if f"{cfg.station}" in item and feature in item
             ]
             if len(sites) == 0:
-                logger(cfg.str_time_ymd, "riverHeight data do not exist!")  # FIXME: 안나와야될 때 나오고있는듯 함
+                logger(
+                    cfg.str_time_ymd, "riverHeight data do not exist!"
+                )  # FIXME: 안나와야될 때 나오고있는듯 함
 
         else:
             # buoyKMA 또는 buoyKHOA
@@ -71,15 +73,16 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
                     if f"{cfg.station}" in item and feature in item
                 ]
                 cfg.y_keyword = "buoyKMA"
-            
+
             if len(sites) == 0:
                 if "rain" not in feature:
                     pass
                 elif "solar" in feature:
                     pass
                 else:
-                    logger(cfg.str_time_ymd, "buoyKMA data do not exist!")  # FIXME: 안나와야될 때 나오고있는듯 함
-
+                    logger(
+                        cfg.str_time_ymd, "buoyKMA data do not exist!"
+                    )  # FIXME: 안나와야될 때 나오고있는듯 함
 
         for idx_site, site in enumerate(sites):
             if cfg.station == "tongyeong" and "KHOA" in col:
@@ -269,6 +272,8 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
         X_edit, meta = pipeline_preprocess(cfg, X=X_reproduce_tmp_with_typhoon)
         infer_step4, X_obs_step4 = pipeline_inference(cfg, X_edit, meta)
 
+        infer_step4 *= 100  # cm로 변환. pipeline_inference에서는 인자별 예측도 하므로 거기서 100곱하면 큰일남.
+
         # df에 column만 지정하고 대입을 pd.Series로 하면
         # 인덱스 알아서 찾고, 빈데는 nan으로 채워서 새로운 칼럼 생성됨!
         df_residual[f"residual_infer{pred_idx + 1:02d}"] = infer_step4
@@ -278,6 +283,8 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     )
     df_astro_val = df_astro.iloc[7:]["value"]
 
+    # FIXME: 왜 모델결과 안바꼈는지 코드보고 다시 생각하기
+
     # 예측 천문조값 합쳐야 함 !!
     df_TWH = df_residual.copy()
     df_TWH.rename(
@@ -285,12 +292,12 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
         inplace=True,
     )
 
-    df_TWH[:] = df_residual.values * 100 + df_astro_val.values
+    df_TWH[:] = df_residual.values + df_astro_val.values
 
-    # save to pkl
-    joblib.dump(
-        df_TWH,
-        f"{cfg.root_dir}/save/meta/{cfg.str_time_ymd}/{cfg.station}_24pred_TWH.pkl",
+    # save
+    df_TWH.reset_index(inplace=True)
+    df_TWH.to_csv(
+        f"{cfg.root_dir}/save/meta/{cfg.str_time_ymd}/{cfg.station}_24pred_TWH.csv"
     )
 
 
