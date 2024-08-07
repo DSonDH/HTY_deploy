@@ -1,5 +1,0 @@
-실행시각: 2024-08-05 21:03:04
-khoa_buoyNtide.py_KG_0025 wave height api 데이터 전체 결측
-khoa_buoyNtide.py_KG_0025 wind speed api 데이터 전체 결측
-khoa_buoyNtide.py_KG_0025 air pressure api 데이터 전체 결측
-종료시각: 2024-08-05 21:03:27

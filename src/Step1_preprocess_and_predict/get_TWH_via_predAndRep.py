@@ -1,4 +1,3 @@
-from typing import Union
 import sys
 import os
 import joblib
@@ -6,8 +5,8 @@ import pandas as pd
 import numpy as np
 
 sys.path.append("../../")
+from typing import Union
 from omegaconf import DictConfig, OmegaConf
-
 from .pipeline_inference import pipeline_inference
 from .pipeline_preprocess import pipeline_preprocess
 from utils import logger, convert_pred_hours
@@ -27,9 +26,11 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     list_all_models = os.listdir(f"./models/twh/")
     cfg.exp_name = "predict_deploy"
     cfg.is_timeseries_forecast = True
-    cfg.do_diff_input = True
-
+    cfg.do_diff_input = True    
     X_origin = joblib.load(f"{cfg.meta_path}/{cfg.str_time_ymd}/{cfg.station}.pkl")
+
+    if (X_origin == -99.).any().sum() > 0:
+        print("There are missing values in the input data!")
 
     X_predict_dict = {}
     # for all given X's columns
@@ -38,8 +39,10 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
             feature = "riverHeight"
         elif "residual" in col:
             feature = "residual"
+            
         else:
             feature = col.split("-")[0]
+
         cfg.feat_name_with_site = col.split("_")[0]
 
         if feature == "residual":
@@ -68,8 +71,15 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
                     if f"{cfg.station}" in item and feature in item
                 ]
                 cfg.y_keyword = "buoyKMA"
+            
             if len(sites) == 0:
-                logger(cfg.str_time_ymd, "buoyKMA data do not exist!")
+                if "rain" not in feature:
+                    pass
+                elif "solar" in feature:
+                    pass
+                else:
+                    logger(cfg.str_time_ymd, "buoyKMA data do not exist!")
+
 
         for idx_site, site in enumerate(sites):
             if cfg.station == "tongyeong" and "KHOA" in col:
@@ -303,5 +313,7 @@ def run_step1_allPort(cfg_base: OmegaConf) -> None:
         cfg.pred_hour = cfg.pred_hours[0]  # 어차피 예측시간 1개니깐 하드코딩함
         cfg.pred_hour_decoded = cfg.pred_hours_decoded[0]
 
-        print(f"\n================ {station.upper()} AI model inference start! ================")
+        print(
+            f"\n================ {station.upper()} AI model inference start! ================"
+        )
         reproduce_using_prediction_readingLog(cfg)

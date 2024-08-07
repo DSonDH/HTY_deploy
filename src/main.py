@@ -9,6 +9,7 @@ from Step2_calcSHAP.pipeline_SHAP import shap_to_db
 import os
 import joblib
 import pathlib
+import psycopg2
 import datetime
 import subprocess
 import pandas as pd
@@ -29,11 +30,11 @@ def save_to_outputDB(cfg: OmegaConf):
 
     # 날짜 설정
     today = cfg.str_time_ymd
-    tomorrow = datetime.datetime.strptime(today, "%y%m%d") + datetime.timedelta(days=1)
-    tomorrow = datetime.datetime.strftime(tomorrow, "%y%m%d")
-    tomorrow2 = datetime.datetime.strptime(today, "%y%m%d") + datetime.timedelta(days=2)
-    tomorrow2 = datetime.datetime.strftime(tomorrow2, "%y%m%d")
-    index = pd.date_range(f"20{tomorrow} 010000", f"20{tomorrow2} 000000", freq="1H")
+    tomorrow = datetime.datetime.strptime(today, "%Y%m%d") + datetime.timedelta(days=1)
+    tomorrow = datetime.datetime.strftime(tomorrow, "%Y%m%d")
+    day_aft_tmr = datetime.datetime.strptime(today, "%Y%m%d") + datetime.timedelta(days=2)
+    day_aft_tmr = datetime.datetime.strftime(day_aft_tmr, "%Y%m%d")
+    index = pd.date_range(f"{tomorrow} 010000", f"{day_aft_tmr} 000000", freq="1H")
 
     # dummy data of TWH, SHAP FIXME:
     for station in ["incheon", "janghang", "tongyeong"]:
@@ -82,7 +83,7 @@ def main(date_yesterday: str):
 
     cfg_base = OmegaConf.load(f"{root_dir}/conf/config.yaml")
 
-    cfg_base.str_time_ymd = f"{date_yesterday[2:8]}"
+    cfg_base.str_time_ymd = f"{date_yesterday[:8]}"
     cfg_base.root_dir = root_dir
 
     # ==========================================================================
@@ -126,8 +127,6 @@ def main(date_yesterday: str):
     # TODO:FIXME:
     # load_from_DB에서 .replace 부분을 살펴보면, 수치모델있으면 대체하고, 없으면 -99로 채워넣음
     # FIXME: shap_rain을 계산에서 뺐음. 올해는 다시 집어넣기
-
-    import psycopg2
 
     pgdb = psycopg2.connect(
         database="tWH", user="cmk", password="ust21", host="192.168.121.234", port=5432

@@ -26,7 +26,7 @@ def logger(str_date_ymd: str, message: str) -> None:
     log_path = str(pathlib.Path(os.path.abspath("."))) + "/save/log/"
 
     if os.path.isdir(log_path) == False:
-        os.mkdir(log_path)
+        os.makedirs(log_path)
 
     open(f"{log_path}/{str_date_ymd}.txt", "a").write(f"{message}\n")
 

@@ -28,3 +28,8 @@ all python source codes are here
 1. 바다누리에서 가져오던 자료를 ocean db에서 가져와 인풋테이블 삽입하도록 수정 (사내 ocean db에 샘플이 없어 쿼리, 소스코드 틀만 짜놓고 현업화시 에디터로 수정 필요함)
 
 2. code minor improvements
+  - db를 계속 정의하는게 맞나? argument로 동일한 개체를 넘겨주면 계속 새로 연결시도하는 오버헤드가 줄어들수도 있을 것 같음. global variable로 정의하던지?
+  - load_from_DB에서 .replace 부분을 살펴보면, 수치모델있으면 대체하고, 없으면 -99로 채워넣음
+  - shap_rain을 계산에서 뺐음. 올해는 다시 집어넣기
+  - db에 저장할때 twh_input, twh_inputs 구분이 필요없을거같은데 ?
+  - 240630, 20240630 로그가 둘 다 저장되고있음 고치기

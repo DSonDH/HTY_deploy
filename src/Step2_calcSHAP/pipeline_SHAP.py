@@ -124,7 +124,7 @@ def shap_to_db(date):
                     zero,
                     zero,
                     zero,
-                    zero,  # rain,solar  FIXME:
+                    zero,  # rain,solar  FIXME: rain 추가
                     zero,  # river
                     residual,
                     data_t,
@@ -146,7 +146,7 @@ def shap_to_db(date):
                     zero,
                     zero,
                     zero,
-                    zero,  # rain,solar FIXME:
+                    zero,  # rain,solar FIXME: rain 추가
                     river1,
                     river2,
                     residual,
@@ -167,7 +167,7 @@ def shap_to_db(date):
                     zero,
                     zero,
                     zero,
-                    zero,  # rain,solar FIXME:
+                    zero,  # rain,solar FIXME: rain 추가
                     zero,
                     zero,
                     zero,  # khoa

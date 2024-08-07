@@ -10,6 +10,9 @@ venv
 *.h5
 meta/**/*.pkl
 
+*.csv
+*.txt
+
 # deploy directory
 src/deploy/log/*
 src/deploy/models/*

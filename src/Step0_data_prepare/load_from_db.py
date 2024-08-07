@@ -216,6 +216,8 @@ def load_features(date:str, station:str):
     kma_asos2.columns =  ['timestamp','rain2','solar2']
 
     #khoa_buoy
+    # FIXME: 100나누는건지 말지 확인
+    
     residual = pd.merge(khoa_tide, khoa_tide_astro, on='timestamp')
     residual['residual']=(residual['khoa_tide']-residual['khoa_tide_astro'])/100
     residual.drop(['khoa_tide','khoa_tide_astro'],axis=1,inplace=True)
@@ -430,39 +432,38 @@ def load_astro(date, station):
 
 def load_from_db(date:str):
     # try:
-    meta_date = date[2:8]
-    meta_date = datetime.datetime.strptime(meta_date, "%y%m%d") + datetime.timedelta(days=1)
-    meta_date = datetime.datetime.strftime(meta_date, "%y%m%d")
+    meta_date = date[:8]
+    meta_date = datetime.datetime.strptime(meta_date, "%Y%m%d") + datetime.timedelta(days=1)
+    meta_date = datetime.datetime.strftime(meta_date, "%Y%m%d")
     meta_path = (
-        str(pathlib.Path(os.path.abspath("."))) + f"/save/meta/{date[2:8]}"
+        str(pathlib.Path(os.path.abspath("."))) + f"/save/meta/{date[:8]}"
     )
-    # meta_path = str(pathlib.Path(os.path.abspath('.')).parent)+f'/save/meta/{date[2:8]}'
+    # meta_path = str(pathlib.Path(os.path.abspath('.')).parent)+f'/save/meta/{date[:8]}'
 
     if os.path.isdir(meta_path) == False:
-        os.mkdir(meta_path)
+        os.makedirs(meta_path)
 
     sts = ["incheon", "tongyeong", "janghang"]
     for st in sts:
-        result = load_features(f"20{meta_date}00", st)
+        result = load_features(f"{meta_date}00", st)
         # print(r)
         
-        # with open(f'{cur_dir.parent}/save/meta/{date[2:8]}/{st}.pkl', 'wb') as f:
-        with open(f"{cur_dir}/save/meta/{date[2:8]}/{st}.pkl", "wb") as f:
+        # with open(f'{cur_dir.parent}/save/meta/{date[:8]}/{st}.pkl', 'wb') as f:
+        with open(f"{cur_dir}/save/meta/{date[:8]}/{st}.pkl", "wb") as f:
             pickle.dump(result, f)
-        result.to_csv(f"temp_{st}.csv")
-        r_astro = load_astro(f"20{meta_date}00", st)
+        # result.to_csv(f"temp_{st}.csv")
+        r_astro = load_astro(f"{meta_date}00", st)
 
-        # with open(f'{cur_dir.parent}/save/meta/{date[2:8]}/astro_{st}.pkl', 'wb') as f:
-        with open(f"{cur_dir}/save/meta/{date[2:8]}/astro_{st}.pkl", "wb") as f:
+        # with open(f'{cur_dir.parent}/save/meta/{date[:8]}/astro_{st}.pkl', 'wb') as f:
+        with open(f"{cur_dir}/save/meta/{date[:8]}/astro_{st}.pkl", "wb") as f:
             pickle.dump(r_astro, f)
-        r_astro.to_csv(f"temp_astro_{st}.csv")
 
     # except KeyError:
     #     print(f'{sys.argv[2]}_failed to load dataframe')
-    #     logger(date[2:8],f'{sys.argv[2]}_failed to load dataframe')
+    #     logger(date[:8],f'{sys.argv[2]}_failed to load dataframe')
     # except IndexError:
     #     print(f'{sys.argv[2]}_입력시간 데이터 없음')
-    #     logger(date[2:8],f'{sys.argv[2]}_입력시간 데이터 없음')
+    #     logger(date[:8],f'{sys.argv[2]}_입력시간 데이터 없음')
 
 
 if __name__ == '__main__':
