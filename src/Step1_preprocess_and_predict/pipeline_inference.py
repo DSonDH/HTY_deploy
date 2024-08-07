@@ -134,7 +134,7 @@ def pipeline_inference(cfg: OmegaConf, X_obs: pd.DataFrame, meta: dict) -> any:
         infer_test_dummy = infer_test
         infer_test_cumsum = np.cumsum(infer_test_dummy, axis=1)
         infer_test = infer_test_cumsum + base_te
-
+    cfg.is_timeseries_forecast
     for _ in range(len(transformer_stack)):
         # y 가 single feature이고, X안에 있는 특징이라는 가정.
         # FIXME y_obs라는 dataFrame을 가지고 있어서 망정이지,

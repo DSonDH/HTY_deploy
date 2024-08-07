@@ -11,7 +11,7 @@ import os
 import pandas as pd
 from sqlalchemy import create_engine
 import sys
-from utils import logger
+# from utils import logger
 
 lat_lon_dict = {
     "east_namhae":(34.222,128.419),

@@ -22,7 +22,6 @@ import psycopg2
 import warnings
 import requests 
 import pandas as pd 
-# import logger
 # from utils import logger
 from datetime import datetime, timedelta
 warnings.simplefilter(action='ignore', category=FutureWarning) # FutureWarning 제거

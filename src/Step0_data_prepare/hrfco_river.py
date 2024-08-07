@@ -21,7 +21,6 @@ import psycopg2
 import pandas as pd
 
 # from utils import logger
-# import logger
 from datetime import datetime, timedelta
 from sqlalchemy import create_engine
 

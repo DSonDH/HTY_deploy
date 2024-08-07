@@ -217,10 +217,8 @@ def load_features(date:str, station:str):
     kma_asos2.columns =  ['timestamp','rain2','solar2']
 
     #khoa_buoy
-    # FIXME: 100나누는건지 말지 확인
-    
     residual = pd.merge(khoa_tide, khoa_tide_astro, on='timestamp')
-    residual['residual']=(residual['khoa_tide']-residual['khoa_tide_astro'])/100
+    residual['residual']=(residual['khoa_tide'] - residual['khoa_tide_astro'])/100
     residual.drop(['khoa_tide','khoa_tide_astro'],axis=1,inplace=True)
     
     #hrfco_river

@@ -20,7 +20,6 @@ import sys
 import requests
 import psycopg2
 import pandas as pd
-import logger
 # from utils import logger
 from sqlalchemy import create_engine
 from datetime import datetime, timedelta

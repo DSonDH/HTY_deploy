@@ -3,14 +3,14 @@ import psycopg2
 import subprocess
 import datetime
 # from utils import logger
-# from Step0_data_prepare.khoa_buoyNtide import generate_csv_khoa_buoyNtide
-# from Step0_data_prepare.kma_buoy import generate_csv_kma_buoy
-# from Step0_data_prepare.kma_asos import generate_csv_kma_asos
-# from Step0_data_prepare.hrfco_river import generate_csv_hrfco_river
-# from Step0_data_prepare.kma_typhoon import generate_kma_typhoon
+from Step0_data_prepare.khoa_buoyNtide import generate_csv_khoa_buoyNtide
+from Step0_data_prepare.kma_buoy import generate_csv_kma_buoy
+from Step0_data_prepare.kma_asos import generate_csv_kma_asos
+from Step0_data_prepare.hrfco_river import generate_csv_hrfco_river
+from Step0_data_prepare.kma_typhoon import generate_kma_typhoon
 
-# from Step0_data_prepare.wrf_wsap import add_wrf
-# from Step0_data_prepare.cww3_wh import add_cww3
+from Step0_data_prepare.wrf_wsap import add_wrf
+from Step0_data_prepare.cww3_wh import add_cww3
 
 
 user = "cmk"
@@ -73,77 +73,77 @@ def generate_all_data(date: str) -> None:
 
     # logger(date, f'실행시각: {datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}')
 
-    # generate_csv_khoa_buoyNtide(date)
-    try:
-        # logger(
-            # date,
-        subprocess.run(
-            ["python", "khoa_buoyNtide.py", f"{date}"],
-            check=True,
-            #capture_output=True,
-            #text=True,
-        ) # .stdout,
-        # )  # tide (type1), khoa (type2)
-    except subprocess.CalledProcessError:
-        err_lst.append(["khoa_buoyNtide.py", f"{date}"])
+    generate_csv_khoa_buoyNtide(date)
+    # try:
+    #     # logger(
+    #         # date,
+    #     subprocess.run(
+    #         ["python", "khoa_buoyNtide.py", f"{date}"],
+    #         check=True,
+    #         #capture_output=True,
+    #         #text=True,
+    #     ) # .stdout,
+    #     # )  # tide (type1), khoa (type2)
+    # except subprocess.CalledProcessError:
+    #     err_lst.append(["khoa_buoyNtide.py", f"{date}"])
 
     for buoy_code in buoy_codes:
-        # generate_csv_kma_buoy(date, buoy_code)
-        try:
-            # logger(
-            #     date,
-            subprocess.run(
-                ["python", "kma_buoy.py", f"{date}", f"{buoy_code}"],
-                check=True,
-                #capture_output=True,
-                #text=True,
-            )#.stdout,
-            # )  # 부이 (type3)
-        except subprocess.CalledProcessError:
-            err_lst.append(["kma_buoy.py", f"{date}", f"{buoy_code}"])
+        generate_csv_kma_buoy(date, buoy_code)
+        # try:
+        #     # logger(
+        #     #     date,
+        #     subprocess.run(
+        #         ["python", "kma_buoy.py", f"{date}", f"{buoy_code}"],
+        #         check=True,
+        #         #capture_output=True,
+        #         #text=True,
+        #     )#.stdout,
+        #     # )  # 부이 (type3)
+        # except subprocess.CalledProcessError:
+        #     err_lst.append(["kma_buoy.py", f"{date}", f"{buoy_code}"])
 
     for rain_code in rain_codes:
-        # generate_csv_kma_asos(date, rain_code)
-        try:
-            # logger(
-            #     date,
-                subprocess.run(
-                    ["python", "kma_asos.py", f"{date}", f"{rain_code}"],
-                    check=True,
-                    #capture_output=True,
-                    #text=True,
-                )# .stdout,
-            # )  # 비 (type4)
-        except subprocess.CalledProcessError:
-            err_lst.append(["kma_asos.py", f"{date}", f"{rain_code}"])
+        generate_csv_kma_asos(date, rain_code)
+        # try:
+        #     # logger(
+        #     #     date,
+        #         subprocess.run(
+        #             ["python", "kma_asos.py", f"{date}", f"{rain_code}"],
+        #             check=True,
+        #             #capture_output=True,
+        #             #text=True,
+        #         )# .stdout,
+        #     # )  # 비 (type4)
+        # except subprocess.CalledProcessError:
+        #     err_lst.append(["kma_asos.py", f"{date}", f"{rain_code}"])
 
-    # generate_csv_hrfco_river(date)
-    try:
-        # logger(
-        #     date,
-            subprocess.run(
-                ["python", "hrfco_river.py", f"{date}"],
-                check=True,
-                #capture_output=True,
-                #text=True,
-            )# .stdout,
-        # )  # 강수위 (type5)
-    except subprocess.CalledProcessError:
-        err_lst.append(["hrfco_river.py", f"{date}"])
+    generate_csv_hrfco_river(date)
+    # try:
+    #     # logger(
+    #     #     date,
+    #         subprocess.run(
+    #             ["python", "hrfco_river.py", f"{date}"],
+    #             check=True,
+    #             #capture_output=True,
+    #             #text=True,
+    #         )# .stdout,
+    #     # )  # 강수위 (type5)
+    # except subprocess.CalledProcessError:
+    #     err_lst.append(["hrfco_river.py", f"{date}"])
 
-    # generate_kma_typhoon(date)
-    try:
-        # logger(
-        #     date,
-            subprocess.run(
-                ["python", "kma_typhoon.py", f"{date}"],
-                check=True,
-                #capture_output=True,
-                #text=True,
-            )#.stdout,
-        # )  # 태풍 (type6)
-    except subprocess.CalledProcessError:
-        err_lst.append(["kma_typhoon.py", f"{date}"])
+    generate_kma_typhoon(date)
+    # try:
+    #     # logger(
+    #     #     date,
+    #         subprocess.run(
+    #             ["python", "kma_typhoon.py", f"{date}"],
+    #             check=True,
+    #             #capture_output=True,
+    #             #text=True,
+    #         )#.stdout,
+    #     # )  # 태풍 (type6)
+    # except subprocess.CalledProcessError:
+    #     err_lst.append(["kma_typhoon.py", f"{date}"])
 
     # add_wrf(date)
     # try:

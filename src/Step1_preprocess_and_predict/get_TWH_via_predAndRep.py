@@ -285,7 +285,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
         inplace=True,
     )
 
-    df_TWH[:] = df_residual.values + df_astro_val.values
+    df_TWH[:] = df_residual.values * 100 + df_astro_val.values
 
     # save to pkl
     joblib.dump(
