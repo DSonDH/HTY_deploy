@@ -8,10 +8,8 @@ venv
 # processed data
 *.gz
 *.h5
-meta/**/*.pkl
 
-save/**/*.txt
-save/**/*.csv
+save/*
 
 *.csv
 
