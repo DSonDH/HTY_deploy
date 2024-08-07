@@ -27,7 +27,7 @@ def load_features(date:str, station:str):
     pgdb = psycopg2.connect(database='tWH',
                             user='cmk',
                             password='ust21',
-                            host='192.168.121.234',
+                            host='localhost',
                             port=5432)
     #인천
     if station == 'incheon':
@@ -50,6 +50,7 @@ def load_features(date:str, station:str):
         kma_buoy_DT0001_ws= pd.read_sql("select timestamp, value from twh_input where source='wrf_ws' and obs_post_id='DT_0001'",pgdb)
         kma_buoy_DT0001_ap= pd.read_sql("select timestamp, value from twh_input where source='wrf_ap' and obs_post_id='DT_0001'",pgdb)
         kma_buoy_DT0001_wh= pd.read_sql("select timestamp, value from twh_input where source='cww3_wh' and obs_post_id='DT_0001'",pgdb)
+
         #Timestamp 고정
         kma_buoy_22101_ws=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22101_ws,kma_buoy_DT0001_ws])
         kma_buoy_22101_ap=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22101_ap,kma_buoy_DT0001_ap])
@@ -88,6 +89,7 @@ def load_features(date:str, station:str):
 
         kma_buoy=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22101_ws,kma_buoy_22101_ap,kma_buoy_22101_wh])
         kma_buoy2=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22108_ws,kma_buoy_22108_ap,kma_buoy_22108_wh])
+        # print(kma_buoy2)
     elif station == 'janghang':
         kma_asos    =pd.read_sql("select timestamp, value from twh_input where source='kma_asos' and obs_post_id='243'",pgdb)
         kma_asos2   =pd.read_sql("select timestamp, value from twh_input where source='kma_asos' and obs_post_id='245'",pgdb)
@@ -202,7 +204,6 @@ def load_features(date:str, station:str):
         kma_buoy_22103_ap.columns=['timestamp','value']
         kma_buoy_22103_wh.columns=['timestamp','value']
 
-
         kma_buoy=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22104_ws,kma_buoy_22104_ap,kma_buoy_22104_wh])
         kma_buoy2=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22103_ws,kma_buoy_22103_ap,kma_buoy_22103_wh])
     
@@ -248,7 +249,8 @@ def load_features(date:str, station:str):
                                                                                    kma_typhoon_ap_24])
     
     df     =reduce(lambda left, right: pd.merge(left, right, on='timestamp'), [kma_buoy, kma_buoy2, kma_asos, kma_asos2, residual, kma_typhoon])
-    
+    #print(df)
+
     if station == 'incheon': 
         df['river1']=0
         df=df[['timestamp', 'ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2', 'river1', 'residual', 
@@ -303,17 +305,21 @@ def load_features(date:str, station:str):
             'typhoon_ws_0', 'typhoon_ws_12', 'typhoon_ws_24', 'typhoon_ap_0', 'typhoon_ap_12', 'typhoon_ap_24']]
     
     df['ws1']=df['ws1'].replace(-99,np.NaN)
-    df['ws1']=df['ws1'].rolling(window=6, min_periods=1, closed='right').mean()
+    #df['ws1']=df['ws1'].rolling(window=6, min_periods=1, closed='right').mean()
+    df['ws1']=df['ws1'].rolling(window=6, min_periods=1).mean()
+
     df['ws1']=df['ws1'].replace(np.NaN,-99)
 
     df['ws2']=df['ws2'].replace(-99,np.NaN)
-    df['ws2']=df['ws2'].rolling(window=6, min_periods=1, closed='right').mean()
+    # df['ws2']=df['ws2'].rolling(window=6, min_periods=1, closed='right').mean()
+    df['ws2']=df['ws2'].rolling(window=6, min_periods=1).mean()
     df['ws2']=df['ws2'].replace(np.NaN,-99)
 
     df.sort_values('timestamp',inplace=True,ignore_index=True)
     df.dropna(axis=0, inplace=True)
 
     df=df.replace(-99, np.NaN)
+    print(station)
     print(df)
     df.fillna(method='ffill',inplace=True)
     df.fillna(method='bfill',inplace=True)
@@ -397,7 +403,7 @@ def load_astro(date, station):
     pgdb = psycopg2.connect(database='tWH',
                             user='cmk',
                             password='ust21',
-                            host='192.168.121.234',
+                            host='localhost',
                             port=5432)
     start_date=datetime.datetime.strptime(date,'%Y%m%d%H')-datetime.timedelta(hours=6)
     start_date=datetime.datetime.strftime(start_date,'%Y-%m-%d %H:%M:%S')

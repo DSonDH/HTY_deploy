@@ -22,7 +22,8 @@ import psycopg2
 import warnings
 import requests 
 import pandas as pd 
-from utils import logger
+# import logger
+# from utils import logger
 from datetime import datetime, timedelta
 warnings.simplefilter(action='ignore', category=FutureWarning) # FutureWarning 제거
 
@@ -32,7 +33,7 @@ from sqlalchemy import create_engine
 def generate_csv_kma_asos(date_start:str, id:int):
     user = 'cmk'
     password = 'ust21'
-    host_product = '192.168.121.234'
+    host_product = 'localhost'
     dbname = 'tWH'
     port='5432'
     table_name = 'twh_input'
@@ -54,7 +55,7 @@ def generate_csv_kma_asos(date_start:str, id:int):
         dbConnection=alchemyEngine.connect()
     except:
         print(f"kma_asos.py_db connection failed")
-        logger(date_start,f"kma_asos.py_db connection failed")
+        # logger(date_start,f"kma_asos.py_db connection failed")
         exit()
      
     
@@ -94,12 +95,12 @@ def generate_csv_kma_asos(date_start:str, id:int):
             else:
                 if i!=1:
                     print(f"누적 강수량 결측 발생:{start_date} {i}")
-                    logger(date_start,f"{start_date} {i} 누적 강수량 결측 발생")
+                    # logger(date_start,f"{start_date} {i} 누적 강수량 결측 발생")
         df.drop(columns='RN',inplace=True)
         df.rename(columns={'new_RN':'RN'},inplace=True)
     except:
         print(f"kma_asos.py_{id} {date_start} api 호출 에러")
-        logger(date_start,f"kma_asos.py_{id} {date_start} api 호출 에러")
+        # logger(date_start,f"kma_asos.py_{id} {date_start} api 호출 에러")
         df = pd.DataFrame({'YYMMDDHHMI':[datetime.strptime(start_date, "%Y%m%d%H%M"), datetime.strptime(end_date, "%Y%m%d%H%M")]})
         df.set_index('YYMMDDHHMI',inplace=True)
         df=df.resample(rule='H').last()
@@ -142,7 +143,7 @@ def generate_csv_kma_asos(date_start:str, id:int):
     df['site']=id
     if df.isnull().values.any():
         print(f"kma_asos.py_{id}_{date_start} 일부 결측")
-        logger(date_start,f"kma_asos.py_{id}_{date_start} 일부 결측")
+        # logger(date_start,f"kma_asos.py_{id}_{date_start} 일부 결측")
         df=df.fillna(-99)
     input_df=pd.DataFrame()
     input_df['timestamp'] = df['timestamp']
