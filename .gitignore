@@ -10,8 +10,10 @@ venv
 *.h5
 meta/**/*.pkl
 
+save/**/*.txt
+save/**/*.csv
+
 *.csv
-*.txt
 
 # deploy directory
 src/deploy/log/*

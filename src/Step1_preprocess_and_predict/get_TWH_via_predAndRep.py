@@ -57,7 +57,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
                 if f"{cfg.station}" in item and feature in item
             ]
             if len(sites) == 0:
-                logger(cfg.str_time_ymd, "riverHeight data do not exist!")
+                logger(cfg.str_time_ymd, "riverHeight data do not exist!")  # FIXME: 안나와야될 때 나오고있는듯 함
 
         else:
             # buoyKMA 또는 buoyKHOA
@@ -78,7 +78,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
                 elif "solar" in feature:
                     pass
                 else:
-                    logger(cfg.str_time_ymd, "buoyKMA data do not exist!")
+                    logger(cfg.str_time_ymd, "buoyKMA data do not exist!")  # FIXME: 안나와야될 때 나오고있는듯 함
 
 
         for idx_site, site in enumerate(sites):

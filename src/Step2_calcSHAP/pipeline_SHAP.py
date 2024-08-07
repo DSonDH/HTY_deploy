@@ -53,9 +53,9 @@ def shap_to_db(date):
         time_count = 1
         model_path = f"{root_dir}/models/twh/reproduce_{station}_allSite_residual.h5"
         model = joblib.load(model_path)
-        with open(f"{root_dir}/save/meta/{date[2:]}/{station}_24Hpred.pkl", "rb") as r:
+        with open(f"{root_dir}/save/meta/{date}/{station}_24Hpred.pkl", "rb") as r:
             data = joblib.load(r)
-        with open(f"{root_dir}/save/meta/{date[2:]}/{station}.pkl", "rb") as r_t:
+        with open(f"{root_dir}/save/meta/{date}/{station}.pkl", "rb") as r_t:
             data_t = joblib.load(r_t)
         data = list(data.values())
         data_t = data_t[
@@ -376,12 +376,12 @@ def shap_to_db(date):
                 result["obs_post_id"] = "DT_0014"
             result["value"] = data_mm
 
-            tomorrow = datetime.datetime.strptime(
-                date[2:], "%y%m%d"
-            ) + datetime.timedelta(days=1)
-            tomorrow = datetime.datetime.strftime(tomorrow, "%y%m%d")
+            tomorrow = datetime.datetime.strptime(date, "%Y%m%d") + datetime.timedelta(
+                days=1
+            )
+            tomorrow = datetime.datetime.strftime(tomorrow, "%Y%m%d")
             result["timestamp"] = datetime.datetime.strptime(
-                tomorrow, "%y%m%d"
+                tomorrow, "%Y%m%d"
             ) + datetime.timedelta(hours=time_count)
             time_count = time_count + 1
             # print(result)
