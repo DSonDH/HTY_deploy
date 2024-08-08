@@ -56,10 +56,8 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
                 for item in list_all_models
                 if f"{cfg.station}" in item and feature in item
             ]
-            if len(sites) == 0:
-                logger(
-                    cfg.str_time_ymd, "riverHeight data do not exist!"
-                )  # FIXME: 안나와야될 때 나오고있는듯 함
+            if len(sites) == 0 and cfg.station == "janghang":
+                logger(cfg.str_time_ymd, "riverHeight data do not exist!")
 
         else:
             # buoyKMA 또는 buoyKHOA
@@ -80,9 +78,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
                 elif "solar" in feature:
                     pass
                 else:
-                    logger(
-                        cfg.str_time_ymd, "buoyKMA data do not exist!"
-                    )  # FIXME: 안나와야될 때 나오고있는듯 함
+                    logger(cfg.str_time_ymd, f"Data {feature} do not exist!")
 
         for idx_site, site in enumerate(sites):
             if cfg.station == "tongyeong" and "KHOA" in col:
@@ -282,8 +278,6 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
         f"{cfg.root_dir}/save/meta/{cfg.str_time_ymd}/astro_{cfg.station}.pkl"
     )
     df_astro_val = df_astro.iloc[7:]["value"]
-
-    # FIXME: 왜 모델결과 안바꼈는지 코드보고 다시 생각하기
 
     # 예측 천문조값 합쳐야 함 !!
     df_TWH = df_residual.copy()

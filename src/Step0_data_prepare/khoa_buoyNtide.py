@@ -802,5 +802,6 @@ def generate_csv_khoa_buoyNtide(date: str):
 
     print("khoa_buoyNtide.py done")
 
+
 if __name__ == "__main__":
     generate_csv_khoa_buoyNtide(sys.argv[1])

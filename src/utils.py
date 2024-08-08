@@ -7,8 +7,6 @@ import numpy as np
 import pandas as pd
 import warnings
 
-import sklearn
-
 from sklearn.preprocessing import (
     PowerTransformer,
     QuantileTransformer,

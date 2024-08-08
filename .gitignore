@@ -9,13 +9,25 @@ venv
 *.gz
 *.h5
 
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+
+# output log and files
 save/*
 
+# csv
 *.csv
 
 # deploy directory
 src/deploy/log/*
 src/deploy/models/*
+
+
+
+
 
 # gitignore에서 예외처리하는 방법은 생각보다 복잡함.
 # https://nochoco-lee.tistory.com/48

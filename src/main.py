@@ -7,7 +7,6 @@ from Step1_preprocess_and_predict.get_TWH_via_predAndRep import run_step1_allPor
 from Step2_calcSHAP.pipeline_SHAP import shap_to_db
 
 import os
-import joblib
 import pathlib
 import psycopg2
 import datetime
@@ -32,18 +31,14 @@ def save_to_outputDB(cfg: OmegaConf):
     today = cfg.str_time_ymd
     tomorrow = datetime.datetime.strptime(today, "%Y%m%d") + datetime.timedelta(days=1)
     tomorrow = datetime.datetime.strftime(tomorrow, "%Y%m%d")
-    day_aft_tmr = datetime.datetime.strptime(today, "%Y%m%d") + datetime.timedelta(days=2)
-    day_aft_tmr = datetime.datetime.strftime(day_aft_tmr, "%Y%m%d")
-    index = pd.date_range(f"{tomorrow} 010000", f"{day_aft_tmr} 000000", freq="1H")
+    index = pd.date_range(f"{today} 010000", f"{tomorrow} 000000", freq="1H")
 
     # dummy data of TWH, SHAP FIXME:
     for station in ["incheon", "janghang", "tongyeong"]:
         twh_path = f"{pathlib.Path(os.path.abspath('.'))}/save/meta/{cfg.str_time_ymd}/{station}_24pred_TWH.csv"
-        # twh_path = f"{pathlib.Path(os.path.abspath('.')).parent}/save/meta/{cfg.str_time_ymd}/{station}_24pred_TWH.csv"
 
         twh_fromAI = pd.read_csv(twh_path, index_col="timestamp")
         twh_fromAI.drop(columns=["Unnamed: 0"], inplace=True)
-        # twh_fromAI = joblib.load(twh_path)
         twh = twh_fromAI.values.tolist()[0]
 
         if station == "incheon":
@@ -80,13 +75,16 @@ def main(date_yesterday: str):
     3. get results from Step2
     4. upload some results to outputDB
     """
+    date_today = pd.Timedelta(1, unit="D") + pd.Timestamp(date_yesterday)
+    date_today_str = date_today.strftime("%Y%m%d")
+
     root_dir = pathlib.Path(os.path.abspath("."))  # .parent  # deploy path
-    # root_dir = pathlib.Path(os.path.abspath(".")).parent  # deploy path
 
-    cfg_base = OmegaConf.load(f"{root_dir}/conf/config.yaml")
+    cfg = OmegaConf.load(f"{root_dir}/conf/config.yaml")
 
-    cfg_base.str_time_ymd = f"{date_yesterday[:8]}"
-    cfg_base.root_dir = root_dir
+    cfg.str_yesterday = date_yesterday
+    cfg.str_time_ymd = date_today_str
+    cfg.root_dir = root_dir
 
     # ==========================================================================
     # get input data from Step0
@@ -96,10 +94,10 @@ def main(date_yesterday: str):
 
     # drop_table2() # output table 초기화
 
-    # api, 수치모델 자료 --> input table
-    generate_all_data(date_yesterday)
+    # api, 수치모델 자료 --> input table ========================================
+    generate_all_data(cfg)  # 어제날짜를 입력
 
-    load_from_db(f"{date_yesterday}00")
+    load_from_db(f"{date_today_str}00")  # 오늘날짜를 입력 ======================
     # input table --> meta
     # try:
     #     subprocess.run(
@@ -118,20 +116,24 @@ def main(date_yesterday: str):
     #     )
 
     # get TWH prediction results from Step1
-    run_step1_allPort(cfg_base)
+    run_step1_allPort(cfg)  # 시간에 오늘날짜 넣어야함 ==========================
 
-    # upload some results to outputDB
-    save_to_outputDB(cfg_base)
+    # upload some results to outputDB ==========================================
+    save_to_outputDB(cfg)
 
-    # get SHAP results from Step2 and save to the DB
-    shap_to_db(date_yesterday)
+    # get SHAP results from Step2 and save to the DB ===========================
+    shap_to_db(cfg)
 
     # TODO:FIXME:
     # load_from_DB에서 .replace 부분을 살펴보면, 수치모델있으면 대체하고, 없으면 -99로 채워넣음
     # FIXME: shap_rain을 계산에서 뺐음. 올해는 다시 집어넣기
 
     pgdb = psycopg2.connect(
-        database="tWH", user="cmk", password="ust21", host="192.168.121.234", port=5432
+        database=cfg.dbname,
+        user=cfg.user,
+        password=cfg.password,
+        host=cfg.host_product,
+        port=cfg.port,
     )
 
     sts = ["incheon", "janghang", "tongyeong"]
@@ -150,7 +152,6 @@ def main(date_yesterday: str):
         # SHAP 기록
         # 항 별로 한 csv파일에 기록
 
-        date_today = pd.Timedelta(1, unit="D") + pd.Timestamp(date_yesterday)
         idx_time_past = pd.date_range(
             date_yesterday, periods=25, freq="H", inclusive="right"
         )
@@ -159,9 +160,11 @@ def main(date_yesterday: str):
         )
 
         # 과거 실측조위
+        # FIXME: 왜 7월 31일로
         tide_obs = get_value_from_db(pgdb, "twh_input", "source='khoa_tide'", post_id)
         tide_obs.loc[idx_time_past].drop_duplicates()  # 과거~현재 자료
-        tide_obs = tide_obs.loc[~tide_obs.index.duplicated(keep="last")]  # !!! keep last해야지 마지막에 제대로 수정한 값을 가져올 수 있음
+        tide_obs = tide_obs.loc[~tide_obs.index.duplicated(keep="last")]
+        # !!! keep last해야지 마지막에 제대로 수정한 값을 가져올 수 있음
 
         # 인공지능 모델
         tide_AI = get_value_from_db(pgdb, "twh_outputs", "item_code='TWH'", post_id)
@@ -177,6 +180,7 @@ def main(date_yesterday: str):
         tide_astro = tide_astro.loc[~tide_astro.index.duplicated(keep="last")]
         tide_astro.rename(columns={"value": "tide_astro"}, inplace=True)
         # FIXME: twh_input, twh_inputs 구분이 필요없을거같은데 ?
+
         # SHAP
         shap_ws = get_value_from_db(
             pgdb, "twh_outputs", "item_code='SHAP_WIND_SPED'", post_id
@@ -233,11 +237,12 @@ if __name__ == "__main__":
     # yesterday = datetime.datetime.strftime(yesterday, "%Y%m%d")
     # main(yesterday)
 
+    # """
     df_july_site1 = pd.DataFrame()
     df_july_site2 = pd.DataFrame()
     df_july_site3 = pd.DataFrame()
 
-    dates_july = pd.date_range("20240630", periods=32, freq="D")
+    dates_july = pd.date_range("20240630", periods=32, freq="D")  # period=32
     dates_july = [datetime.datetime.strftime(item, "%Y%m%d") for item in dates_july]
     for one_day in dates_july:
         df_one_day_site1, df_one_day_site2, df_one_day_site3 = main(one_day)
@@ -255,3 +260,6 @@ if __name__ == "__main__":
     df_july_site1.to_csv("./df_july_incheon.csv", index=True)
     df_july_site2.to_csv("./df_july_janghang.csv", index=True)
     df_july_site3.to_csv("./df_july_tongyeong.csv", index=True)
+    # """
+
+    # # TODO: 모든날짜가 한 db에서 저장되는건 아닌가? 28일을 처리하면 1~27일은 사라지는듯?

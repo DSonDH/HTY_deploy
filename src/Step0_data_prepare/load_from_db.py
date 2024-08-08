@@ -317,12 +317,11 @@ def load_features(date:str, station:str):
     df.dropna(axis=0, inplace=True)
 
     df=df.replace(-99, np.NaN)
-    print(station)
-    print(df)
     df.fillna(method='ffill',inplace=True)
     df.fillna(method='bfill',inplace=True)
+    print(df)
 
-    index = df.index[(datetime.datetime.strptime(date, '%Y%m%d%H') == df['timestamp'])].values[0]
+    index = df.index[datetime.datetime.strptime(date, '%Y%m%d%H') == df['timestamp']].values[0]
     
     if station == 'incheon':
         result_0 = df.loc[index-6,['timestamp', 'ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1']]
@@ -434,13 +433,10 @@ def load_astro(date, station):
     return astro
         
 
-def load_from_db(date:str):
+def load_from_db(date_today:str):
     # try:
-    meta_date = date[:8]
-    meta_date = datetime.datetime.strptime(meta_date, "%Y%m%d") + datetime.timedelta(days=1)
-    meta_date = datetime.datetime.strftime(meta_date, "%Y%m%d")
     meta_path = (
-        str(pathlib.Path(os.path.abspath("."))) + f"/save/meta/{date[:8]}"
+        str(pathlib.Path(os.path.abspath("."))) + f"/save/meta/{date_today[:8]}"
     )
     # meta_path = str(pathlib.Path(os.path.abspath('.')).parent)+f'/save/meta/{date[:8]}'
 
@@ -449,17 +445,17 @@ def load_from_db(date:str):
 
     sts = ["incheon", "tongyeong", "janghang"]
     for st in sts:
-        result = load_features(f"{meta_date}00", st)
+        result = load_features(f"{date_today}", st)
         # print(r)
         
         # with open(f'{cur_dir.parent}/save/meta/{date[:8]}/{st}.pkl', 'wb') as f:
-        with open(f"{cur_dir}/save/meta/{date[:8]}/{st}.pkl", "wb") as f:
+        with open(f"{cur_dir}/save/meta/{date_today[:8]}/{st}.pkl", "wb") as f:
             pickle.dump(result, f)
         # result.to_csv(f"temp_{st}.csv")
-        r_astro = load_astro(f"{meta_date}00", st)
+        r_astro = load_astro(f"{date_today}", st)
 
         # with open(f'{cur_dir.parent}/save/meta/{date[:8]}/astro_{st}.pkl', 'wb') as f:
-        with open(f"{cur_dir}/save/meta/{date[:8]}/astro_{st}.pkl", "wb") as f:
+        with open(f"{cur_dir}/save/meta/{date_today[:8]}/astro_{st}.pkl", "wb") as f:
             pickle.dump(r_astro, f)
 
     # except KeyError:
