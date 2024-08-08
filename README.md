@@ -34,7 +34,7 @@ all python source codes are here
 (사내 ocean db에 샘플이 없어 쿼리, 소스코드 틀만 짜놓고 현업화시 에디터로 수정 필요함))
 
 2. code minor improvements
-  - FIXME: Windows 환경에서 module import가 안된다고 함. 왜그런지 디버깅 필요...
+  - FIXME: 외부 module import 도중에 sklearn이 numpy때문에 안되는듯함.
   - ~~data do not exist!" 안나와야될 때 나오고있는듯 함
   - db를 계속 정의하는게 맞나? argument로 동일한 개체를 넘겨주면 계속 새로 연결시도하는 오버헤드가 줄어들수도 있을 것 같음. global variable로 정의하던지?
   - load_from_DB에서 .replace 부분을 살펴보면, 수치모델있으면 대체하고, 없으면 -99로 채워넣음

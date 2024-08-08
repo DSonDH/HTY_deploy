@@ -1,16 +1,14 @@
 from typing import List, Union, Tuple
-from PIL import Image
 from omegaconf import OmegaConf
 
 import os
 import pathlib
-import optuna
 import numpy as np
 import pandas as pd
-import torchvision.transforms as transforms
 import warnings
 
-from tqdm.contrib.concurrent import process_map
+import sklearn
+
 from sklearn.preprocessing import (
     PowerTransformer,
     QuantileTransformer,
@@ -29,44 +27,6 @@ def logger(str_date_ymd: str, message: str) -> None:
         os.makedirs(log_path)
 
     open(f"{log_path}/{str_date_ymd}.txt", "a").write(f"{message}\n")
-
-
-# def log(date: str, text: str) -> None:
-#     log_path = str(pathlib.Path(os.path.abspath("."))) + "/save/log"  # deploy/log
-#     # log_path = str(pathlib.Path(os.path.abspath(".")).parent) + "/save/log" # deploy/log
-
-#     if os.path.isdir(log_path) == False:
-#         os.mkdir(log_path)
-#     open(f"{log_path}/r{date[2:]}.txt", "a").write(f"{text}\n")
-
-
-
-
-def get_intersection_fill_nan(df: pd.DataFrame, toi: pd.DatetimeIndex) -> pd.DataFrame:
-    """df에서 toi와 intersect하는 부분을 선택하고,
-    나머지 부분은 nan으로 채워서 df와 동일한 크기의 df를 반환한다.
-    """
-    new_df = df.copy()
-    new_df[:] = np.nan
-
-    itsct = df.index.intersection(toi)
-    new_df.loc[itsct] = df.loc[itsct]
-
-    return new_df
-
-
-def get_ordinary_time_indices(
-    time_from: str, time_to: str, exclude_events: list
-) -> pd.DatetimeIndex:
-    ordinary = pd.date_range(time_from, time_to, freq="60T")
-
-    for event in exclude_events:
-        for i, (t1, t2) in enumerate(event):
-            indices_to_remove = pd.date_range(t1, t2, freq="60T")
-            ordinary = ordinary.difference(indices_to_remove)
-
-    return ordinary
-
 
 def convert_pred_hours(pred_hour_cfg: List[Union[str, int]]) -> Union[int, np.ndarray]:
     """range나 category로 여러 시간대 표기한 것 시간 정보 뽑아내기.
@@ -119,58 +79,6 @@ class DotDict(dict):
 
     __setattr__ = dict.__setitem__
     __delattr__ = dict.__delitem__
-
-
-# class dotdict(dict):
-#     """dot.notation access to dictionary attributes
-#     it do not work in nested dictionary """
-#     __getattr__ = dict.get
-#     __setattr__ = dict.__setitem__
-#     __delattr__ = dict.__delitem__
-
-
-def logging_callback(
-    study: optuna.study.study.Study, frozen_trial: optuna.trial._trial.Trial
-) -> None:
-    previous_best_value = study.user_attrs.get("previous_best_value", None)
-    if previous_best_value != study.best_value:
-        study.set_user_attr("previous_best_value", study.best_value)
-        print(
-            "Trial {} finished with best value: {}. \n".format(
-                frozen_trial.number,
-                frozen_trial.value,
-            )
-        )
-
-
-def get_mean_std(path):
-    x = Image.open(path).convert("RGB")
-    x = np.array(x)
-    toTensor = transforms.ToTensor()  # 0 ~ 1 scale
-    x2 = np.array(toTensor(x))  # revert to ndarray
-
-    # dataset의 axis=1, 2에 대한 평균 산출
-    # dataset의 axis=1, 2에 대한 평균 산출
-    return np.mean(x2, axis=(1, 2)), np.std(x2, axis=(1, 2))
-
-
-def calculate_img_dataset_mean_std(dataset: list) -> tuple:
-    """모든 이미지 불러와서 mean, std 계산하고 평균치 반환"""
-
-    means_stds = process_map(get_mean_std, dataset, max_workers=10, chunksize=1)
-
-    mean_std = np.array(means_stds)
-    # r, g, b 채널에 대한 각각의 평균 산출
-    mean_r = mean_std[:, 0, 0].mean()
-    mean_g = mean_std[:, 0, 1].mean()
-    mean_b = mean_std[:, 0, 2].mean()
-
-    # r, g, b 채널에 대한 각각의 표준편차 산출
-    std_r = mean_std[:, 1, 0].mean()
-    std_g = mean_std[:, 1, 1].mean()
-    std_b = mean_std[:, 1, 2].mean()
-
-    return (mean_r, mean_g, mean_b), (std_r, std_g, std_b)
 
 
 def _get_fitted_transformer(data_train, fn_name: str) -> object:
