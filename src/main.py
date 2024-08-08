@@ -228,16 +228,69 @@ def main(date_yesterday: str):
     return list_df_allSite
 
 
+
+def main_debug(date_yesterday: str):
+    """deploy main code
+    새벽 00시 10분에 모델 돌리기 시작하기로 함.
+
+    1. get data from Step0
+    2. get results from Step1
+    3. get results from Step2
+    4. upload some results to outputDB
+    """
+    root_dir = pathlib.Path(os.path.abspath("."))  # .parent  # deploy path
+    # root_dir = pathlib.Path(os.path.abspath(".")).parent  # deploy path
+
+    cfg_base = OmegaConf.load(f"{root_dir}/conf/config.yaml")
+
+    cfg_base.str_time_ymd = f"{date_yesterday[:8]}"
+    cfg_base.root_dir = root_dir
+
+    # ==========================================================================
+    pgdb = psycopg2.connect(
+        database="tWH", user="cmk", password="ust21", host="192.168.121.234", port=5432
+    )
+
+    sts = ["incheon", "janghang", "tongyeong"]
+    list_df_allSite = []
+    for st in sts:
+        if st == "incheon":
+            post_id = "DT_0001"
+        elif st == "janghang":
+            post_id = "DT_0024"
+        elif st == "tongyeong":
+            post_id = "DT_0014"
+
+        date_today = pd.Timedelta(1, unit="D") + pd.Timestamp(date_yesterday)
+        idx_time_future = pd.date_range(
+            date_today, periods=25, freq="H", inclusive="right"
+        )
+
+        # 인공지능 모델
+        tide_AI = get_value_from_db(pgdb, "twh_outputs", "item_code='TWH'", post_id)
+        tide_AI = tide_AI.loc[idx_time_future]  # 미래자료
+        tide_AI = tide_AI.loc[~tide_AI.index.duplicated(keep="last")]
+
+        df_output = pd.DataFrame()
+        df_output["tide_AI"] = tide_AI["value"]
+
+        list_df_allSite.append(df_output)
+
+    return list_df_allSite
+
+
+
 if __name__ == "__main__":
     # yesterday = datetime.datetime.today() - datetime.timedelta(days=1)
     # yesterday = datetime.datetime.strftime(yesterday, "%Y%m%d")
     # main(yesterday)
 
+    # """
     df_july_site1 = pd.DataFrame()
     df_july_site2 = pd.DataFrame()
     df_july_site3 = pd.DataFrame()
 
-    dates_july = pd.date_range("20240630", periods=32, freq="D")
+    dates_july = pd.date_range("20240729", periods=3, freq="D")  # period=32
     dates_july = [datetime.datetime.strftime(item, "%Y%m%d") for item in dates_july]
     for one_day in dates_july:
         df_one_day_site1, df_one_day_site2, df_one_day_site3 = main(one_day)
@@ -255,3 +308,29 @@ if __name__ == "__main__":
     df_july_site1.to_csv("./df_july_incheon.csv", index=True)
     df_july_site2.to_csv("./df_july_janghang.csv", index=True)
     df_july_site3.to_csv("./df_july_tongyeong.csv", index=True)
+    # """
+    
+    # # TODO: 모든날짜가 한 db에서 저장되는건 아닌가? 28일을 처리하면 1~27일은 사라지는듯?
+    # # debug
+    # df_july_site1 = pd.DataFrame()
+    # df_july_site2 = pd.DataFrame()
+    # df_july_site3 = pd.DataFrame()
+
+    # dates_july = pd.date_range("20240630", periods=29, freq="D")  # period=32
+    # dates_july = [datetime.datetime.strftime(item, "%Y%m%d") for item in dates_july]
+    # for one_day in dates_july:
+    #     df_one_day_site1, df_one_day_site2, df_one_day_site3 = main_debug(one_day)
+    #     df_july_site1 = df_july_site1.combine_first(df_one_day_site1)
+    #     df_july_site2 = df_july_site2.combine_first(df_one_day_site2)
+    #     df_july_site3 = df_july_site3.combine_first(df_one_day_site3)
+
+    # df_july_site1.reset_index(inplace=True)
+    # df_july_site1.rename(columns={"index": "timestamp"}, inplace=True)
+    # df_july_site2.reset_index(inplace=True)
+    # df_july_site2.rename(columns={"index": "timestamp"}, inplace=True)
+    # df_july_site3.reset_index(inplace=True)
+    # df_july_site3.rename(columns={"index": "timestamp"}, inplace=True)
+
+    # df_july_site1.to_csv("./df_aionly_july_incheon.csv", index=True)
+    # df_july_site2.to_csv("./df_aionly_july_janghang.csv", index=True)
+    # df_july_site3.to_csv("./df_aionly_july_tongyeong.csv", index=True)

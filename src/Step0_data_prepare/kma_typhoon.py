@@ -138,7 +138,8 @@ def generate_kma_typhoon(date: str):
         # for i in text:
         #     i.split()
         df = pd.DataFrame(text)[0].str.split(expand=True)
-        df = df[[0,3,4,6,7,8,11,12]]
+        df = df[[0,3,4,6,7,8,11,12]]  # FIXME: api호출시 에러나면 여기서 out of index 발생
+        
         df.columns=['ft', 'seq', 'tmd', 'timestamp', 'lat', 'lon', 'ps', 'ws']
         df['ft']=df['ft'].astype('int')
         df['seq']=df['seq'].astype('int')
