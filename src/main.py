@@ -80,7 +80,7 @@ def main(date_yesterday: str):
     3. get results from Step2
     4. upload some results to outputDB
     """
-    root_dir = pathlib.Path(os.path.abspath("."))  # .parent  # deploy path
+    root_dir = pathlib.Path(os.path.abspath(".")).parent  # .parent  # deploy path
     # root_dir = pathlib.Path(os.path.abspath(".")).parent  # deploy path
 
     cfg_base = OmegaConf.load(f"{root_dir}/conf/config.yaml")

@@ -9,8 +9,8 @@ from Step0_data_prepare.kma_asos import generate_csv_kma_asos
 from Step0_data_prepare.hrfco_river import generate_csv_hrfco_river
 from Step0_data_prepare.kma_typhoon import generate_kma_typhoon
 
-from Step0_data_prepare.wrf_wsap import add_wrf
-from Step0_data_prepare.cww3_wh import add_cww3
+# from Step0_data_prepare.wrf_wsap import add_wrf
+# from Step0_data_prepare.cww3_wh import add_cww3
 
 
 user = "cmk"
