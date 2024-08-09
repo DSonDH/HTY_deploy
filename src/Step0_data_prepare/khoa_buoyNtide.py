@@ -8,7 +8,7 @@ import pandas as pd
 
 # from utils import logger
 # import logger
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text, REAL, insert, Table, MetaData
 
 
 user = "cmk"
@@ -17,6 +17,35 @@ host_product = "localhost"
 dbname = "tWH"
 port = "5432"
 table_name1 = "twh_inputs"
+
+from sqlalchemy import text
+
+def upsert_dataframe_to_db(dataframe, table_name, db_connection):
+    """
+    데이터프레임을 한 행씩 처리하여 UPSERT(INSERT ON CONFLICT) 작업을 수행하는 함수.
+
+    Parameters:
+    - dataframe: pandas DataFrame, 데이터베이스에 삽입할 데이터프레임.
+    - table_name: str, 데이터베이스의 테이블 이름.
+    - db_connection: sqlalchemy.engine.base.Connection, 데이터베이스 연결 객체.
+    """
+    for index, row in dataframe.iterrows():
+        upsert_query = text(f"""
+            INSERT INTO {table_name} (timestamp, source, obs_post_id, item_code, value)
+            VALUES (:timestamp, :source, :obs_post_id, :item_code, :value)
+            ON CONFLICT (timestamp, obs_post_id, item_code)
+            DO UPDATE SET value = EXCLUDED.value
+            WHERE EXCLUDED.value != -99;
+        """)
+
+        db_connection.execute(upsert_query, {
+            'timestamp': row['timestamp'],
+            'source': row['source'],
+            'obs_post_id': row['obs_post_id'],
+            'item_code': row['item_code'],
+            'value': row['value']
+        })
+    db_connection.commit()
 
 
 def generate_csv_khoa_buoyNtide(date: str):
@@ -166,7 +195,9 @@ def generate_csv_khoa_buoyNtide(date: str):
             # logger(date, f"khoa_buoyNtide.py_{site} wave height api 일부 결측")
 
         print(input_oWH)
-        input_oWH.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
+        #input_oWH.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
+        
+        upsert_dataframe_to_db(input_oWH, "twh_input", dbConnection1)
 
     except KeyError:
         print(f"khoa_buoyNtide.py_{site} wave height api 데이터 전체 결측")
@@ -218,7 +249,8 @@ def generate_csv_khoa_buoyNtide(date: str):
         input_oWH["item_code"] = "khoa_wh"
         input_oWH["value"] = oWH["khoa_wh"]
         print(input_oWH)
-        input_oWH.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
+        # input_oWH.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
+        upsert_dataframe_to_db(input_oWH, "twh_input", dbConnection1)
 
     # tidalBuWind
     url = f"http://www.khoa.go.kr/api/oceangrid/tidalBuWind/search.do?ServiceKey={service_key}&ObsCode=KG_0025&Date={date}&ResultType=json"
@@ -304,7 +336,9 @@ def generate_csv_khoa_buoyNtide(date: str):
         input_tWS["item_code"] = "khoa_ws"
         input_tWS["value"] = tWS["khoa_ws"]
         print(input_tWS)
-        input_tWS.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
+        # input_tWS.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
+        upsert_dataframe_to_db(input_tWS, "twh_input", dbConnection1)
+
     except KeyError:
         print(f"khoa_buoyNtide.py_{site} wind speed api 데이터 전체 결측")
         # logger(date, f"khoa_buoyNtide.py_{site} wind speed api 데이터 전체 결측")
@@ -355,7 +389,8 @@ def generate_csv_khoa_buoyNtide(date: str):
         input_tWS["item_code"] = "khoa_ws"
         input_tWS["value"] = tWS["khoa_ws"]
         print(input_tWS)
-        input_tWS.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
+        # input_tWS.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
+        upsert_dataframe_to_db(input_tWS, "twh_input", dbConnection1)
 
     url = f"http://www.khoa.go.kr/api/oceangrid/tidalBuAirPres/search.do?ServiceKey={service_key}&ObsCode=KG_0025&Date={date}&ResultType=json"
     response = requests.get(url, timeout=30)
@@ -440,7 +475,9 @@ def generate_csv_khoa_buoyNtide(date: str):
         input_tAP["item_code"] = "khoa_ap"
         input_tAP["value"] = tAP["khoa_ap"]
         print(input_tAP)
-        input_tAP.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
+        # input_tAP.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
+        upsert_dataframe_to_db(input_tAP, "twh_input", dbConnection1)
+
     except KeyError:
         print(f"khoa_buoyNtide.py_{site} air pressure api 데이터 전체 결측")
         # logger(date, f"khoa_buoyNtide.py_{site} air pressure api 데이터 전체 결측")
@@ -491,7 +528,8 @@ def generate_csv_khoa_buoyNtide(date: str):
         input_tAP["item_code"] = "khoa_ap"
         input_tAP["value"] = tAP["khoa_ap"]
         print(input_tAP)
-        input_tAP.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
+        # input_tAP.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
+        upsert_dataframe_to_db(input_tAP, "twh_input", dbConnection1)
 
     # FIXME: hard coding
     obsCode = ["DT_0001", "DT_0014", "DT_0024"]
@@ -585,9 +623,11 @@ def generate_csv_khoa_buoyNtide(date: str):
             input_tide["item_code"] = "khoa_tide"
             input_tide["value"] = tide["khoa_tide"]
             print(input_tide)
-            input_tide.to_sql(
-                "twh_input", dbConnection1, if_exists="append", index=False
-            )
+            # input_tide.to_sql(
+            #     "twh_input", dbConnection1, if_exists="append", index=False
+            # )
+            upsert_dataframe_to_db(input_tide, "twh_input", dbConnection1)
+
         except KeyError:
             print(f"khoa_buoyNtide.py_{code} tide api 데이터 전체 결측")
             # logger(date, f"khoa_buoyNtide.py_{code} tide api 데이터 전체 결측")
@@ -642,6 +682,7 @@ def generate_csv_khoa_buoyNtide(date: str):
             input_tide.to_sql(
                 "twh_input", dbConnection1, if_exists="append", index=False
             )
+            upsert_dataframe_to_db(input_tide, "twh_input", dbConnection1)
 
     for code in obsCode:
         url = f"http://www.khoa.go.kr/api/oceangrid/tideObsPre/search.do?ServiceKey={service_key2}&ObsCode={code}&Date={date}&ResultType=json"
@@ -742,9 +783,11 @@ def generate_csv_khoa_buoyNtide(date: str):
             input_tide_astro["item_code"] = "khoa_tide_astro"
             input_tide_astro["value"] = tide_pre["khoa_tide_astro"]
             print(input_tide_astro)
-            input_tide_astro.to_sql(
-                "twh_input", dbConnection1, if_exists="append", index=False
-            )
+            # input_tide_astro.to_sql(
+            #     "twh_input", dbConnection1, if_exists="append", index=False
+            # )
+            upsert_dataframe_to_db(input_tide_astro, "twh_input", dbConnection1)
+
         except KeyError:
             print(f"khoa_buoyNtide.py_{site} {code} tide_pre 데이터 전체 결측")
             # logger(date, f"khoa_buoyNtide.py_{site} {code} tide_pre 데이터 전체 결측")
@@ -796,11 +839,13 @@ def generate_csv_khoa_buoyNtide(date: str):
             input_tide_astro["item_code"] = "khoa_tide_astro"
             input_tide_astro["value"] = tide_pre["khoa_tide_astro"]
             print(input_tide_astro)
-            input_tide_astro.to_sql(
-                "twh_input", dbConnection1, if_exists="append", index=False
-            )
+            # input_tide_astro.to_sql(
+            #     "twh_input", dbConnection1, if_exists="append", index=False
+            # )
+            upsert_dataframe_to_db(input_tide_astro, "twh_input", dbConnection1)
 
     print("khoa_buoyNtide.py done")
+
 
 if __name__ == "__main__":
     generate_csv_khoa_buoyNtide(sys.argv[1])

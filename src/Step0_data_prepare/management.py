@@ -1,7 +1,8 @@
 import sys
 import psycopg2
 import subprocess
-import datetime
+
+from omegaconf import DictConfig, OmegaConf
 # from utils import logger
 from Step0_data_prepare.khoa_buoyNtide import generate_csv_khoa_buoyNtide
 from Step0_data_prepare.kma_buoy import generate_csv_kma_buoy
@@ -65,7 +66,9 @@ def drop_table2():
     conn.close()
 
 
-def generate_all_data(date: str) -> None:
+def generate_all_data(cfg: OmegaConf) -> None:
+    date = cfg.str_yesterday
+    
     err_lst = []
     # date='20231111'
     buoy_codes = ["22101", "22108", "22102", "22104", "22103"]

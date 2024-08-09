@@ -17,36 +17,33 @@ import joblib
 import pandas as pd
 import shap
 import numpy as np
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text, REAL
 import datetime
 import sys
 import pathlib
 
-user = "cmk"
-password = "ust21"
-host_product = "192.168.121.234"
-dbname = "tWH"
-port = "5432"
-table_name = "twh_inputs"
 
-alchemyEngine = create_engine(
-    "postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}".format(
-        dbname=dbname,
-        user=user,
-        host=host_product,
-        password=password,
-        port=port,
-        table_nm=table_name,
+def shap_to_db(cfg: OmegaConf):
+    alchemyEngine = create_engine(
+        "postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}".format(
+            dbname=cfg.dbname,
+            user=cfg.user,
+            host=cfg.host_product,
+            password=cfg.password,
+            port=cfg.port,
+            table_nm="twh_outputs",
+        )
     )
-)
 
-dbConnection = alchemyEngine.connect()
+    dbConnection = alchemyEngine.connect()
 
+    date = cfg.str_time_ymd
 
-def shap_to_db(date):
     root_dir = pathlib.Path(os.path.abspath("."))
     # root_dir = pathlib.Path(os.path.abspath(".")).parent
+    print("SHAP value extraction start!")
 
+    # FIXME: hard coding
     stations = ["incheon", "janghang", "tongyeong"]
 
     for station in stations:
@@ -376,17 +373,26 @@ def shap_to_db(date):
                 result["obs_post_id"] = "DT_0014"
             result["value"] = data_mm
 
-            tomorrow = datetime.datetime.strptime(date, "%Y%m%d") + datetime.timedelta(
-                days=1
-            )
-            tomorrow = datetime.datetime.strftime(tomorrow, "%Y%m%d")
             result["timestamp"] = datetime.datetime.strptime(
-                tomorrow, "%Y%m%d"
+                date, "%Y%m%d"
             ) + datetime.timedelta(hours=time_count)
             time_count = time_count + 1
-            # print(result)
-            result.to_sql("twh_outputs", dbConnection, if_exists="append", index=False)
+        
+            for index, row in result.iterrows():
+                upsert_query = text(f"""
+                    INSERT INTO twh_outputs (obs_post_id, item_code, value, timestamp)
+                    VALUES (:obs_post_id, :item_code, :value, :timestamp)
+                    ON CONFLICT (timestamp, obs_post_id, item_code)
+                    DO UPDATE SET value = EXCLUDED.value;
+                """)
 
+                dbConnection.execute(upsert_query, {
+                    'timestamp': row['timestamp'],
+                    'obs_post_id': row['obs_post_id'],
+                    'item_code': row['item_code'],
+                    'value': row['value']
+                })
+            dbConnection.commit()
 
 if __name__ == "__main__":
     shap_to_db(sys.argv[1])

@@ -26,8 +26,34 @@ import pandas as pd
 from datetime import datetime, timedelta
 warnings.simplefilter(action='ignore', category=FutureWarning) # FutureWarning 제거
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text, REAL
 
+def upsert_dataframe_to_db(dataframe, table_name, db_connection):
+    """
+    데이터프레임을 한 행씩 처리하여 UPSERT(INSERT ON CONFLICT) 작업을 수행하는 함수.
+
+    Parameters:
+    - dataframe: pandas DataFrame, 데이터베이스에 삽입할 데이터프레임.
+    - table_name: str, 데이터베이스의 테이블 이름.
+    - db_connection: sqlalchemy.engine.base.Connection, 데이터베이스 연결 객체.
+    """
+    for index, row in dataframe.iterrows():
+        upsert_query = text(f"""
+            INSERT INTO {table_name} (timestamp, source, obs_post_id, item_code, value)
+            VALUES (:timestamp, :source, :obs_post_id, :item_code, :value)
+            ON CONFLICT (timestamp, obs_post_id, item_code)
+            DO UPDATE SET value = EXCLUDED.value
+            WHERE EXCLUDED.value != -99;
+        """)
+
+        db_connection.execute(upsert_query, {
+            'timestamp': row['timestamp'],
+            'source': row['source'],
+            'obs_post_id': row['obs_post_id'],
+            'item_code': row['item_code'],
+            'value': row['value']
+        })
+    db_connection.commit()
 
 def generate_csv_kma_asos(date_start:str, id:int):
     user = 'cmk'
@@ -154,7 +180,8 @@ def generate_csv_kma_asos(date_start:str, id:int):
     else:
         input_df['item_code']='asos_rain1'
         input_df['value']=df['asos_rain1']
-    input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+    # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+    upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
     print(input_df)
 
 

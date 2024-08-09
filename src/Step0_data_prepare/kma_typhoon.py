@@ -6,13 +6,40 @@ import sys
 from functools import reduce
 import numpy as np
 import psycopg2
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text, REAL
 pd.set_option('mode.chained_assignment',  None)
 import warnings
 warnings.simplefilter(action='ignore', category=FutureWarning) # FutureWarning 제거
 
 # from utils import logger
 # import logger
+
+def upsert_dataframe_to_db(dataframe, table_name, db_connection):
+    """
+    데이터프레임을 한 행씩 처리하여 UPSERT(INSERT ON CONFLICT) 작업을 수행하는 함수.
+
+    Parameters:
+    - dataframe: pandas DataFrame, 데이터베이스에 삽입할 데이터프레임.
+    - table_name: str, 데이터베이스의 테이블 이름.
+    - db_connection: sqlalchemy.engine.base.Connection, 데이터베이스 연결 객체.
+    """
+    for index, row in dataframe.iterrows():
+        upsert_query = text(f"""
+            INSERT INTO {table_name} (timestamp, source, obs_post_id, item_code, value)
+            VALUES (:timestamp, :source, :obs_post_id, :item_code, :value)
+            ON CONFLICT (timestamp, obs_post_id, item_code)
+            DO UPDATE SET value = EXCLUDED.value
+            WHERE EXCLUDED.value != -99;
+        """)
+
+        db_connection.execute(upsert_query, {
+            'timestamp': row['timestamp'],
+            'source': row['source'],
+            'obs_post_id': row['obs_post_id'],
+            'item_code': row['item_code'],
+            'value': row['value']
+        })
+    db_connection.commit()
 
 def generate_kma_typhoon(date: str):
 
@@ -85,32 +112,38 @@ def generate_kma_typhoon(date: str):
             input_df['item_code']='typhoon_ap_0'
             input_df['value']=df_temp['typhoon_ap_0']
             input_df['source']=df_temp['source']+'_ap_0'
-            input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+            # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+            upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
             print(input_df)
             input_df['item_code']='typhoon_ap_12'
             input_df['value']=df_temp['typhoon_ap_12']
             input_df['source']=df_temp['source']+'_ap_12'
-            input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+            # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+            upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
             print(input_df)
             input_df['item_code']='typhoon_ap_24'
             input_df['value']=df_temp['typhoon_ap_24']
             input_df['source']=df_temp['source']+'_ap_24'
-            input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+            # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+            upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
             print(input_df)
             input_df['item_code']='typhoon_ws_0'
             input_df['value']=df_temp['typhoon_ws_0']
             input_df['source']=df_temp['source']+'_ws_0'
-            input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+            # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+            upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
             print(input_df)
             input_df['item_code']='typhoon_ws_12'
             input_df['value']=df_temp['typhoon_ws_12']
             input_df['source']=df_temp['source']+'_ws_12'
-            input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+            # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+            upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
             print(input_df)
             input_df['item_code']='typhoon_ws_24'
             input_df['value']=df_temp['typhoon_ws_24']
             input_df['source']=df_temp['source']+'_ws_24'
-            input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+            # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+            upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
             print(input_df)
         exit()
 
@@ -138,7 +171,8 @@ def generate_kma_typhoon(date: str):
         # for i in text:
         #     i.split()
         df = pd.DataFrame(text)[0].str.split(expand=True)
-        df = df[[0,3,4,6,7,8,11,12]]
+        df = df[[0,3,4,6,7,8,11,12]]  # FIXME: api호출시 에러나면 여기서 out of index 발생
+        
         df.columns=['ft', 'seq', 'tmd', 'timestamp', 'lat', 'lon', 'ps', 'ws']
         df['ft']=df['ft'].astype('int')
         df['seq']=df['seq'].astype('int')
@@ -270,32 +304,38 @@ def generate_kma_typhoon(date: str):
 
         input_df['item_code']='typhoon_ap_0'
         input_df['value']=target['typhoon_ap_0']
-        input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
         print(input_df)
         input_df['source']=target['source']+'_ap_12'
         input_df['item_code']='typhoon_ap_12'
         input_df['value']=target['typhoon_ap_12']
-        input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
         print(input_df)
         input_df['source']=target['source']+'_ap_24'
         input_df['item_code']='typhoon_ap_24'
         input_df['value']=target['typhoon_ap_24']
-        input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
         print(input_df)
         input_df['source']=target['source']+'_ws_0'
         input_df['item_code']='typhoon_ws_0'
         input_df['value']=target['typhoon_ws_0']
-        input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
         print(input_df)
         input_df['source']=target['source']+'_ws_12'
         input_df['item_code']='typhoon_ws_12'
         input_df['value']=target['typhoon_ws_12']
-        input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
         print(input_df)
         input_df['source']=target['source']+'_ws_24'
         input_df['item_code']='typhoon_ws_24'
         input_df['value']=target['typhoon_ws_24']
-        input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
         print(input_df)
 
 if __name__ == "__main__":

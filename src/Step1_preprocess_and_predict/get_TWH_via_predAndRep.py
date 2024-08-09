@@ -3,6 +3,7 @@ import os
 import joblib
 import pandas as pd
 import numpy as np
+import pathlib
 
 sys.path.append("../../")
 from typing import Union
@@ -23,7 +24,9 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     # prediction 단계
     print("Each feature 24hour prediciton start!")
 
-    list_all_models = os.listdir(f"./models/twh/")
+    root_dir= pathlib.Path(os.path.abspath(".")).parent
+
+    list_all_models = os.listdir(f"{root_dir}/HTY_deploy/models/twh/")
     cfg.exp_name = "predict_deploy"
     cfg.is_timeseries_forecast = True
     cfg.do_diff_input = True
@@ -56,10 +59,8 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
                 for item in list_all_models
                 if f"{cfg.station}" in item and feature in item
             ]
-            if len(sites) == 0:
-                logger(
-                    cfg.str_time_ymd, "riverHeight data do not exist!"
-                )  # FIXME: 안나와야될 때 나오고있는듯 함
+            if len(sites) == 0 and cfg.station == "janghang":
+                logger(cfg.str_time_ymd, "riverHeight data do not exist!")
 
         else:
             # buoyKMA 또는 buoyKHOA
@@ -80,9 +81,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
                 elif "solar" in feature:
                     pass
                 else:
-                    logger(
-                        cfg.str_time_ymd, "buoyKMA data do not exist!"
-                    )  # FIXME: 안나와야될 때 나오고있는듯 함
+                    logger(cfg.str_time_ymd, f"Data {feature} do not exist!")
 
         for idx_site, site in enumerate(sites):
             if cfg.station == "tongyeong" and "KHOA" in col:
@@ -279,11 +278,9 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
         df_residual[f"residual_infer{pred_idx + 1:02d}"] = infer_step4
 
     df_astro = joblib.load(
-        f"{cfg.root_dir}/save/meta/{cfg.str_time_ymd}/astro_{cfg.station}.pkl"
+        f"{cfg.root_dir}/HTY_deploy/save/meta/{cfg.str_time_ymd}/astro_{cfg.station}.pkl"
     )
     df_astro_val = df_astro.iloc[7:]["value"]
-
-    # FIXME: 왜 모델결과 안바꼈는지 코드보고 다시 생각하기
 
     # 예측 천문조값 합쳐야 함 !!
     df_TWH = df_residual.copy()
@@ -297,7 +294,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     # save
     df_TWH.reset_index(inplace=True)
     df_TWH.to_csv(
-        f"{cfg.root_dir}/save/meta/{cfg.str_time_ymd}/{cfg.station}_24pred_TWH.csv"
+        f"{cfg.root_dir}/HTY_deploy/save/meta/{cfg.str_time_ymd}/{cfg.station}_24pred_TWH.csv"
     )
 
 
@@ -309,7 +306,8 @@ def run_step1_allPort(cfg_base: OmegaConf) -> None:
     cfg_base.is_step4 = True
     cfg_base.pred_hours = ["range(1_24_1)"]
     cfg_base.pred_hours_decoded = convert_pred_hours(cfg_base.pred_hours)
-    cfg_base.meta_path = f"{cfg_base.root_dir}/save/meta"
+    # cfg_base.meta_path = f"{cfg_base.root_dir}/save/meta"
+    cfg_base.meta_path = f"{cfg_base.root_dir}/HTY_deploy/save/meta"
 
     # =================
     for station in cfg_base.stations:
