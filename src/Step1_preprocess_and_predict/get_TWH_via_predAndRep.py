@@ -306,7 +306,7 @@ def run_step1_allPort(cfg_base: OmegaConf) -> None:
     cfg_base.is_step4 = True
     cfg_base.pred_hours = ["range(1_24_1)"]
     cfg_base.pred_hours_decoded = convert_pred_hours(cfg_base.pred_hours)
-    # cfg_base.meta_path = f"{cfg_base.root_dir}/save/meta"
+    # # cfg_base.meta_path = f"{cfg_base.root_dir}/save/meta"
     cfg_base.meta_path = f"{cfg_base.root_dir}/HTY_deploy/save/meta"
 
     # =================
