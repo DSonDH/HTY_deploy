@@ -8,16 +8,16 @@ import sys
 
 user = "cmk"
 password = "ust21"
-host_product = "192.168.121.234"
+host = "192.168.121.234"
 dbname = "tWH"
 port = "5432"
-table_name = "twh_inputs"
+table_name = "twh_input"
 
 alchemyEngine = create_engine(
     "postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}".format(
         dbname=dbname,
         user=user,
-        host=host_product,
+        host=host,
         password=password,
         port=port,
         table_nm=table_name,

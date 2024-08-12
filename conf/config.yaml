@@ -21,6 +21,9 @@ lat_lon_dict:
 
 user : cmk
 password : ust21
-host_product : localhost # 192.168.121.234
+host : localhost # 192.168.121.234
 dbname : tWH
 port: 5432
+
+input_table_name: twh_input
+output_table_name: twh_outputs

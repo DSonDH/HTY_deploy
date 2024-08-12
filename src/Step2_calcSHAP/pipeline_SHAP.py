@@ -17,7 +17,7 @@ import joblib
 import pandas as pd
 import shap
 import numpy as np
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text, REAL
 import datetime
 import sys
 import pathlib
@@ -28,7 +28,7 @@ def shap_to_db(cfg: OmegaConf):
         "postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}".format(
             dbname=cfg.dbname,
             user=cfg.user,
-            host=cfg.host_product,
+            host=cfg.host,
             password=cfg.password,
             port=cfg.port,
             table_nm="twh_outputs",
@@ -37,16 +37,13 @@ def shap_to_db(cfg: OmegaConf):
 
     dbConnection = alchemyEngine.connect()
 
-    date = cfg.str_time_ymd
+    date = cfg.str_date_ymdh
 
     root_dir = pathlib.Path(os.path.abspath("."))
     # root_dir = pathlib.Path(os.path.abspath(".")).parent
     print("SHAP value extraction start!")
 
-    # FIXME: hard coding
-    stations = ["incheon", "janghang", "tongyeong"]
-
-    for station in stations:
+    for station in cfg.stations:
         time_count = 1
         model_path = f"{root_dir}/models/twh/reproduce_{station}_allSite_residual.h5"
         model = joblib.load(model_path)
@@ -374,11 +371,30 @@ def shap_to_db(cfg: OmegaConf):
             result["value"] = data_mm
 
             result["timestamp"] = datetime.datetime.strptime(
-                date, "%Y%m%d"
+                date, "%Y%m%d%H"
             ) + datetime.timedelta(hours=time_count)
             time_count = time_count + 1
-            # print(result)
-            result.to_sql("twh_outputs", dbConnection, if_exists="append", index=False)
+
+            for index, row in result.iterrows():
+                upsert_query = text(
+                    f"""
+                    INSERT INTO twh_outputs (obs_post_id, item_code, value, timestamp)
+                    VALUES (:obs_post_id, :item_code, :value, :timestamp)
+                    ON CONFLICT (timestamp, obs_post_id, item_code)
+                    DO UPDATE SET value = EXCLUDED.value;
+                """
+                )
+
+                dbConnection.execute(
+                    upsert_query,
+                    {
+                        "timestamp": row["timestamp"],
+                        "obs_post_id": row["obs_post_id"],
+                        "item_code": row["item_code"],
+                        "value": row["value"],
+                    },
+                )
+            dbConnection.commit()
 
 
 if __name__ == "__main__":

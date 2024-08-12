@@ -1,60 +1,16 @@
 from utils import logger
 from omegaconf import OmegaConf
-from sqlalchemy import create_engine
-from Step0_data_prepare.management import drop_table1, generate_all_data
+from Step0_data_prepare.management import drop_table1, drop_table2, generate_all_data
 from Step0_data_prepare.load_from_db import load_from_db
 from Step1_preprocess_and_predict.get_TWH_via_predAndRep import run_step1_allPort
 from Step2_calcSHAP.pipeline_SHAP import shap_to_db
 
+import sys
 import os
 import pathlib
 import psycopg2
-import datetime
 import subprocess
 import pandas as pd
-
-
-def save_to_outputDB(cfg: OmegaConf):
-    # new_connection1 = (
-    #     f"dbname={cfg.dbname} user={cfg.user} host={cfg.host_product} "
-    #     + f"password={cfg.password} port={cfg.port}"
-    # )
-    alchemyEngine = create_engine(
-        f"postgresql+psycopg2://{cfg.user}:{cfg.password}@{cfg.host_product}:{cfg.port}/{cfg.dbname}"
-    )
-    try:
-        dbConnection = alchemyEngine.connect()
-    except:
-        logger("20240122", "main.py -> output DB connection failed!")
-
-    # 날짜 설정
-    today = cfg.str_time_ymd
-    tomorrow = datetime.datetime.strptime(today, "%Y%m%d") + datetime.timedelta(days=1)
-    tomorrow = datetime.datetime.strftime(tomorrow, "%Y%m%d")
-    index = pd.date_range(f"{today} 010000", f"{tomorrow} 000000", freq="1H")
-
-    # dummy data of TWH, SHAP FIXME:
-    for station in ["incheon", "janghang", "tongyeong"]:
-        twh_path = f"{pathlib.Path(os.path.abspath('.'))}/save/meta/{cfg.str_time_ymd}/{station}_24pred_TWH.csv"
-
-        twh_fromAI = pd.read_csv(twh_path, index_col="timestamp")
-        twh_fromAI.drop(columns=["Unnamed: 0"], inplace=True)
-        twh = twh_fromAI.values.tolist()[0]
-
-        if station == "incheon":
-            st = "DT_0001"
-        elif station == "janghang":
-            st = "DT_0024"
-        elif station == "tongyeong":
-            st = "DT_0014"
-
-        data_twh = [[st, "TWH", twh[i], index[i]] for i in range(24)]
-        df_twh = pd.DataFrame(
-            index=index,
-            data=data_twh,
-            columns=["obs_post_id", "item_code", "value", "timestamp"],
-        )
-        df_twh.to_sql("twh_outputs", dbConnection, if_exists="append", index=False)
 
 
 def get_value_from_db(pgdb, kwd: str, kwd2: str, post_id: str) -> pd.DataFrame:
@@ -66,7 +22,8 @@ def get_value_from_db(pgdb, kwd: str, kwd2: str, post_id: str) -> pd.DataFrame:
     return output
 
 
-def main(date_yesterday: str):
+def main(date: str):
+    # date_yesterday = input_date[:-2]
     """deploy main code
     새벽 00시 10분에 모델 돌리기 시작하기로 함.
 
@@ -75,29 +32,40 @@ def main(date_yesterday: str):
     3. get results from Step2
     4. upload some results to outputDB
     """
-    date_today = pd.Timedelta(1, unit="D") + pd.Timestamp(date_yesterday)
-    date_today_str = date_today.strftime("%Y%m%d")
+    date_today = pd.Timedelta(1, unit="D") + pd.Timestamp(date[:-2])
 
-    root_dir = pathlib.Path(os.path.abspath("."))  # .parent  # deploy path
+    # date_now_hh = pd.Timedelta(24, unit="H") + pd.Timestamp(date_yesterday[:-2])
+    # date_now_hh = pd.Timedelta(1, unit="D") + datetime.datetime.strptime(date_yesterday, "%Y%m%d%H")
+    # date_now_hh_str = date_now_hh.strftime("%Y%m%d%H")
 
-    cfg = OmegaConf.load(f"{root_dir}/conf/config.yaml")
+    root_dir = pathlib.Path(os.path.abspath(".")).parent  # deploy path
 
-    cfg.str_yesterday = date_yesterday
-    cfg.str_time_ymd = date_today_str
+    date_yesterday = pd.Timestamp(date[:-2]) - pd.Timedelta(1, unit="D")
+    date_yesterday_str = date_yesterday.strftime("%Y%m%d")
+
+    cfg = OmegaConf.load(f"{root_dir}/HTY_deploy/conf/config.yaml")
+    cfg.str_yesterday = date_yesterday_str
+    cfg.str_date_ymd = date[:-2]
+    cfg.str_date_ymdh = date
     cfg.root_dir = root_dir
 
     # ==========================================================================
+
     # get input data from Step0
 
+    # """
     # 전날 input, output table 초기화
     drop_table1()  # input table 초기화
-
-    # drop_table2() # output table 초기화
+    drop_table2()  # output table 초기화
 
     # api, 수치모델 자료 --> input table ========================================
     generate_all_data(cfg)  # 어제날짜를 입력
+    # load_from_db(f"{date_today_str}00")  # 오늘날짜 입력 ======================
+    print(date)
 
-    load_from_db(f"{date_today_str}00")  # 오늘날짜를 입력 ======================
+    load_from_db(f"{date}")  # 지금날짜,시간 입력 ======================
+    # """
+
     # input table --> meta
     # try:
     #     subprocess.run(
@@ -115,30 +83,26 @@ def main(date_yesterday: str):
     #         )
     #     )
 
+    # """
     # get TWH prediction results from Step1
     run_step1_allPort(cfg)  # 시간에 오늘날짜 넣어야함 ==========================
 
-    # upload some results to outputDB ==========================================
-    save_to_outputDB(cfg)
-
-    # get SHAP results from Step2 and save to the DB ===========================
+    # # get SHAP results from Step2 and save to the DB ===========================
     shap_to_db(cfg)
 
-    # TODO:FIXME:
-    # load_from_DB에서 .replace 부분을 살펴보면, 수치모델있으면 대체하고, 없으면 -99로 채워넣음
-    # FIXME: shap_rain을 계산에서 뺐음. 올해는 다시 집어넣기
+    # # TODO:FIXME:
+    # # load_from_DB에서 .replace 부분을 살펴보면, 수치모델있으면 대체하고, 없으면 -99로 채워넣음
+    # # FIXME: shap_rain을 계산에서 뺐음. 올해는 다시 집어넣기
 
     pgdb = psycopg2.connect(
         database=cfg.dbname,
         user=cfg.user,
         password=cfg.password,
-        host=cfg.host_product,
+        host=cfg.host,
         port=cfg.port,
     )
 
-    sts = ["incheon", "janghang", "tongyeong"]
-    list_df_allSite = []
-    for st in sts:
+    for st in cfg.stations:
         if st == "incheon":
             post_id = "DT_0001"
         elif st == "janghang":
@@ -146,21 +110,20 @@ def main(date_yesterday: str):
         elif st == "tongyeong":
             post_id = "DT_0014"
 
-        # 실측조위 기록
-        # 인공지능 예측 기록
-        # 예측조위 기록
-        # SHAP 기록
-        # 항 별로 한 csv파일에 기록
-
-        idx_time_past = pd.date_range(
-            date_yesterday, periods=25, freq="H", inclusive="right"
-        )
+        datetime = pd.to_datetime(date, format="%Y%m%d%H")
         idx_time_future = pd.date_range(
-            date_today, periods=25, freq="H", inclusive="right"
+            datetime, periods=25, freq="H", inclusive="right"
         )
+
+        datetime_past = datetime - pd.Timedelta(1, unit="D")
+        idx_time_past = pd.date_range(
+            datetime_past, periods=25, freq="H", inclusive="right"
+        )
+
+        # SELECT * FROM public.twh_outputs WHERE obs_post_id='DT_0001' AND item_code='TWH'
+        # ORDER BY obs_post_id ASC, item_code ASC, "timestamp" ASC
 
         # 과거 실측조위
-        # FIXME: 왜 7월 31일로
         tide_obs = get_value_from_db(pgdb, "twh_input", "source='khoa_tide'", post_id)
         tide_obs.loc[idx_time_past].drop_duplicates()  # 과거~현재 자료
         tide_obs = tide_obs.loc[~tide_obs.index.duplicated(keep="last")]
@@ -179,57 +142,32 @@ def main(date_yesterday: str):
         tide_astro = tide_astro.loc[idx_time_future]
         tide_astro = tide_astro.loc[~tide_astro.index.duplicated(keep="last")]
         tide_astro.rename(columns={"value": "tide_astro"}, inplace=True)
-        # FIXME: twh_input, twh_inputs 구분이 필요없을거같은데 ?
-
-        # SHAP
-        shap_ws = get_value_from_db(
-            pgdb, "twh_outputs", "item_code='SHAP_WIND_SPED'", post_id
-        )
-        shap_ws = shap_ws.loc[idx_time_future]
-        shap_ws = shap_ws.loc[~shap_ws.index.duplicated(keep="last")]
-        shap_ws = shap_ws.rename(columns={"value": "shap_ws"})
-
-        shap_ap = get_value_from_db(
-            pgdb, "twh_outputs", "item_code='SHAP_AIR_PRES'", post_id
-        )
-        shap_ap = shap_ap.loc[idx_time_future]
-        shap_ap = shap_ap.loc[~shap_ap.index.duplicated(keep="last")]
-        shap_ap = shap_ap.rename(columns={"value": "shap_ap"})
-
-        shap_wh = get_value_from_db(
-            pgdb, "twh_outputs", "item_code='SHAP_WAVE_HEIGHT'", post_id
-        )
-        shap_wh = shap_wh.loc[idx_time_future]
-        shap_wh = shap_wh.loc[~shap_wh.index.duplicated(keep="last")]
-        shap_wh = shap_wh.rename(columns={"value": "shap_wh"})
-
-        shap_river = get_value_from_db(
-            pgdb, "twh_outputs", "item_code='SHAP_RIVER'", post_id
-        )
-        shap_river = shap_river.loc[idx_time_future]
-        shap_river = shap_river.loc[~shap_river.index.duplicated(keep="last")]
-        shap_river = shap_river.rename(columns={"value": "shap_river"})
-
-        shap_typhoon = get_value_from_db(
-            pgdb, "twh_outputs", "item_code='SHAP_TYPHOON'", post_id
-        )
-        shap_typhoon = shap_typhoon.loc[idx_time_future]
-        shap_typhoon = shap_typhoon.loc[~shap_typhoon.index.duplicated(keep="last")]
-        shap_typhoon = shap_typhoon.rename(columns={"value": "shap_typhoon"})
 
         df_output = pd.DataFrame()
         df_output["tide_obs"] = tide_obs["value"]
         df_output = pd.concat([df_output, tide_AI], axis=1)
         df_output = pd.concat([df_output, tide_astro], axis=1)
-        df_output = pd.concat([df_output, shap_ws], axis=1)
-        df_output = pd.concat([df_output, shap_ap], axis=1)
-        df_output = pd.concat([df_output, shap_wh], axis=1)
-        df_output = pd.concat([df_output, shap_river], axis=1)
-        df_output = pd.concat([df_output, shap_typhoon], axis=1)
 
-        list_df_allSite.append(df_output)
+        if not os.path.exists(f"save/output"):
+            os.makedirs(f"save/output")
 
-    return list_df_allSite
+        # csv update (덮어쓰기)
+        if os.path.exists(f"save/output/{st}.csv"):
+            df_origin = pd.read_csv(f"save/output/{st}.csv", index_col="timestamp")
+            df_origin.index = pd.to_datetime(df_origin.index)
+
+            for idx in df_output.index:
+                if idx > datetime:
+                    df_origin.loc[idx] = df_output.loc[idx]
+
+            df_origin.reset_index(inplace=True)
+            df_origin.rename(columns={"index": "timestamp"}, inplace=True)
+            df_origin.to_csv(f"save/output/{st}.csv", index=False)
+
+        else:
+            df_output.reset_index(inplace=True)
+            df_output.rename(columns={"index": "timestamp"}, inplace=True)
+            df_output.to_csv(f"save/output/{st}.csv", index=False)
 
 
 if __name__ == "__main__":
@@ -238,28 +176,17 @@ if __name__ == "__main__":
     # main(yesterday)
 
     # """
-    df_july_site1 = pd.DataFrame()
-    df_july_site2 = pd.DataFrame()
-    df_july_site3 = pd.DataFrame()
+    # print("python main.py <yyyymmddHH> 형태로 입력")
+    if len(sys.argv) == 2:
+        one_day = sys.argv[1]
+        try:
+            one_day = one_day[:10]
+        except:
+            print("시간이 yyyymmddHH 형식이 아닌 것 같습니다")
+            exit()
+    else:
+        print("ERROR: 하나의 인자가 필요합니다")
+        exit()
+        # one_day = "2024081209"  # 기본값
 
-    dates_july = pd.date_range("20240630", periods=32, freq="D")  # period=32
-    dates_july = [datetime.datetime.strftime(item, "%Y%m%d") for item in dates_july]
-    for one_day in dates_july:
-        df_one_day_site1, df_one_day_site2, df_one_day_site3 = main(one_day)
-        df_july_site1 = df_july_site1.combine_first(df_one_day_site1)
-        df_july_site2 = df_july_site2.combine_first(df_one_day_site2)
-        df_july_site3 = df_july_site3.combine_first(df_one_day_site3)
-
-    df_july_site1.reset_index(inplace=True)
-    df_july_site1.rename(columns={"index": "timestamp"}, inplace=True)
-    df_july_site2.reset_index(inplace=True)
-    df_july_site2.rename(columns={"index": "timestamp"}, inplace=True)
-    df_july_site3.reset_index(inplace=True)
-    df_july_site3.rename(columns={"index": "timestamp"}, inplace=True)
-
-    df_july_site1.to_csv("./df_july_incheon.csv", index=True)
-    df_july_site2.to_csv("./df_july_janghang.csv", index=True)
-    df_july_site3.to_csv("./df_july_tongyeong.csv", index=True)
-    # """
-
-    # # TODO: 모든날짜가 한 db에서 저장되는건 아닌가? 28일을 처리하면 1~27일은 사라지는듯?
+    main(one_day)

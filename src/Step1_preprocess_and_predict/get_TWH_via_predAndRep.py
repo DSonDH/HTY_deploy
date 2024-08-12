@@ -1,12 +1,13 @@
-import sys
 import os
 import joblib
 import pandas as pd
 import numpy as np
+import pathlib
+import datetime
 
-sys.path.append("../../")
 from typing import Union
 from omegaconf import DictConfig, OmegaConf
+from sqlalchemy import create_engine, text
 from .pipeline_inference import pipeline_inference
 from .pipeline_preprocess import pipeline_preprocess
 from utils import logger, convert_pred_hours
@@ -23,11 +24,13 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     # prediction 단계
     print("Each feature 24hour prediciton start!")
 
-    list_all_models = os.listdir(f"./models/twh/")
+    root_dir = pathlib.Path(os.path.abspath(".")).parent
+
+    list_all_models = os.listdir(f"{root_dir}/HTY_deploy/models/twh/")
     cfg.exp_name = "predict_deploy"
     cfg.is_timeseries_forecast = True
     cfg.do_diff_input = True
-    X_origin = joblib.load(f"{cfg.meta_path}/{cfg.str_time_ymd}/{cfg.station}.pkl")
+    X_origin = joblib.load(f"{cfg.meta_path}/{cfg.str_date_ymdh}/{cfg.station}.pkl")
 
     if (X_origin == -99.0).any().sum() > 0:
         print("There are missing values in the input data!")
@@ -48,7 +51,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
         if feature == "residual":
             sites = ["allSite"]
             if len(sites) == 0:
-                logger(cfg.str_time_ymd, "residual data do not exist!")
+                logger(cfg.str_date_ymdh, "residual data do not exist!")
 
         elif feature == "riverHeight":
             sites = [
@@ -57,7 +60,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
                 if f"{cfg.station}" in item and feature in item
             ]
             if len(sites) == 0 and cfg.station == "janghang":
-                logger(cfg.str_time_ymd, "riverHeight data do not exist!")
+                logger(cfg.str_date_ymdh, "riverHeight data do not exist!")
 
         else:
             # buoyKMA 또는 buoyKHOA
@@ -78,7 +81,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
                 elif "solar" in feature:
                     pass
                 else:
-                    logger(cfg.str_time_ymd, f"Data {feature} do not exist!")
+                    logger(cfg.str_date_ymdh, f"Data {feature} do not exist!")
 
         for idx_site, site in enumerate(sites):
             if cfg.station == "tongyeong" and "KHOA" in col:
@@ -126,13 +129,13 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
             X_predict_dict.update({f"{cfg.station}_{site}_{feature}": oneFeat_oneSite})
             if len(oneFeat_oneSite.columns) != 31:
                 logger(
-                    cfg.str_time_ymd,
+                    cfg.str_date_ymdh,
                     "input or inference time has missing informations!",
                 )
 
     joblib.dump(
         X_predict_dict,
-        f"{cfg.meta_path}/{cfg.str_time_ymd}/{cfg.station}_24Hpred.pkl",
+        f"{cfg.meta_path}/{cfg.str_date_ymdh}/{cfg.station}_24Hpred.pkl",
     )
 
     print("24H prediction result merging start!")
@@ -145,7 +148,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     cfg.pred_feature = "residual"
     cfg.pred_hour = 0
 
-    X_origin = joblib.load(f"{cfg.meta_path}/{cfg.str_time_ymd}/{cfg.station}.pkl")
+    X_origin = joblib.load(f"{cfg.meta_path}/{cfg.str_date_ymdh}/{cfg.station}.pkl")
 
     # 실제 reproduce 전처리 과정 중 하나 : 불필요한 입력 자료 제거
     column_select = []
@@ -257,7 +260,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
         # 해일고 예측 모델은 residual_lag00 없애야 함
         X_reproduce_tmp.drop(columns=["residual_lag00"], inplace=True)
         if X_reproduce_tmp.isna().any(axis=1).sum() != 0:
-            logger(cfg.str_time_ymd, "nan was generated from mysterious source")
+            logger(cfg.str_date_ymdh, "nan was generated from mysterious source")
 
         # metric calculation
         # 미래의 재현성능이니까, 현재의 재현정답을 shift시킨다.
@@ -275,7 +278,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
         df_residual[f"residual_infer{pred_idx + 1:02d}"] = infer_step4
 
     df_astro = joblib.load(
-        f"{cfg.root_dir}/save/meta/{cfg.str_time_ymd}/astro_{cfg.station}.pkl"
+        f"{cfg.root_dir}/HTY_deploy/save/meta/{cfg.str_date_ymdh}/astro_{cfg.station}.pkl"
     )
     df_astro_val = df_astro.iloc[7:]["value"]
 
@@ -291,7 +294,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     # save
     df_TWH.reset_index(inplace=True)
     df_TWH.to_csv(
-        f"{cfg.root_dir}/save/meta/{cfg.str_time_ymd}/{cfg.station}_24pred_TWH.csv"
+        f"{cfg.root_dir}/HTY_deploy/save/meta/{cfg.str_date_ymdh}/{cfg.station}_24pred_TWH.csv"
     )
 
 
@@ -303,7 +306,8 @@ def run_step1_allPort(cfg_base: OmegaConf) -> None:
     cfg_base.is_step4 = True
     cfg_base.pred_hours = ["range(1_24_1)"]
     cfg_base.pred_hours_decoded = convert_pred_hours(cfg_base.pred_hours)
-    cfg_base.meta_path = f"{cfg_base.root_dir}/save/meta"
+    # cfg_base.meta_path = f"{cfg_base.root_dir}/save/meta"
+    cfg_base.meta_path = f"{cfg_base.root_dir}/HTY_deploy/save/meta"
 
     # =================
     for station in cfg_base.stations:
@@ -318,3 +322,74 @@ def run_step1_allPort(cfg_base: OmegaConf) -> None:
             f"\n================ {station.upper()} AI model inference start! ================"
         )
         reproduce_using_prediction_readingLog(cfg)
+
+        # outputDB에 저장
+        # new_connection1 = (
+        #     f"dbname={cfg.dbname} user={cfg.user} host={cfg.host} "
+        #     + f"password={cfg.password} port={cfg.port}"
+        # )
+        alchemyEngine = create_engine(
+            f"postgresql+psycopg2://{cfg.user}:{cfg.password}@{cfg.host}:{cfg.port}/{cfg.dbname}"
+        )
+        try:
+            dbConnection = alchemyEngine.connect()
+        except:
+            logger("20240122", "main.py -> output DB connection failed!")
+
+        # 날짜 설정
+        now = cfg.str_date_ymdh
+        tomorrow = datetime.datetime.strptime(now, "%Y%m%d%H") + datetime.timedelta(
+            days=1
+        )
+        tomorrow = datetime.datetime.strftime(tomorrow, "%Y%m%d%H")
+
+        # dummy data of TWH, SHAP
+        index = pd.date_range(
+            f"{now[:-2]} {now[8:]}0000",
+            f"{tomorrow[:-2]} {tomorrow[8:]}0000",
+            freq="1H",
+        )
+        index = index[:-1]
+        index = index + pd.Timedelta(hours=1)
+        twh_path = f"{pathlib.Path(os.path.abspath('.'))}/save/meta/{now}/{station}_24pred_TWH.csv"
+        # twh_path = f"{cfg.root_dir}/HTY_deploy/save/meta/{cfg.str_date_ymdh}/{cfg.station}_24pred_TWH.csv"
+
+        twh_fromAI = pd.read_csv(twh_path, index_col="timestamp")
+        twh_fromAI.drop(columns=["Unnamed: 0"], inplace=True)
+        twh = twh_fromAI.values.tolist()[0]
+
+        if station == "incheon":
+            st = "DT_0001"
+        elif station == "janghang":
+            st = "DT_0024"
+        elif station == "tongyeong":
+            st = "DT_0014"
+
+        data_twh = [[st, "TWH", twh[i], index[i]] for i in range(24)]
+        df_twh = pd.DataFrame(
+            index=index,
+            data=data_twh,
+            columns=["obs_post_id", "item_code", "value", "timestamp"],
+        )
+        # df_twh.to_sql("twh_outputs", dbConnection, if_exists="append", index=False)
+
+        for index, row in df_twh.iterrows():
+            upsert_query = text(
+                f"""
+                INSERT INTO twh_outputs (obs_post_id, item_code, value, timestamp)
+                VALUES (:obs_post_id, :item_code, :value, :timestamp)
+                ON CONFLICT (timestamp, obs_post_id, item_code)
+                DO UPDATE SET value = EXCLUDED.value;
+            """
+            )
+
+            dbConnection.execute(
+                upsert_query,
+                {
+                    "timestamp": row["timestamp"],
+                    "obs_post_id": row["obs_post_id"],
+                    "item_code": row["item_code"],
+                    "value": row["value"],
+                },
+            )
+        dbConnection.commit()

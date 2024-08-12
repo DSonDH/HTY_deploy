@@ -436,7 +436,7 @@ def load_astro(date, station):
 def load_from_db(date_today:str):
     # try:
     meta_path = (
-        str(pathlib.Path(os.path.abspath("."))) + f"/save/meta/{date_today[:8]}"
+        str(pathlib.Path(os.path.abspath("."))) + f"/save/meta/{date_today}"
     )
     # meta_path = str(pathlib.Path(os.path.abspath('.')).parent)+f'/save/meta/{date[:8]}'
 
@@ -446,16 +446,17 @@ def load_from_db(date_today:str):
     sts = ["incheon", "tongyeong", "janghang"]
     for st in sts:
         result = load_features(f"{date_today}", st)
+        print(result)
         # print(r)
         
         # with open(f'{cur_dir.parent}/save/meta/{date[:8]}/{st}.pkl', 'wb') as f:
-        with open(f"{cur_dir}/save/meta/{date_today[:8]}/{st}.pkl", "wb") as f:
+        with open(f"{cur_dir}/save/meta/{date_today}/{st}.pkl", "wb") as f:
             pickle.dump(result, f)
         # result.to_csv(f"temp_{st}.csv")
         r_astro = load_astro(f"{date_today}", st)
 
         # with open(f'{cur_dir.parent}/save/meta/{date[:8]}/astro_{st}.pkl', 'wb') as f:
-        with open(f"{cur_dir}/save/meta/{date_today[:8]}/astro_{st}.pkl", "wb") as f:
+        with open(f"{cur_dir}/save/meta/{date_today}/astro_{st}.pkl", "wb") as f:
             pickle.dump(r_astro, f)
 
     # except KeyError:

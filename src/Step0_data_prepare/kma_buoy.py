@@ -17,11 +17,12 @@ https://data.kma.go.kr/data/sea/selectBuoyRltmList.do?pgmNo=52
 
 # 라이브러리
 import sys
+import time
 import requests
 import psycopg2
 import pandas as pd
 # from utils import logger
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text, REAL
 from datetime import datetime, timedelta
 
 user = "cmk"
@@ -31,6 +32,32 @@ dbname = "tWH"
 port = "5432"
 table_name = "twh_inputs"
 
+def upsert_dataframe_to_db(dataframe, table_name, db_connection):
+    """
+    데이터프레임을 한 행씩 처리하여 UPSERT(INSERT ON CONFLICT) 작업을 수행하는 함수.
+
+    Parameters:
+    - dataframe: pandas DataFrame, 데이터베이스에 삽입할 데이터프레임.
+    - table_name: str, 데이터베이스의 테이블 이름.
+    - db_connection: sqlalchemy.engine.base.Connection, 데이터베이스 연결 객체.
+    """
+    for index, row in dataframe.iterrows():
+        upsert_query = text(f"""
+            INSERT INTO {table_name} (timestamp, source, obs_post_id, item_code, value)
+            VALUES (:timestamp, :source, :obs_post_id, :item_code, :value)
+            ON CONFLICT (timestamp, obs_post_id, item_code)
+            DO UPDATE SET value = EXCLUDED.value
+            WHERE EXCLUDED.value != -99;
+        """)
+
+        db_connection.execute(upsert_query, {
+            'timestamp': row['timestamp'],
+            'source': row['source'],
+            'obs_post_id': row['obs_post_id'],
+            'item_code': row['item_code'],
+            'value': row['value']
+        })
+    db_connection.commit()
 
 def generate_csv_kma_buoy(date: str, id: int):
     new_connection = "dbname={dbname} user={user} host={host} password={password} port={port}".format(
@@ -73,6 +100,7 @@ def generate_csv_kma_buoy(date: str, id: int):
         # print(start_date, end_date)
         response = requests.get(url, timeout=60)
         content = response.text
+        # print(content)
         text = content.split("\n")
         text = [item for item in text if "#" not in item]
         text = [item.replace(" ", "").replace(",=", "").split(",") for item in text]
@@ -105,7 +133,8 @@ def generate_csv_kma_buoy(date: str, id: int):
         print(f"kma_buoy.py_{id}_{date} 연결 실패")
         # logger(date, f"kma_buoy.py_{id}_{date} 연결 실패")
 
-    # list_df.append(df)
+
+
     try:
         # df_result = pd.concat(list_df,ignore_index=True)
         df_result["시간"] = pd.to_datetime(df_result["시간"])
@@ -197,7 +226,7 @@ def generate_csv_kma_buoy(date: str, id: int):
         input_ws["obs_post_id"] = id
         input_ws["item_code"] = "kma_ws"
         input_ws["value"] = df_result["kma_ws"]
-        input_ws.to_sql("twh_input", dbConnection, if_exists="append", index=False)
+        # input_ws.to_sql("twh_input", dbConnection, if_exists="append", index=False)
 
         input_ap = pd.DataFrame()
         input_ap["timestamp"] = df_result["timestamp"]
@@ -205,7 +234,7 @@ def generate_csv_kma_buoy(date: str, id: int):
         input_ap["obs_post_id"] = id
         input_ap["item_code"] = "kma_ap"
         input_ap["value"] = df_result["kma_ap"]
-        input_ap.to_sql("twh_input", dbConnection, if_exists="append", index=False)
+        # input_ap.to_sql("twh_input", dbConnection, if_exists="append", index=False)
 
         input_wh = pd.DataFrame()
         input_wh["timestamp"] = df_result["timestamp"]
@@ -213,11 +242,15 @@ def generate_csv_kma_buoy(date: str, id: int):
         input_wh["obs_post_id"] = id
         input_wh["item_code"] = "kma_wh"
         input_wh["value"] = df_result["kma_wh"]
-        input_wh.to_sql("twh_input", dbConnection, if_exists="append", index=False)
+        # input_wh.to_sql("twh_input", dbConnection, if_exists="append", index=False)
 
         print(input_ws)
         print(input_ap)
         print(input_wh)
+
+        upsert_dataframe_to_db(input_ws, "twh_input", dbConnection)
+        upsert_dataframe_to_db(input_ap, "twh_input", dbConnection)
+        upsert_dataframe_to_db(input_wh, "twh_input", dbConnection)
 
     except:
         print(f"kma_buoy.py_{id} 데이터 전체 결측")
@@ -266,7 +299,7 @@ def generate_csv_kma_buoy(date: str, id: int):
         input_ws["obs_post_id"] = id
         input_ws["item_code"] = "kma_ws"
         input_ws["value"] = df_result["kma_ws"]
-        input_ws.to_sql("twh_input", dbConnection, if_exists="append", index=False)
+        # input_ws.to_sql("twh_input", dbConnection, if_exists="append", index=False)
 
         input_ap = pd.DataFrame()
         input_ap["timestamp"] = df_result["timestamp"]
@@ -274,7 +307,7 @@ def generate_csv_kma_buoy(date: str, id: int):
         input_ap["obs_post_id"] = id
         input_ap["item_code"] = "kma_ap"
         input_ap["value"] = df_result["kma_ap"]
-        input_ap.to_sql("twh_input", dbConnection, if_exists="append", index=False)
+        # input_ap.to_sql("twh_input", dbConnection, if_exists="append", index=False)
 
         input_wh = pd.DataFrame()
         input_wh["timestamp"] = df_result["timestamp"]
@@ -282,11 +315,15 @@ def generate_csv_kma_buoy(date: str, id: int):
         input_wh["obs_post_id"] = id
         input_wh["item_code"] = "kma_wh"
         input_wh["value"] = df_result["kma_wh"]
-        input_wh.to_sql("twh_input", dbConnection, if_exists="append", index=False)
+        # input_wh.to_sql("twh_input", dbConnection, if_exists="append", index=False)
 
         print(input_ws)
         print(input_ap)
         print(input_wh)
+        
+        upsert_dataframe_to_db(input_ws, "twh_input", dbConnection)
+        upsert_dataframe_to_db(input_ap, "twh_input", dbConnection)
+        upsert_dataframe_to_db(input_wh, "twh_input", dbConnection)
 
 
 if __name__ == "__main__":

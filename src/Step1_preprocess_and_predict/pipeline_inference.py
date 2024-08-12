@@ -20,40 +20,40 @@ def pipeline_inference(cfg: OmegaConf, X_obs: pd.DataFrame, meta: dict) -> any:
     if cfg.is_timeseries_forecast:
         if cfg.station == "incheon" and len(X_obs.columns) != 84:
             logger(
-                cfg.str_time_Ymd,
+                cfg.str_date_ymdh,
                 "pipeline_inference: 인천 predict할때 X칼럼갯수 84개가 아님!",
             )
         elif cfg.station == "janghang" and len(X_obs.columns) != 91:
             # meta갯수 일단 따로 뺀 갯수임1
             logger(
-                cfg.str_time_Ymd,
+                cfg.str_date_ymdh,
                 "pipeline_inference: 장항 predict할때 X칼럼갯수 91개가 아님!",
             )
         elif cfg.station == "tongyeong" and len(X_obs.columns) != 105:
             logger(
-                cfg.str_time_Ymd,
+                cfg.str_date_ymdh,
                 "pipeline_inference: 통영 predict할때 X칼럼갯수 개가 아님!",
             )
     else:
         if cfg.station == "incheon" and len(X_obs.columns) != 83:
             logger(
-                cfg.str_time_Ymd,
+                cfg.str_date_ymdh,
                 "pipeline_inference: 인천 predict할때 X칼럼갯수 83개가 아님!",
             )
         elif cfg.station == "janghang" and len(X_obs.columns) != 90:
             # meta갯수 일단 따로 뺀 갯수임1
             logger(
-                cfg.str_time_Ymd,
+                cfg.str_date_ymdh,
                 "pipeline_inference: 장항 predict할때 X칼럼갯수 90개가 아님!",
             )
         elif cfg.station == "tongyeong" and len(X_obs.columns) != 104:
             logger(
-                cfg.str_time_Ymd,
+                cfg.str_date_ymdh,
                 "pipeline_inference: 통영 predict할때 X칼럼갯수 개가 아님!",
             )
 
     if X_obs.ndim != 2:
-        logger(cfg.str_time_Ymd, "pipeline_inference: X_obs is not 2d data!")
+        logger(cfg.str_date_ymdh, "pipeline_inference: X_obs is not 2d data!")
 
     # filter X_obs
     column_select = []

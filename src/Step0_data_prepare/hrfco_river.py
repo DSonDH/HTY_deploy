@@ -22,10 +22,36 @@ import pandas as pd
 
 # from utils import logger
 from datetime import datetime, timedelta
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text, REAL
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
+def upsert_dataframe_to_db(dataframe, table_name, db_connection):
+    """
+    데이터프레임을 한 행씩 처리하여 UPSERT(INSERT ON CONFLICT) 작업을 수행하는 함수.
+
+    Parameters:
+    - dataframe: pandas DataFrame, 데이터베이스에 삽입할 데이터프레임.
+    - table_name: str, 데이터베이스의 테이블 이름.
+    - db_connection: sqlalchemy.engine.base.Connection, 데이터베이스 연결 객체.
+    """
+    for index, row in dataframe.iterrows():
+        upsert_query = text(f"""
+            INSERT INTO {table_name} (timestamp, source, obs_post_id, item_code, value)
+            VALUES (:timestamp, :source, :obs_post_id, :item_code, :value)
+            ON CONFLICT (timestamp, obs_post_id, item_code)
+            DO UPDATE SET value = EXCLUDED.value
+            WHERE EXCLUDED.value != -99;
+        """)
+
+        db_connection.execute(upsert_query, {
+            'timestamp': row['timestamp'],
+            'source': row['source'],
+            'obs_post_id': row['obs_post_id'],
+            'item_code': row['item_code'],
+            'value': row['value']
+        })
+    db_connection.commit()
 
 def generate_csv_hrfco_river(date:str):
     log_date=date
@@ -158,8 +184,10 @@ def generate_csv_hrfco_river(date:str):
         tot2['item_code']='hrfco_river2'
         print(tot1)
         print(tot2)
-        tot1.to_sql('twh_input',dbConnection,if_exists="append",index=False)
-        tot2.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        # tot1.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        # tot2.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        upsert_dataframe_to_db(tot1, "twh_input", dbConnection)
+        upsert_dataframe_to_db(tot2, "twh_input", dbConnection)
     except:
         print(f'hrfco_river.py_{date} 데이터 전체 결측')
         # logger(log_date,f'hrfco_river.py_{date} 데이터 전체 결측')
@@ -189,8 +217,10 @@ def generate_csv_hrfco_river(date:str):
         tot2['item_code']='hrfco_river2'
         print(tot1)
         print(tot2)
-        tot1.to_sql('twh_input',dbConnection,if_exists="append",index=False)
-        tot2.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        # tot1.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        # tot2.to_sql('twh_input',dbConnection,if_exists="append",index=False)
+        upsert_dataframe_to_db(tot1, "twh_input", dbConnection)
+        upsert_dataframe_to_db(tot2, "twh_input", dbConnection)
 
 if __name__ == '__main__':
     generate_csv_hrfco_river(sys.argv[1])

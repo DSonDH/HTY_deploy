@@ -3,6 +3,7 @@ env/
 venv
 
 # addons
+.cache
 .vscode
 
 # processed data
