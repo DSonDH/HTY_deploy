@@ -31,7 +31,6 @@ python src/main.py 2024081209
 save\output에 저장되는 항 별 csv파일에 관측조위, 인공지능이 예측한 조위, 천문조가 저장됨
 
 
-
 # project structure
 1. conf 
 configure for all works
