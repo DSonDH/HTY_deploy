@@ -3,13 +3,15 @@ written by Doo-Hwan Son, MinKi Chun
 
 # 특화 해양 예보 총수위 예측 현업화 프로젝트
 
-1. sea level(Strom Wave Height) prediction (time-series forecasting)
-Do prediction using observation features (24 hour with 1hour interval).
-Generate SHAP values for each prediction time
-save the result to a DB and csv
+1. Total Wave Height prediction (time-series forecasting)
+Do prediction using observation features (24 hours or 48 hours)
+Generate SHAP values for each prediction time, and save the result to a DB and csv
 
 
 # steps: 모듈설치 (인터넷이 가능해야함!)
+VSCode 등 IDLE설치  
+Miniconda 설치  
+
 git clone https://github.com/UST21RND/HTY_deploy.git
 conda remove --name hty --all
 conda create -n hty python=3.9
@@ -22,6 +24,8 @@ pip install -r requirements.txt
  - db primary key 설정
 
 # step2: 실행 
+hty_deploy 폴더로 이동  
+아래 명령어 실행
 ```python3
 conda activate hty
 python src/main.py 2024081209
