@@ -182,8 +182,8 @@ def generate_csv_hrfco_river(date:str):
         tot2['value']=tot['hrfco_river2']
         tot2['obs_post_id']='3012662'
         tot2['item_code']='hrfco_river2'
-        print(tot1)
-        print(tot2)
+        # print(tot1)
+        # print(tot2)
         # tot1.to_sql('twh_input',dbConnection,if_exists="append",index=False)
         # tot2.to_sql('twh_input',dbConnection,if_exists="append",index=False)
         upsert_dataframe_to_db(tot1, "twh_input", dbConnection)
@@ -215,8 +215,8 @@ def generate_csv_hrfco_river(date:str):
         tot2['value']=tot['hrfco_river2']
         tot2['obs_post_id']='3012662'
         tot2['item_code']='hrfco_river2'
-        print(tot1)
-        print(tot2)
+        # print(tot1)
+        # print(tot2)
         # tot1.to_sql('twh_input',dbConnection,if_exists="append",index=False)
         # tot2.to_sql('twh_input',dbConnection,if_exists="append",index=False)
         upsert_dataframe_to_db(tot1, "twh_input", dbConnection)

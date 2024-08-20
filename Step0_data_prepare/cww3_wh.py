@@ -58,7 +58,7 @@ def add_cww3(date:str):
             file = open(path)
         except:
             logger(date,f'wrf_{path}_수치모델 데이터 없음')
-        print(path)
+
         contents = file.read()
         file.close() # 파일을 닫아주는 라인
         map_lst=[]
@@ -115,7 +115,7 @@ def add_cww3(date:str):
         avg['value']=round(avg['value'],3)
         df=pd.concat([df,avg],axis=1)
         df.dropna(inplace=True)
-        print(df)
+        # print(df)
         df.to_sql('twh_input', dbConnection, if_exists="append", index=True)
 
 if __name__ == '__main__':

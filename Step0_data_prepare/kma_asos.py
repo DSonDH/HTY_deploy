@@ -182,7 +182,7 @@ def generate_csv_kma_asos(date_start:str, id:int):
         input_df['value']=df['asos_rain1']
     # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
     upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
-    print(input_df)
+    # print(input_df)
 
 
 if __name__ == '__main__':

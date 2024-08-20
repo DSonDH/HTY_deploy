@@ -114,42 +114,42 @@ def generate_kma_typhoon(date: str):
             input_df['source']=df_temp['source']+'_ap_0'
             # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
             upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
-            print(input_df)
+            # print(input_df)
             input_df['item_code']='typhoon_ap_12'
             input_df['value']=df_temp['typhoon_ap_12']
             input_df['source']=df_temp['source']+'_ap_12'
             # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
             upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
-            print(input_df)
+            # print(input_df)
             input_df['item_code']='typhoon_ap_24'
             input_df['value']=df_temp['typhoon_ap_24']
             input_df['source']=df_temp['source']+'_ap_24'
             # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
             upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
-            print(input_df)
+            # print(input_df)
             input_df['item_code']='typhoon_ws_0'
             input_df['value']=df_temp['typhoon_ws_0']
             input_df['source']=df_temp['source']+'_ws_0'
             # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
             upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
-            print(input_df)
+            # print(input_df)
             input_df['item_code']='typhoon_ws_12'
             input_df['value']=df_temp['typhoon_ws_12']
             input_df['source']=df_temp['source']+'_ws_12'
             # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
             upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
-            print(input_df)
+            # print(input_df)
             input_df['item_code']='typhoon_ws_24'
             input_df['value']=df_temp['typhoon_ws_24']
             input_df['source']=df_temp['source']+'_ws_24'
             # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
             upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
-            print(input_df)
+            # print(input_df)
         exit()
 
     df = pd.DataFrame(text)[0].str.split(expand=True)
     typhoon_lst = df[1].values.tolist()
-    print(typhoon_lst)
+    # print(typhoon_lst)
 
     # url = 'http://apis.data.go.kr/1360000/TyphoonInfoService/getTyphoonInfo'
     # params ={'serviceKey' : 'K6Oy9S7B%2FiG7nuBzA4vu%2F4RMUHd2mfO86KV1rwRHP25s4VQtNlVsBk8pMY%2Bu1ypU%2BfrpMF4dlYa0cGwPROS6Gw%3D%3D', 'pageNo' : '1', 'numOfRows' : '10', 'dataType' : 'XML', 'fromTmFc' : '20120928', 'toTmFc' : '20120928' }
@@ -158,7 +158,7 @@ def generate_kma_typhoon(date: str):
     period = []
     period_index=[]
     for i in range(len(typhoon_lst)):
-        print(f'태풍번호:{str(i+1)}')
+        # print(f'태풍번호:{str(i+1)}')
         wind_num = typhoon_lst[i]
         
         # url = f'https://apihub.kma.go.kr/api/typ01/url/typ_now.php?tm={year}&mode=1&disp=1&help=2&authKey={service_key}'
@@ -306,37 +306,37 @@ def generate_kma_typhoon(date: str):
         input_df['value']=target['typhoon_ap_0']
         # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
         upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
-        print(input_df)
+        # print(input_df)
         input_df['source']=target['source']+'_ap_12'
         input_df['item_code']='typhoon_ap_12'
         input_df['value']=target['typhoon_ap_12']
         # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
         upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
-        print(input_df)
+        # print(input_df)
         input_df['source']=target['source']+'_ap_24'
         input_df['item_code']='typhoon_ap_24'
         input_df['value']=target['typhoon_ap_24']
         # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
         upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
-        print(input_df)
+        # print(input_df)
         input_df['source']=target['source']+'_ws_0'
         input_df['item_code']='typhoon_ws_0'
         input_df['value']=target['typhoon_ws_0']
         # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
         upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
-        print(input_df)
+        # print(input_df)
         input_df['source']=target['source']+'_ws_12'
         input_df['item_code']='typhoon_ws_12'
         input_df['value']=target['typhoon_ws_12']
         # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
         upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
-        print(input_df)
+        # print(input_df)
         input_df['source']=target['source']+'_ws_24'
         input_df['item_code']='typhoon_ws_24'
         input_df['value']=target['typhoon_ws_24']
         # input_df.to_sql('twh_input',dbConnection,if_exists="append",index=False)
         upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
-        print(input_df)
+        # print(input_df)
 
 if __name__ == "__main__":
     generate_kma_typhoon(sys.argv[1])

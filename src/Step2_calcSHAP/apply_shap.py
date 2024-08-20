@@ -159,7 +159,6 @@ def output_db(date):
             )
         temp = temp.drop(0)
         temp = temp.fillna(0)
-        print(temp.shape)
 
         for reg in range(24):
             data_X = pd.DataFrame()
@@ -360,7 +359,7 @@ def output_db(date):
                 date[2:], "%y%m%d"
             ) + datetime.timedelta(hours=time_count)
             time_count = time_count + 1
-            print(result)
+            # print(result)
             result.to_sql("twh_outputs", dbConnection, if_exists="append", index=False)
 
 

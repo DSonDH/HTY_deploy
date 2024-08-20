@@ -73,7 +73,7 @@ def add_wrf(date:str):
             target_path=fol_path+file
 
     wrf = read_wrf(target_path)
-    print(datetime.datetime(1968,5,23,00,00,00)+datetime.timedelta(seconds=wrf[5][0]))
+    # print(datetime.datetime(1968,5,23,00,00,00)+datetime.timedelta(seconds=wrf[5][0]))
     # print(wrf[0])
     ws_lst=[]
     ap_lst=[]
@@ -116,8 +116,8 @@ def add_wrf(date:str):
         df_ap['value']=round(df_ap['value'],3)
         df_ap.dropna(inplace=True)
 
-        print(df_ws)
-        print(df_ap)
+        # print(df_ws)
+        # print(df_ap)
         df_ws.to_sql('twh_input', dbConnection, if_exists="append", index=False)
         df_ap.to_sql('twh_input', dbConnection, if_exists="append", index=False)
 

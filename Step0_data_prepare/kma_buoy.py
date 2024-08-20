@@ -244,9 +244,9 @@ def generate_csv_kma_buoy(date: str, id: int):
         input_wh["value"] = df_result["kma_wh"]
         # input_wh.to_sql("twh_input", dbConnection, if_exists="append", index=False)
 
-        print(input_ws)
-        print(input_ap)
-        print(input_wh)
+        # print(input_ws)
+        # print(input_ap)
+        # print(input_wh)
 
         upsert_dataframe_to_db(input_ws, "twh_input", dbConnection)
         upsert_dataframe_to_db(input_ap, "twh_input", dbConnection)
@@ -317,9 +317,9 @@ def generate_csv_kma_buoy(date: str, id: int):
         input_wh["value"] = df_result["kma_wh"]
         # input_wh.to_sql("twh_input", dbConnection, if_exists="append", index=False)
 
-        print(input_ws)
-        print(input_ap)
-        print(input_wh)
+        # print(input_ws)
+        # print(input_ap)
+        # print(input_wh)
         
         upsert_dataframe_to_db(input_ws, "twh_input", dbConnection)
         upsert_dataframe_to_db(input_ap, "twh_input", dbConnection)

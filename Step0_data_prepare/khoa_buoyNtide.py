@@ -197,7 +197,7 @@ def generate_csv_khoa_buoyNtide(date: str):
             print(f"khoa_buoyNtide.py_{site} wave height api 일부 결측")
             # logger(date, f"khoa_buoyNtide.py_{site} wave height api 일부 결측")
 
-        print(input_oWH)
+        # print(input_oWH)
         #input_oWH.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
         
         upsert_dataframe_to_db(input_oWH, "twh_input", dbConnection1)
@@ -251,7 +251,7 @@ def generate_csv_khoa_buoyNtide(date: str):
         input_oWH["obs_post_id"] = site
         input_oWH["item_code"] = "khoa_wh"
         input_oWH["value"] = oWH["khoa_wh"]
-        print(input_oWH)
+        # print(input_oWH)
         # input_oWH.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
         upsert_dataframe_to_db(input_oWH, "twh_input", dbConnection1)
 
@@ -338,7 +338,7 @@ def generate_csv_khoa_buoyNtide(date: str):
         input_tWS["obs_post_id"] = site
         input_tWS["item_code"] = "khoa_ws"
         input_tWS["value"] = tWS["khoa_ws"]
-        print(input_tWS)
+        # print(input_tWS)
         # input_tWS.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
         upsert_dataframe_to_db(input_tWS, "twh_input", dbConnection1)
 
@@ -391,7 +391,7 @@ def generate_csv_khoa_buoyNtide(date: str):
         input_tWS["obs_post_id"] = site
         input_tWS["item_code"] = "khoa_ws"
         input_tWS["value"] = tWS["khoa_ws"]
-        print(input_tWS)
+        # print(input_tWS)
         # input_tWS.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
         upsert_dataframe_to_db(input_tWS, "twh_input", dbConnection1)
 
@@ -477,7 +477,7 @@ def generate_csv_khoa_buoyNtide(date: str):
         input_tAP["obs_post_id"] = site
         input_tAP["item_code"] = "khoa_ap"
         input_tAP["value"] = tAP["khoa_ap"]
-        print(input_tAP)
+        # print(input_tAP)
         # input_tAP.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
         upsert_dataframe_to_db(input_tAP, "twh_input", dbConnection1)
 
@@ -530,7 +530,7 @@ def generate_csv_khoa_buoyNtide(date: str):
         input_tAP["obs_post_id"] = site
         input_tAP["item_code"] = "khoa_ap"
         input_tAP["value"] = tAP["khoa_ap"]
-        print(input_tAP)
+        # print(input_tAP)
         # input_tAP.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
         upsert_dataframe_to_db(input_tAP, "twh_input", dbConnection1)
 
@@ -625,7 +625,7 @@ def generate_csv_khoa_buoyNtide(date: str):
             input_tide["obs_post_id"] = code
             input_tide["item_code"] = "khoa_tide"
             input_tide["value"] = tide["khoa_tide"]
-            print(input_tide)
+            # print(input_tide)
             # input_tide.to_sql(
             #     "twh_input", dbConnection1, if_exists="append", index=False
             # )
@@ -681,7 +681,7 @@ def generate_csv_khoa_buoyNtide(date: str):
             input_tide["obs_post_id"] = code
             input_tide["item_code"] = "khoa_tide"
             input_tide["value"] = tide["khoa_tide"]
-            print(input_tide)
+            # print(input_tide)
             input_tide.to_sql(
                 "twh_input", dbConnection1, if_exists="append", index=False
             )
@@ -785,7 +785,7 @@ def generate_csv_khoa_buoyNtide(date: str):
             input_tide_astro["obs_post_id"] = code
             input_tide_astro["item_code"] = "khoa_tide_astro"
             input_tide_astro["value"] = tide_pre["khoa_tide_astro"]
-            print(input_tide_astro)
+            # print(input_tide_astro)
             # input_tide_astro.to_sql(
             #     "twh_input", dbConnection1, if_exists="append", index=False
             # )
@@ -841,7 +841,7 @@ def generate_csv_khoa_buoyNtide(date: str):
             input_tide_astro["obs_post_id"] = code
             input_tide_astro["item_code"] = "khoa_tide_astro"
             input_tide_astro["value"] = tide_pre["khoa_tide_astro"]
-            print(input_tide_astro)
+            # print(input_tide_astro)
             # input_tide_astro.to_sql(
             #     "twh_input", dbConnection1, if_exists="append", index=False
             # )

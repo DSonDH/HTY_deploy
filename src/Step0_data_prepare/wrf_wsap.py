@@ -116,8 +116,8 @@ def add_wrf(date:str):
         df_ap['value']=round(df_ap['value'],3)
         df_ap.dropna(inplace=True)
 
-        print(df_ws)
-        print(df_ap)
+        # print(df_ws)
+        # print(df_ap)
         df_ws.to_sql('twh_input', dbConnection, if_exists="append", index=False)
         df_ap.to_sql('twh_input', dbConnection, if_exists="append", index=False)
 

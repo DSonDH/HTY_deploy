@@ -32,6 +32,7 @@ def main(date: str):
     3. get results from Step2
     4. upload some results to outputDB
     """
+    print(f"Processing for : {date}")
     date_today = pd.Timedelta(1, unit="D") + pd.Timestamp(date[:-2])
 
     # date_now_hh = pd.Timedelta(24, unit="H") + pd.Timestamp(date_yesterday[:-2])
@@ -61,7 +62,6 @@ def main(date: str):
     # api, 수치모델 자료 --> input table ========================================
     generate_all_data(cfg)  # 어제날짜를 입력
     # load_from_db(f"{date_today_str}00")  # 오늘날짜 입력 ======================
-    print(date)
 
     load_from_db(f"{date}")  # 지금날짜,시간 입력 ======================
     # """
@@ -87,8 +87,8 @@ def main(date: str):
     # get TWH prediction results from Step1
     run_step1_allPort(cfg)  # 시간에 오늘날짜 넣어야함 ==========================
 
-    # # get SHAP results from Step2 and save to the DB ===========================
-    shap_to_db(cfg)
+    # get SHAP results from Step2 and save to the DB ===========================
+    # shap_to_db(cfg)
 
     # # TODO:FIXME:
     # # load_from_DB에서 .replace 부분을 살펴보면, 수치모델있으면 대체하고, 없으면 -99로 채워넣음
@@ -157,14 +157,20 @@ def main(date: str):
             df_origin.index = pd.to_datetime(df_origin.index)
 
             for idx in df_output.index:
-                if idx > datetime:
+                if idx in df_origin.index:
+                    for col in df_output.columns:
+                        if not pd.isna(df_output.loc[idx, col]):
+                            df_origin.loc[idx, col] = df_output.loc[idx, col]
+                else:
                     df_origin.loc[idx] = df_output.loc[idx]
 
+            df_origin.sort_index(inplace=True)
             df_origin.reset_index(inplace=True)
             df_origin.rename(columns={"index": "timestamp"}, inplace=True)
             df_origin.to_csv(f"save/output/{st}.csv", index=False)
 
         else:
+            df_origin.sort_index(inplace=True)
             df_output.reset_index(inplace=True)
             df_output.rename(columns={"index": "timestamp"}, inplace=True)
             df_output.to_csv(f"save/output/{st}.csv", index=False)

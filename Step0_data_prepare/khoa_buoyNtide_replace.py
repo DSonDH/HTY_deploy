@@ -72,19 +72,19 @@ def khoa(date, id):
     khoa_ws['source']='khoa_ws'
     khoa_ws['item_code']='khoa_ws'
     khoa_ws.to_sql('twh_input',dbConnection1,if_exists="append",index=False)
-    print(khoa_ws)
+    # print(khoa_ws)
 
     khoa_ap=tide['timestamp', 'khoa_ap', 'obs_post_id'].copy()
     khoa_ap['source']='khoa_ap'
     khoa_ap['item_code']='khoa_ap'
     khoa_ap.to_sql('twh_input',dbConnection1,if_exists="append",index=False)
-    print(khoa_ap)
+    # print(khoa_ap)
 
     khoa_wh=tide['timestamp', 'khoa_wh', 'obs_post_id'].copy()
     khoa_wh['source']='khoa_wh'
     khoa_wh['item_code']='khoa_wh'
     khoa_wh.to_sql('twh_input',dbConnection1,if_exists="append",index=False)
-    print(khoa_wh)
+    # print(khoa_wh)
 
 def tide(date, id):
     tomorrow2=datetime.datetime.strptime(date,'%Y%m%d')+datetime.timedelta(days=1)
@@ -114,7 +114,7 @@ def tide(date, id):
     tide.rename(columns={'TIDE_VAL':'value'},inplace=True)
     tide.to_sql('twh_input',dbConnection1,if_exists="append",index=False)
 
-    print(tide)
+    # print(tide)
 
 def tide_pre(date, id):
     tomorrow2=datetime.datetime.strptime(date,'%Y%m%d')+datetime.timedelta(days=2)
@@ -144,7 +144,7 @@ def tide_pre(date, id):
     tide_pre.rename(columns={'TIDE_PRE_VAL':'value'},inplace=True)
     tide_pre.to_sql('twh_input',dbConnection1,if_exists="append",index=False)
 
-    print(tide_pre)
+    # print(tide_pre)
 
 if __name__ == '__main__':
     khoa(sys.argv[1], 'KG_0025')

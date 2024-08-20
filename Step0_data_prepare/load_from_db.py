@@ -319,7 +319,7 @@ def load_features(date:str, station:str):
     df=df.replace(-99, np.NaN)
     df.fillna(method='ffill',inplace=True)
     df.fillna(method='bfill',inplace=True)
-    print(df)
+    # print(df)
 
     index = df.index[datetime.datetime.strptime(date, '%Y%m%d%H') == df['timestamp']].values[0]
     
@@ -446,7 +446,7 @@ def load_from_db(date_today:str):
     sts = ["incheon", "tongyeong", "janghang"]
     for st in sts:
         result = load_features(f"{date_today}", st)
-        print(result)
+        # print(result)
         # print(r)
         
         # with open(f'{cur_dir.parent}/save/meta/{date[:8]}/{st}.pkl', 'wb') as f:
