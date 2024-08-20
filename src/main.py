@@ -4,12 +4,14 @@ from Step0_data_prepare.management import drop_table1, drop_table2, generate_all
 from Step0_data_prepare.load_from_db import load_from_db
 from Step1_preprocess_and_predict.get_TWH_via_predAndRep import run_step1_allPort
 from Step2_calcSHAP.pipeline_SHAP import shap_to_db
+from sqlalchemy import create_engine, text, REAL
 
+import datetime
 import sys
 import os
 import pathlib
 import psycopg2
-import subprocess
+import numpy as np
 import pandas as pd
 
 
@@ -23,9 +25,10 @@ def get_value_from_db(pgdb, kwd: str, kwd2: str, post_id: str) -> pd.DataFrame:
 
 
 def main(date: str):
+
     # date_yesterday = input_date[:-2]
     """deploy main code
-    새벽 00시 10분에 모델 돌리기 시작하기로 함.
+    지정된 date 기준으로 과거자료 api로 수집, ai모델 예측, shap 계산, 결과 저장
 
     1. get data from Step0
     2. get results from Step1
@@ -152,37 +155,88 @@ def main(date: str):
             os.makedirs(f"save/output")
 
         # csv update (덮어쓰기)
-        if os.path.exists(f"save/output/{st}.csv"):
-            df_origin = pd.read_csv(f"save/output/{st}.csv", index_col="timestamp")
-            df_origin.index = pd.to_datetime(df_origin.index)
+        # if os.path.exists(f"save/output/{st}.csv"):
+        #     df_origin = pd.read_csv(f"save/output/{st}.csv", index_col="timestamp")
+        #     df_origin.index = pd.to_datetime(df_origin.index)
 
-            for idx in df_output.index:
-                if idx in df_origin.index:
-                    for col in df_output.columns:
-                        if not pd.isna(df_output.loc[idx, col]):
-                            df_origin.loc[idx, col] = df_output.loc[idx, col]
-                else:
-                    df_origin.loc[idx] = df_output.loc[idx]
+        #     for idx in df_output.index:
+        #         if idx in df_origin.index:
+        #             for col in df_output.columns:
+        #                 if not pd.isna(df_output.loc[idx, col]):
+        #                     df_origin.loc[idx, col] = df_output.loc[idx, col]
+        #         else:
+        #             df_origin.loc[idx] = df_output.loc[idx]
+        # else:
+        #     df_origin = df_output.copy(deep=True)
 
-            df_origin.sort_index(inplace=True)
-            df_origin.reset_index(inplace=True)
-            df_origin.rename(columns={"index": "timestamp"}, inplace=True)
-            df_origin.to_csv(f"save/output/{st}.csv", index=False)
+        df_origin = df_output.copy(deep=True)
+        if not os.path.exists(f"save/output/{date}"):
+            os.makedirs(f"save/output/{date}")
+        
+        df_origin.sort_index(inplace=True)
+        df_origin.reset_index(inplace=True)
+        df_origin.rename(columns={"index": "timestamp"}, inplace=True)
+        df_origin.to_csv(f"save/output/{date}/{st}.csv", index=False)
 
-        else:
-            df_origin.sort_index(inplace=True)
-            df_output.reset_index(inplace=True)
-            df_output.rename(columns={"index": "timestamp"}, inplace=True)
-            df_output.to_csv(f"save/output/{st}.csv", index=False)
+        # ========== 복합재난 db에 총해수위 예측 결과 저장 ========== 
+        user = "postgres"
+        password = "Aq123456p"
+        host_product = "192.168.10.23"
+        dbname = "cdms"
+        port = "50103"
+        table_name = "songdo_aitide_hour"
+
+        alchemyEngine = create_engine(
+            "postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}".format(
+                dbname=dbname,
+                user=user,
+                host=host_product,
+                password=password,
+                port=port,
+                table_nm=table_name,
+            )
+        )
+        dbConnection = alchemyEngine.connect()
+
+        df_db = pd.DataFrame()
+        df_db["obs_time"] = pd.to_datetime(df_origin["timestamp"])
+        # df_db["obs_post_id"] = post_id
+        df_db["ai_tide"] = df_origin["tide_AI"]
+        df_db.replace(np.nan, -99, inplace=True)
+
+        for index, row in df_db.iterrows():
+            upsert_query = text(
+                f"""
+                INSERT INTO {table_name} (obs_time, ai_tide)
+                VALUES (:obs_time, :ai_tide)
+            """
+                # ON CONFLICT (obs_time)
+                # DO UPDATE SET ai_tide = EXCLUDED.ai_tide
+                # WHERE EXCLUDED.ai_tide != -99;
+            )
+
+            dbConnection.execute(
+                upsert_query,
+                {
+                    "obs_time": row["obs_time"],
+                    # "obs_post_id": row["obs_post_id"],
+                    "ai_tide": row["ai_tide"],
+                },
+            )
+        dbConnection.commit()
 
 
 if __name__ == "__main__":
     # yesterday = datetime.datetime.today() - datetime.timedelta(days=1)
     # yesterday = datetime.datetime.strftime(yesterday, "%Y%m%d")
     # main(yesterday)
+    current_time = datetime.datetime.today()
+    current_time_str = datetime.datetime.strftime(current_time, "%Y%m%d%H")
+    main(current_time_str)
 
-    # """
+    """
     # print("python main.py <yyyymmddHH> 형태로 입력")
+
     if len(sys.argv) == 2:
         one_day = sys.argv[1]
         try:
@@ -196,3 +250,4 @@ if __name__ == "__main__":
         # one_day = "2024081209"  # 기본값
 
     main(one_day)
+    """
