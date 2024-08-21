@@ -1,12 +1,13 @@
-import pandas as pd
-from functools import reduce
+import sys
+import pickle
 import psycopg2
 import warnings
 warnings.filterwarnings(action='ignore')
 import datetime
 import numpy as np
-import sys
-import pickle
+import pandas as pd
+from omegaconf import OmegaConf
+from functools import reduce
 
 '''
 type1   (khoa_tide)     인천(DT_0001)   장항(DT_0024)   통영(DT_0014)
@@ -433,7 +434,8 @@ def load_astro(date, station):
     return astro
         
 
-def load_from_db(date_today:str):
+def load_from_db(cfg: OmegaConf):
+    date_today = cfg.str_date_ymdh
     # try:
     meta_path = (
         str(pathlib.Path(os.path.abspath("."))) + f"/save/meta/{date_today}"
@@ -443,8 +445,7 @@ def load_from_db(date_today:str):
     if os.path.isdir(meta_path) == False:
         os.makedirs(meta_path)
 
-    sts = ["incheon", "tongyeong", "janghang"]
-    for st in sts:
+    for st in cfg.stations:
         result = load_features(f"{date_today}", st)
         # print(result)
         # print(r)

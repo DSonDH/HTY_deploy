@@ -1,8 +1,9 @@
 # https://omegaconf.readthedocs.io/en/latest/usage.html#variable-interpolation
 # model 관련 설정, tuning 범위 설정 : 별도의 모델별 config에서 설정하고 나중에 합침.
 
-# stations: [incheon, janghang, tongyeong, ]  # FIXME:
-stations: [incheon ]  # FIXME:
+is_fieldWork: false  # FIXME: 내부적으로 결과 뽑으려면 false로 설정
+toi: 2024081700 # 2024081600
+stations: [incheon]  # main 코드에서 직접 컨트롤함. 여기서 귀찮게 설정 안해도 됨
 
 pred_features: [ap, ws, wh , residual, ] # ap, ws, wh , residual  # wp, 
 input_features: [ap, ws, wh , residual, rain, solarRadiation, riverHeight]

@@ -344,6 +344,8 @@ def generate_kma_typhoon(date: str):
         start_date=datetime.datetime.strptime(date,'%Y%m%d')+datetime.timedelta(hours=1)
         end_date=start_date+datetime.timedelta(hours=23)
         input_df=pd.DataFrame()
+        print("태풍정보: 오류 발생으로 인한 더미데이터 삽입")
+
         for pid in ['DT_0001', 'DT_0014', 'DT_0024']:
             input_df['timestamp']=pd.date_range(start_date,end_date,freq='H')
             input_df['item_code']='typhoon_ap_0'
@@ -351,7 +353,6 @@ def generate_kma_typhoon(date: str):
             input_df['value']=0
             input_df['source']='kma_typhoon_ap_0'
             upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
-            print("오류 발생으로 인한 더미데이터 삽입")
             # print(input_df)
             
             input_df['timestamp']=pd.date_range(start_date,end_date,freq='H')
@@ -360,7 +361,6 @@ def generate_kma_typhoon(date: str):
             input_df['value']=0
             input_df['source']='kma_typhoon_ap_12'
             upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
-            print("오류 발생으로 인한 더미데이터 삽입")
             # print(input_df)
             
             input_df['timestamp']=pd.date_range(start_date,end_date,freq='H')
@@ -369,7 +369,6 @@ def generate_kma_typhoon(date: str):
             input_df['value']=0
             input_df['source']='kma_typhoon_ap_24'
             upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
-            print("오류 발생으로 인한 더미데이터 삽입")
             # print(input_df)
             
             input_df['timestamp']=pd.date_range(start_date,end_date,freq='H')
@@ -378,7 +377,6 @@ def generate_kma_typhoon(date: str):
             input_df['value']=0
             input_df['source']='kma_typhoon_ws_0'
             upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
-            print("오류 발생으로 인한 더미데이터 삽입")
             # print(input_df)
             
             input_df['timestamp']=pd.date_range(start_date,end_date,freq='H')
@@ -387,7 +385,6 @@ def generate_kma_typhoon(date: str):
             input_df['value']=0
             input_df['source']='kma_typhoon_ws_12'
             upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
-            print("오류 발생으로 인한 더미데이터 삽입")
             # print(input_df)
 
             input_df['timestamp']=pd.date_range(start_date,end_date,freq='H')
@@ -396,7 +393,6 @@ def generate_kma_typhoon(date: str):
             input_df['value']=0
             input_df['source']='kma_typhoon_ws_24'
             upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
-            print("오류 발생으로 인한 더미데이터 삽입")
             # print(input_df)
 
 if __name__ == "__main__":
