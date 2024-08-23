@@ -3,7 +3,7 @@ from omegaconf import OmegaConf
 from Step0_data_prepare.management import drop_table1, drop_table2, generate_all_data
 from Step0_data_prepare.load_from_db import load_from_db
 from Step1_preprocess_and_predict.get_TWH_via_predAndRep import run_step1_allPort
-from Step2_calcSHAP.pipeline_SHAP import shap_to_db
+from Step2_calcSHAP_DL.pipeline_SHAP import shap_to_db
 from sqlalchemy import create_engine, text, REAL
 
 import datetime
@@ -122,6 +122,7 @@ def main(cfg: OmegaConf) -> None:
                         df_origin.loc[idx] = df_output.loc[idx]
             else:
                 df_origin = df_output.copy(deep=True)
+
             df_origin.tide_AI = df_origin.tide_AI.round(1)
             save_path = f"save/output"
 
@@ -141,6 +142,9 @@ def main(cfg: OmegaConf) -> None:
 
         # ========== 복합재난 db에 총해수위 예측 결과 저장 ==========
         if cfg.is_fieldWork:
+
+            # FIXME: 여기서 예외처리 flag받아서, 반환한 뒤에, main함수 다시 실행하도록 수정
+
             user = "postgres"
             password = "Aq123456p"
             host_product = "192.168.10.23"
@@ -200,10 +204,12 @@ if __name__ == "__main__":
     cfg = OmegaConf.load(f"{root_dir}/HTY_deploy/conf/config.yaml")
     cfg.root_dir = root_dir
 
+    times_to_process = []
     if cfg.is_fieldWork:
         # 현재시간 직접 구하기
         current_time = datetime.datetime.today()
         current_time_str = datetime.datetime.strftime(current_time, "%Y%m%d%H")
+        times_to_process.append(current_time_str)
         cfg.stations = ["incheon"]
     else:
         cfg.stations = ["incheon", "janghang", "tongyeong"]
@@ -214,34 +220,46 @@ if __name__ == "__main__":
             current_time_str = sys.argv[1]
             try:
                 current_time_str = current_time_str[:10]
+                times_to_process.append(current_time_str)
             except:
                 print("시간이 yyyymmddHH 형식이 아닌 것 같습니다")
                 exit()
         else:
-            if cfg.toi is not None:
-                current_time_str = str(cfg.toi)
-            else:
+            if cfg.toi is None:
                 print("ERROR: 하나의 인자가 필요합니다")
                 exit()
 
-    print(f"Processing for : {current_time_str}")
-    # date_now_hh = pd.Timedelta(24, unit="H") + pd.Timestamp(date_yesterday[:-2])
-    # date_now_hh = pd.Timedelta(1, unit="D") + datetime.datetime.strptime(date_yesterday, "%Y%m%d%H")
-    # date_now_hh_str = date_now_hh.strftime("%Y%m%d%H")
+            if "range" in cfg.toi:
+                # decode range into list
+                start_time = pd.to_datetime(
+                    cfg.toi.split(",")[0][-10:], format="%Y%m%d%H"
+                )
+                end_time = pd.to_datetime(cfg.toi.split(",")[1][:10], format="%Y%m%d%H")
+                times_decoded = pd.date_range(start_time, end_time, freq="D")
+                for time in times_decoded:
+                    times_to_process.append(time.strftime("%Y%m%d%H"))
 
-    date_yesterday = pd.Timestamp(current_time_str[:-2]) - pd.Timedelta(1, unit="D")
-    date_yesterday_str = date_yesterday.strftime("%Y%m%d")
+            else:
+                times_to_process.append(str(cfg.toi))
 
-    cfg.str_yesterday = date_yesterday_str
-    cfg.str_date_ymd = current_time_str[:-2]
-    cfg.str_date_ymdh = current_time_str
+    for current_time_str in times_to_process:
+        print(f"Processing for : {current_time_str}")
+        # date_now_hh = pd.Timedelta(24, unit="H") + pd.Timestamp(date_yesterday[:-2])
+        # date_now_hh = pd.Timedelta(1, unit="D") + datetime.datetime.strptime(date_yesterday, "%Y%m%d%H")
+        # date_now_hh_str = date_now_hh.strftime("%Y%m%d%H")
 
-    main(cfg)
+        date_yesterday = pd.Timestamp(current_time_str[:-2]) - pd.Timedelta(1, unit="D")
+        date_yesterday_str = date_yesterday.strftime("%Y%m%d")
 
-    # FIXME: cfg.is_fieldWork 유무에 따른 디버깅 한 뒤에, 오늘까지 백중사리시기 결과 뽑기
+        cfg.str_yesterday = date_yesterday_str
+        cfg.str_date_ymd = current_time_str[:-2]
+        cfg.str_date_ymdh = current_time_str
+
+        main(cfg)
+
     # TODO: db connection fail 예외처리
     # TODO: db에 올리다가 에러나는 경우 예외처리
     # data 받거나 올리거나 할 때 시간초과하면 에러나도록하고 예외처리하는 방법?
-    # 장성태 부사장님 지시: 작년 ML모델 입력자료를 시간이 아니라 분 / 10분단위로 
-    # 넣어서 결과 뽑아보라고 함. 좀 더 시간 조밀하게 보고싶어함. 
+    # 장성태 부사장님 지시: 작년 ML모델 입력자료를 시간이 아니라 분 / 10분단위로
+    # 넣어서 결과 뽑아보라고 함. 좀 더 시간 조밀하게 보고싶어함.
     # 입력값으로 만들 수는 있으나, 모델이 학습한 패턴이랑 달라져서 잘 나올지는 의문.

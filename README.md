@@ -52,10 +52,6 @@ trained models are here
 all python source codes are here
 
 ## TODO
-  - 1시간마다 돌아가도 문제없게 수정
-  - 결과표출을 경로 A에 Ymd_station.csv 형식으로 저장할까 함.  
-    경로A는 사용자입력으로 받도록 할까? 아님 하드코딩할까
-
 (작년에 하다만거: 바다누리에서 가져오던 자료를 ocean db에서 가져와 인풋테이블 삽입하도록 수정  
 (사내 ocean db에 샘플이 없어 쿼리, 소스코드 틀만 짜놓고 현업화시 에디터로 수정 필요함))
 
