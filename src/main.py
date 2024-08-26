@@ -2,7 +2,8 @@ from utils import logger
 from omegaconf import OmegaConf
 from Step0_data_prepare.management import drop_table1, drop_table2, generate_all_data
 from Step0_data_prepare.load_from_db import load_from_db
-from Step1_preprocess_and_predict.get_TWH_via_predAndRep import run_step1_allPort
+from Step1_preprocess_and_predict_ML.get_TWH_via_predAndRep import run_step1_allPort
+from Step1_2_preprocess_and_predict_DL.get_TWH_DL import run_step1_allPort_DL
 from Step2_calcSHAP_DL.pipeline_SHAP import shap_to_db
 from sqlalchemy import create_engine, text, REAL
 
@@ -34,14 +35,20 @@ def main(cfg: OmegaConf) -> None:
     drop_table1()  # input table 초기화
     drop_table2()  # output table 초기화
 
-    # api, 수치모델 자료 --> input table
-    generate_all_data(cfg)
+    # FIXME: DL api 현업화 하면서 하드코딩
+    if not cfg.is_fieldWork and cfg.toi == 2024082616:
+        pass
+    else:
 
-    # make model input from db
-    load_from_db(cfg)
+        # api, 수치모델 자료 --> input table
+        generate_all_data(cfg)
+
+        # make model input from db
+        load_from_db(cfg)
 
     # get TWH prediction results from Step1
-    run_step1_allPort(cfg)
+    # run_step1_allPort(cfg)
+    run_step1_allPort_DL(cfg)
 
     # get SHAP results from Step2 and save to the D
     # shap_to_db(cfg)
@@ -229,7 +236,7 @@ if __name__ == "__main__":
                 print("ERROR: 하나의 인자가 필요합니다")
                 exit()
 
-            if "range" in cfg.toi:
+            if isinstance(cfg.toi, str) and "range" in cfg.toi:
                 # decode range into list
                 start_time = pd.to_datetime(
                     cfg.toi.split(",")[0][-10:], format="%Y%m%d%H"

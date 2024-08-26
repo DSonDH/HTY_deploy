@@ -2,17 +2,15 @@ import os
 import torch
 import joblib
 import pandas as pd
-import numpy as np
 import pathlib
 import datetime
+import joblib
 
-from typing import Union
 from omegaconf import DictConfig, OmegaConf
 from sqlalchemy import create_engine, text
-from .pipeline_inference import pipeline_inference
-from utils import logger, convert_pred_hours
-from utils_train import get_evaluation_results_with_y, load_model
+from utils_dl import load_model
 from model.load_model import get_estimator
+
 
 def select_and_inverseTransform(cfg, infer, gt, dataset):
     # many-to-one이지만 마지막 차원이 살아있음
@@ -35,84 +33,67 @@ def select_and_inverseTransform(cfg, infer, gt, dataset):
     return infer_rescaled, gt_rescaled
 
 
-def run_step1_allPort(cfg_base: OmegaConf) -> None:
+def run_step1_allPort_DL(cfg: OmegaConf) -> None:
     """
     base configure 설정
     항별로 pred_infer결과 (총해수위 예측값 반환)
     """
-    
-    
-    # "Incheon", "Janghang", "Tongyeong" #FIXME:
-    sites = ["Incheon", "Janghang", "Tongyeong"]
-
-    # FIXME: experiment log name
-    exp_name = "log_predict_end2end_patchTST_aug0.5_Pesincos_weightedLoss2_targetOfXY_48h"
+    cfg.meta_path = f"{cfg.root_dir}/HTY_deploy/save/meta"
 
     # Analyze test results for each site
-    for site in sites:
-        if not os.path.exists(f"./data/Step3/{exp_name}_Step3Meta_{site}.pkl"):
-            _log_path = f"outputs/{exp_name}/{site}/allSite/range(1_24_1)/residual/patchtst_rgrs/multirun/"
+    for station in cfg.stations:
 
-            files = [
-                config_file
-                for config_file in Path(_log_path).glob(
-                    "**/obs_infer_allCV_best_allSite.csv"
-                )
-            ]
-            assert len(files) == 1, f"Multiple or no files found"
+        # load configs and dataloaders
+        cfg_model = OmegaConf.load(f"models/DL/{station}/used_params.yaml")
+        dataset_tr = joblib.load(f"models/DL/{station}/data_providers_cv1.h5")["dataset_tr"]
 
-            log_path = files[0].parent
+        # TODO 모델관련 튜닝 파라미터 업데이트할게 없으니깐 비워둠.
+        hparams = {}
+        hparams.update(cfg_model.default_params)
+        hparams.update(cfg_model.fixed_params)
+        hparams.update(
+            {"device": torch.device("cuda" if torch.cuda.is_available() else "cpu")}
+        )
 
-            # load configs
-            cfg = OmegaConf.load(f"{log_path}/config_params.yaml")
+        cfg_model.enc_in = dataset_tr.x.shape[-1]
+        cfg_model.dec_in = dataset_tr.x.shape[-1]
+        hparams["enc_in"] = cfg_model.enc_in
+        hparams["dec_in"] = cfg_model.dec_in
 
-            # TODO 모델관련 튜닝 파라미터 업데이트할게 없으니깐 비워둠.
-            hparams = {}
-            hparams.update(cfg.default_params)
-            hparams.update(cfg.fixed_params)
-            hparams.update(
-                {"device": torch.device("cuda" if torch.cuda.is_available() else "cpu")}
+        # load model
+        model = get_estimator(cfg_model, hparams)
+        model, lr, epoch = load_model(model, f"models/DL/{station}/best_model_allSite.pt")
+        model = model.to(hparams["device"])
+
+        # load dataset and dataloader
+        # FIXME: DL에서는 48시간 자료 끌고오므로, 상당히 많은 자료를 db에 저장해야함.
+        
+        
+        # TODO:FIXME: ML과 DL의 입력자료 처리방식이 전혀 다르므로 ...
+        # 이를 일일히 변경해줘야하는데 어떻게해야할지 ...
+        # 시간순으로 dataframe을 쌓아서, dataloader로 넘겨줄까? : 흠 ...
+        # 아니면 load_from_db에서 읽은것들을 3d로 reshape할까 : 없는 자료나 더 필요한 자료가 없으려나? 
+
+        X_origin = joblib.load(f"{cfg.meta_path}/{cfg.str_date_ymdh}/{station}.pkl")
+
+
+        # TODO: do inference
+        get inference results without y
+
+        # testset results
+        df_obsInfer_testSet = pd.read_csv(files[0], index_col="Unnamed: 0")
+        df_obsInfer_testSet.index = pd.to_datetime(df_obsInfer_testSet.index)
+        df_infer_te = df_obsInfer_testSet.filter(like="infer")
+        df_gt_te = df_obsInfer_testSet.filter(like="obs")
+
+        # 입력자료 원본 복원
+        input_x_te = dataset_te.x[: len(df_obsInfer_testSet)]
+        for i in range(input_x_te.shape[1]):
+            input_x_te[:, i, :] = dataset_te.scaler.inverse_transform(
+                input_x_te[:, i, :]
             )
 
-            # load model
-            model = get_estimator(cfg, hparams)
-            model, lr, epoch = load_model(model, f"{log_path}/best_model_allSite.pt")
-            model = model.to(hparams["device"])
-
-            # load dataset and dataloader
-            _data = joblib.load(f"{log_path}/data_providers_cv1.h5")
-            dataset_te = _data["dataset_te"]
-            dataloader_te = _data["dataloader_te"]
-
-            # testset results
-            df_obsInfer_testSet = pd.read_csv(files[0], index_col="Unnamed: 0")
-            df_obsInfer_testSet.index = pd.to_datetime(df_obsInfer_testSet.index)
-            df_infer_te = df_obsInfer_testSet.filter(like="infer")
-            df_gt_te = df_obsInfer_testSet.filter(like="obs")
-
-            # 입력자료 원본 복원
-            input_x_te = dataset_te.x[: len(df_obsInfer_testSet)]
-            for i in range(input_x_te.shape[1]):
-                input_x_te[:, i, :] = dataset_te.scaler.inverse_transform(
-                    input_x_te[:, i, :]
-                )
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        # outputDB에 저장
+        # outputDB에 저장 ======================================================
         # new_connection1 = (
         #     f"dbname={cfg.dbname} user={cfg.user} host={cfg.host} "
         #     + f"password={cfg.password} port={cfg.port}"
@@ -140,19 +121,14 @@ def run_step1_allPort(cfg_base: OmegaConf) -> None:
         )
         index = index[:-1]
         index = index + pd.Timedelta(hours=1)
-        twh_path = f"{pathlib.Path(os.path.abspath('.'))}/save/meta/{now}/{station}_24pred_TWH.csv"
+        twh_path = f"{pathlib.Path(os.path.abspath('.'))}/save/meta/{now}/{cfg.station}_24pred_TWH.csv"
         # twh_path = f"{cfg.root_dir}/HTY_deploy/save/meta/{cfg.str_date_ymdh}/{cfg.station}_24pred_TWH.csv"
 
         twh_fromAI = pd.read_csv(twh_path, index_col="timestamp")
         twh_fromAI.drop(columns=["Unnamed: 0"], inplace=True)
         twh = twh_fromAI.values.tolist()[0]
 
-        if station == "incheon":
-            st = "DT_0001"
-        elif station == "janghang":
-            st = "DT_0024"
-        elif station == "tongyeong":
-            st = "DT_0014"
+        st = cfg.tide_station_code[cfg.station]
 
         data_twh = [[st, "TWH", twh[i], index[i]] for i in range(24)]
         df_twh = pd.DataFrame(

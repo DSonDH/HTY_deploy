@@ -26,6 +26,17 @@ def logger(str_date_ymd: str, message: str) -> None:
 
     open(f"{log_path}/{str_date_ymd}.txt", "a").write(f"{message}\n")
 
+
+def get_index_of_matching_substring(keywords: List[str], pool: List[str]) -> List[int]:
+    """Find the index of the matching substring in the pool list"""
+    indices = []
+    for name in keywords:
+        for i, name_pool in enumerate(pool):
+            if name in name_pool:
+                indices.append(i)
+    return indices
+
+
 def convert_pred_hours(pred_hour_cfg: List[Union[str, int]]) -> Union[int, np.ndarray]:
     """range나 category로 여러 시간대 표기한 것 시간 정보 뽑아내기.
     그냥 숫자 표기했으면 그 숫자 반환
@@ -79,29 +90,26 @@ class DotDict(dict):
     __delattr__ = dict.__delitem__
 
 
-def _get_fitted_transformer(data_train, fn_name: str) -> object:
-    """With sklearn preprocessing, convert distribution
-    using scaler or distribution transformer
-    """
+def get_scaler_transformer(data_train, fn_name: str) -> object:
+    """return Scaler or distribution transformer according to the given function name"""
 
     # distribution converter
     if fn_name == "box-cox":
-        transformer = PowerTransformer(method="box-cox")
+        return PowerTransformer(method="box-cox")
+
     elif fn_name == "yeo-johnson":
-        transformer = PowerTransformer(method="yeo-johnson")
+        return PowerTransformer(method="yeo-johnson")
+
     elif fn_name == "quantile":
-        transformer = QuantileTransformer(
-            n_quantiles=1000, output_distribution="normal"
-        )
+        return QuantileTransformer(n_quantiles=1000, output_distribution="normal")
+
     # scaler
     elif fn_name == "standard":
-        transformer = StandardScaler()
-    elif fn_name == "minmax":
-        transformer = MinMaxScaler()
-    else:
-        raise NameError
+        return StandardScaler()
 
-    return transformer.fit(data_train)
+    elif fn_name == "minmax":
+        return MinMaxScaler()
+    raise NameError
 
 
 def apply_fn_each_feature_inverse(
@@ -252,7 +260,7 @@ def apply_dataTransformer(
             # 가장 과거의 특징(lag6)으로 현재, 미래를 스케일링 함.
             # 현재 시간 (lag0)을 기준으로 해도 되지만,
             # 이 hty과제의 reproduce의 residual입력은 lag00를 안쓰므로 ..
-            transformer_tmp = _get_fitted_transformer(
+            transformer_tmp = get_scaler_transformer(
                 np.expand_dims(X_tr[:, idxes_x[0]], axis=1), transformer_name
             )
 
@@ -287,7 +295,7 @@ def apply_dataTransformer(
             if given_transformers is not None and feat_y in given_transformers.keys():
                 transformer_tmp_y = given_transformers[feat_y]
             else:
-                transformer_tmp_y = _get_fitted_transformer(
+                transformer_tmp_y = get_scaler_transformer(
                     np.expand_dims(y_tr[:, idxes_y[0]], axis=1),
                     transformer_name,
                 )

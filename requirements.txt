@@ -10,3 +10,6 @@ numpy==1.26.0
 requests==2.31.0
 netcdf4==1.6.4
 lightgbm==4.1.0
+torch==2.0.1
+torchvision==0.15.2
+korean-lunar-calendar==0.3.1
