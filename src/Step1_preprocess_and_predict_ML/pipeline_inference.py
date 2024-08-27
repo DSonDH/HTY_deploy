@@ -11,7 +11,7 @@ from utils import (
 )
 
 
-def pipeline_inference(cfg: OmegaConf, X_obs: pd.DataFrame, meta: dict) -> any:
+def pipeline_inference_ML(cfg: OmegaConf, X_obs: pd.DataFrame, meta: dict) -> any:
     """
     kfold evaluation 방식이므로, k개 연도를 돌아가면서 평가함
 

@@ -20,32 +20,6 @@ table_name1 = "twh_input"
 
 from sqlalchemy import text
 
-def upsert_dataframe_to_db(dataframe, table_name, db_connection):
-    """
-    데이터프레임을 한 행씩 처리하여 UPSERT(INSERT ON CONFLICT) 작업을 수행하는 함수.
-
-    Parameters:
-    - dataframe: pandas DataFrame, 데이터베이스에 삽입할 데이터프레임.
-    - table_name: str, 데이터베이스의 테이블 이름.
-    - db_connection: sqlalchemy.engine.base.Connection, 데이터베이스 연결 객체.
-    """
-    for index, row in dataframe.iterrows():
-        upsert_query = text(f"""
-            INSERT INTO {table_name} (timestamp, source, obs_post_id, item_code, value)
-            VALUES (:timestamp, :source, :obs_post_id, :item_code, :value)
-            ON CONFLICT (timestamp, obs_post_id, item_code)
-            DO UPDATE SET value = EXCLUDED.value
-            WHERE EXCLUDED.value != -99;
-        """)
-
-        db_connection.execute(upsert_query, {
-            'timestamp': row['timestamp'],
-            'source': row['source'],
-            'obs_post_id': row['obs_post_id'],
-            'item_code': row['item_code'],
-            'value': row['value']
-        })
-    db_connection.commit()
 
 
 def generate_csv_khoa_buoyNtide(date: str):

@@ -9,6 +9,7 @@ venv
 # processed data
 *.gz
 *.h5
+*.pt
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

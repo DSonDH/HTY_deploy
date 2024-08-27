@@ -3,12 +3,13 @@ import psycopg2
 import subprocess
 
 from omegaconf import DictConfig, OmegaConf
+
 # from utils import logger
-from Step0_data_prepare.khoa_buoyNtide import generate_csv_khoa_buoyNtide
-from Step0_data_prepare.kma_buoy import generate_csv_kma_buoy
-from Step0_data_prepare.kma_asos import generate_csv_kma_asos
-from Step0_data_prepare.hrfco_river import generate_csv_hrfco_river
-from Step0_data_prepare.kma_typhoon import generate_kma_typhoon
+from Step0_data_prepare_ML.khoa_buoyNtide import generate_csv_khoa_buoyNtide
+from Step0_data_prepare_ML.kma_buoy import generate_csv_kma_buoy
+from Step0_data_prepare_ML.kma_asos import generate_csv_kma_asos
+from Step0_data_prepare_ML.hrfco_river import generate_csv_hrfco_river
+from Step0_data_prepare_ML.kma_typhoon import generate_kma_typhoon
 
 # from Step0_data_prepare.wrf_wsap import add_wrf
 # from Step0_data_prepare.cww3_wh import add_cww3
@@ -42,7 +43,7 @@ khoa (type2)
 """
 
 
-def drop_table1():
+def drop_table1_ML():
     try:
         conn = psycopg2.connect(new_connection)
     except:
@@ -54,7 +55,7 @@ def drop_table1():
     conn.close()
 
 
-def drop_table2():
+def drop_table2_ML():
     try:
         conn = psycopg2.connect(new_connection)
     except:
@@ -66,10 +67,10 @@ def drop_table2():
     conn.close()
 
 
-def generate_all_data(cfg: OmegaConf) -> None:
+def generate_all_data_ML(cfg: OmegaConf) -> None:
     date_past = cfg.str_yesterday
     date = cfg.str_date_ymd
-    
+
     err_lst = []
     # date='20231111'
     buoy_codes = ["22101", "22108", "22102", "22104", "22103"]
@@ -93,10 +94,11 @@ def generate_all_data(cfg: OmegaConf) -> None:
     generate_csv_hrfco_river(date)
     generate_kma_typhoon(date)
 
+
 if __name__ == "__main__":
     if sys.argv[1] == "0":
-        generate_all_data(sys.argv[2])
+        generate_all_data_ML(sys.argv[2])
     elif sys.argv[1] == "1":
-        drop_table1()
+        drop_table1_ML()
     elif sys.argv[1] == "2":
-        drop_table2()
+        drop_table2_ML()

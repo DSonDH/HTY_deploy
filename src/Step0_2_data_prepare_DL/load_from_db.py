@@ -25,7 +25,7 @@ import os
 import pathlib
 
 
-def load_features(date:str, station:str):
+def load_features_DL(date:str, station:str):
     pgdb = psycopg2.connect(database='tWH',
                             user='cmk',
                             password='ust21',
@@ -398,7 +398,7 @@ def load_features(date:str, station:str):
 cur_dir=pathlib.Path(os.path.abspath('.'))
 
 
-def load_astro(date, station):
+def load_astro_DL(date, station):
     pgdb = psycopg2.connect(database='tWH',
                             user='cmk',
                             password='ust21',
@@ -435,7 +435,7 @@ def load_astro(date, station):
     return astro
         
 
-def load_from_db(cfg: OmegaConf):
+def load_from_db_DL(cfg: OmegaConf):
     date_today = cfg.str_date_ymdh
 
     meta_path = (
@@ -448,7 +448,7 @@ def load_from_db(cfg: OmegaConf):
 
     sts = ["incheon", "tongyeong", "janghang"]
     for st in sts:
-        result = load_features(f"{date_today}", st)
+        result = load_features_DL(f"{date_today}", st)
         # print(result)
         # print(r)
         
@@ -456,7 +456,7 @@ def load_from_db(cfg: OmegaConf):
         with open(f"{cur_dir}/save/meta/{date_today}/{st}.pkl", "wb") as f:
             pickle.dump(result, f)
         # result.to_csv(f"temp_{st}.csv")
-        r_astro = load_astro(f"{date_today}", st)
+        r_astro = load_astro_DL(f"{date_today}", st)
 
         # with open(f'{cur_dir.parent}/save/meta/{date[:8]}/astro_{st}.pkl', 'wb') as f:
         with open(f"{cur_dir}/save/meta/{date_today}/astro_{st}.pkl", "wb") as f:
@@ -471,5 +471,5 @@ def load_from_db(cfg: OmegaConf):
 
 
 if __name__ == '__main__':
-    load_from_db(sys.argv[1])
+    load_from_db_DL(sys.argv[1])
     

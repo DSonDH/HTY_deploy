@@ -2,7 +2,8 @@
 # model 관련 설정, tuning 범위 설정 : 별도의 모델별 config에서 설정하고 나중에 합침.
 
 is_fieldWork: false  # FIXME: 내부적으로 결과 뽑으려면 false로 설정
-toi: 2024082616 # 2024081600
+run_DL: true  # FIXME:
+toi: 2024082712 # 2024081600
 # toi: range(2024080100,2024082300) # 2024081600
 
 stations: [incheon]  # main 코드에서 직접 컨트롤함. 여기서 귀찮게 설정 안해도 됨
@@ -14,6 +15,8 @@ input_feature_kor: [기압, 풍속, 파고, 조위잔차, 강수량, 일사량, 
 meta_types: [typhoon, datetime]  # site는 TWH - column 방향 stack에선 의미없음
 # weight_by_... 는 전처리에서 수행하지 않고 step2_kfoldCV에서 수행하기로 함
 
+deeplearning_lagging_date: 2
+deeplearning_predHorizontal_date: 2
 do_scaling: true
 scaler: minmax
 is_regressor: true
@@ -38,3 +41,28 @@ tide_staion_code:
   incheon: DT_0001
   janghang: DT_0024
   tongyeong: DT_0014
+
+buoy_codes: ["22101", "22108", "22102", "22104", "22103"]
+rain_codes: ["201", "112", "243", "245", "294", "162"]
+
+post_id:
+  incheon: "DT_0001"
+  janghang: "DT_0024"
+  tongyeong: "DT_0014"
+
+service_keys: 
+  khoa_buoyNtide: [
+  xNAVVwgQvVuKaZv/VRqZOA==, # 기존
+  yn27qEyxKmWdl1zO7rt5eA==,  # 새로만든것
+  # wldhxng34hkddbsgm81lwldhxng34hkddbsgm81l== # 샘플
+]
+
+# FIXME: !!!!!
+data_resources:
+  incheon: 
+    khoa_buoyNtide:
+  janghang:
+    khoa_buoyNtide:
+  tongyeong:
+    khoa_buoyNtide: KG_0025
+    

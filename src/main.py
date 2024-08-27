@@ -1,10 +1,18 @@
 from utils import logger
 from omegaconf import OmegaConf
-from Step0_data_prepare.management import drop_table1, drop_table2, generate_all_data
-from Step0_data_prepare.load_from_db import load_from_db
-from Step1_preprocess_and_predict_ML.get_TWH_via_predAndRep import run_step1_allPort
+from Step0_data_prepare_ML.management import (
+    drop_table1_ML,
+    drop_table2_ML,
+    generate_all_data_ML,
+)
+from Step0_data_prepare_ML.load_from_db import load_from_db_ML
+
+from Step0_2_data_prepare_DL.management import drop_table_DL, generate_all_data_DL
+from Step0_2_data_prepare_DL.load_from_db import load_from_db_DL
+
+from Step1_preprocess_and_predict_ML.get_TWH_via_predAndRep import run_step1_allPort_ML
 from Step1_2_preprocess_and_predict_DL.get_TWH_DL import run_step1_allPort_DL
-from Step2_calcSHAP_DL.pipeline_SHAP import shap_to_db
+from Step2_calcSHAP_DL.pipeline_SHAP import shap_to_db_DL
 from sqlalchemy import create_engine, text, REAL
 
 import datetime
@@ -31,27 +39,43 @@ def main(cfg: OmegaConf) -> None:
     """deploy main code
     지정된 date 기준으로 과거자료 api로 수집, ai모델 예측, shap 계산, 결과 저장
     """
-    # 전날 input, output table 초기화
-    drop_table1()  # input table 초기화
-    drop_table2()  # output table 초기화
 
-    # FIXME: DL api 현업화 하면서 하드코딩
-    if not cfg.is_fieldWork and cfg.toi == 2024082616:
-        pass
-    else:
+    if cfg.run_DL:
+        # 전날 input, output table 초기화
+        new_connection = f"dbname={cfg.dbname} user={cfg.user} host={cfg.host} password={cfg.password} port={cfg.port}"
+        cfg.new_connection = new_connection
+
+        drop_table_DL(new_connection, cfg.input_table_name)  # input table 초기화
+        drop_table_DL(new_connection, cfg.output_table_name)  # output table 초기화
 
         # api, 수치모델 자료 --> input table
-        generate_all_data(cfg)
+        generate_all_data_DL(cfg)
 
         # make model input from db
-        load_from_db(cfg)
+        load_from_db_DL(cfg)
 
-    # get TWH prediction results from Step1
-    # run_step1_allPort(cfg)
-    run_step1_allPort_DL(cfg)
+        # get TWH prediction results from Step1
+        run_step1_allPort_DL(cfg)
 
-    # get SHAP results from Step2 and save to the D
-    # shap_to_db(cfg)
+        # get SHAP results from Step2 and save to the D
+        # shap_to_db(cfg)
+
+    else:
+        # 전날 input, output table 초기화
+        drop_table1_ML()  # input table 초기화
+        drop_table2_ML()  # output table 초기화
+
+        # api, 수치모델 자료 --> input table
+        generate_all_data_ML(cfg)
+
+        # make model input from db
+        load_from_db_ML(cfg)
+
+        # get TWH prediction results from Step1
+        run_step1_allPort_ML(cfg)
+
+        # get SHAP results from Step2 and save to the D
+        # shap_to_db(cfg)
 
     # # TODO:FIXME:
     # # load_from_DB에서 .replace 부분을 살펴보면, 수치모델있으면 대체하고, 없으면 -99로 채워넣음
@@ -66,13 +90,7 @@ def main(cfg: OmegaConf) -> None:
     )
 
     for st in cfg.stations:
-        if st == "incheon":
-            post_id = "DT_0001"
-        elif st == "janghang":
-            post_id = "DT_0024"
-        elif st == "tongyeong":
-            post_id = "DT_0014"
-
+        post_id = cfg.post_id[st]
         datetime = pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H")
         idx_time_future = pd.date_range(
             datetime, periods=25, freq="H", inclusive="right"
@@ -254,11 +272,24 @@ if __name__ == "__main__":
         # date_now_hh = pd.Timedelta(24, unit="H") + pd.Timestamp(date_yesterday[:-2])
         # date_now_hh = pd.Timedelta(1, unit="D") + datetime.datetime.strptime(date_yesterday, "%Y%m%d%H")
         # date_now_hh_str = date_now_hh.strftime("%Y%m%d%H")
+        current_time = pd.to_datetime(current_time_str, format="%Y%m%d%H")
+        date_1before = current_time - pd.Timedelta(1, unit="D")
+        
+        if cfg.run_DL:
+            dates_lagging = []
+            for i in range(1, cfg.deeplearning_lagging_date + 1):
+                _date = current_time - pd.Timedelta(i, unit="D")
+                dates_lagging.append(_date.strftime("%Y%m%d%H"))
+            cfg.dates_lagging = dates_lagging
 
-        date_yesterday = pd.Timestamp(current_time_str[:-2]) - pd.Timedelta(1, unit="D")
-        date_yesterday_str = date_yesterday.strftime("%Y%m%d")
+            dates_pred = []
+            for j in range(1, cfg.deeplearning_predHorizontal_date + 1):
+                _date = current_time + pd.Timedelta(j, unit="D")
+                dates_pred.append(_date.strftime("%Y%m%d%H"))
+            cfg.dates_pred = dates_pred
 
-        cfg.str_yesterday = date_yesterday_str
+        date_yesterday = current_time - pd.Timedelta(1, unit="D")
+        cfg.str_yesterday = date_1before.strftime("%Y%m%d")
         cfg.str_date_ymd = current_time_str[:-2]
         cfg.str_date_ymdh = current_time_str
 

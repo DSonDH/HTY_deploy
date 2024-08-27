@@ -23,7 +23,7 @@ import sys
 import pathlib
 
 
-def shap_to_db(cfg: OmegaConf):
+def shap_to_db_DL(cfg: OmegaConf):
     alchemyEngine = create_engine(
         "postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}".format(
             dbname=cfg.dbname,
@@ -374,25 +374,31 @@ def shap_to_db(cfg: OmegaConf):
                 date, "%Y%m%d%H"
             ) + datetime.timedelta(hours=time_count)
             time_count = time_count + 1
-        
+
             for index, row in result.iterrows():
-                upsert_query = text(f"""
+                upsert_query = text(
+                    f"""
                     INSERT INTO twh_outputs (obs_post_id, item_code, value, timestamp)
                     VALUES (:obs_post_id, :item_code, :value, :timestamp)
                     ON CONFLICT (timestamp, obs_post_id, item_code)
                     DO UPDATE SET value = EXCLUDED.value;
-                """)
+                """
+                )
 
-                dbConnection.execute(upsert_query, {
-                    'timestamp': row['timestamp'],
-                    'obs_post_id': row['obs_post_id'],
-                    'item_code': row['item_code'],
-                    'value': row['value']
-                })
+                dbConnection.execute(
+                    upsert_query,
+                    {
+                        "timestamp": row["timestamp"],
+                        "obs_post_id": row["obs_post_id"],
+                        "item_code": row["item_code"],
+                        "value": row["value"],
+                    },
+                )
             dbConnection.commit()
 
+
 if __name__ == "__main__":
-    shap_to_db(sys.argv[1])
+    shap_to_db_DL(sys.argv[1])
 
     #
     # for station in stations:

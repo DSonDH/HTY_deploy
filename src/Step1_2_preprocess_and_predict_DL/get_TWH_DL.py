@@ -78,7 +78,7 @@ def run_step1_allPort_DL(cfg: OmegaConf) -> None:
 
 
         # TODO: do inference
-        get inference results without y
+        # get inference results without y
 
         # testset results
         df_obsInfer_testSet = pd.read_csv(files[0], index_col="Unnamed: 0")

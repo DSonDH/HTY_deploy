@@ -6,118 +6,31 @@ import requests
 import numpy as np
 import pandas as pd
 
-# from utils import logger
-# import logger
+from utils import upsert_dataframe_to_db
+from omegaconf import OmegaConf
 from sqlalchemy import create_engine, text, REAL, insert, Table, MetaData
 
 
-user = "cmk"
-password = "ust21"
-host_product = "localhost"
-dbname = "tWH"
-port = "5432"
-table_name1 = "twh_input"
-
-from sqlalchemy import text
-
-
-def upsert_dataframe_to_db(dataframe, table_name, db_connection):
-    """
-    데이터프레임을 한 행씩 처리하여 UPSERT(INSERT ON CONFLICT) 작업을 수행하는 함수.
-
-    Parameters:
-    - dataframe: pandas DataFrame, 데이터베이스에 삽입할 데이터프레임.
-    - table_name: str, 데이터베이스의 테이블 이름.
-    - db_connection: sqlalchemy.engine.base.Connection, 데이터베이스 연결 객체.
-    """
-    for index, row in dataframe.iterrows():
-        upsert_query = text(
-            f"""
-            INSERT INTO {table_name} (timestamp, source, obs_post_id, item_code, value)
-            VALUES (:timestamp, :source, :obs_post_id, :item_code, :value)
-            ON CONFLICT (timestamp, obs_post_id, item_code)
-            DO UPDATE SET value = EXCLUDED.value
-            WHERE EXCLUDED.value != -99;
-        """
-        )
-
-        db_connection.execute(
-            upsert_query,
-            {
-                "timestamp": row["timestamp"],
-                "source": row["source"],
-                "obs_post_id": row["obs_post_id"],
-                "item_code": row["item_code"],
-                "value": row["value"],
-            },
-        )
-    db_connection.commit()
-
-from sqlalchemy import text
-
-def upsert_dataframe_to_db(dataframe, table_name, db_connection):
-    """
-    데이터프레임을 한 행씩 처리하여 UPSERT(INSERT ON CONFLICT) 작업을 수행하는 함수.
-
-    Parameters:
-    - dataframe: pandas DataFrame, 데이터베이스에 삽입할 데이터프레임.
-    - table_name: str, 데이터베이스의 테이블 이름.
-    - db_connection: sqlalchemy.engine.base.Connection, 데이터베이스 연결 객체.
-    """
-    for index, row in dataframe.iterrows():
-        upsert_query = text(f"""
-            INSERT INTO {table_name} (timestamp, source, obs_post_id, item_code, value)
-            VALUES (:timestamp, :source, :obs_post_id, :item_code, :value)
-            ON CONFLICT (timestamp, obs_post_id, item_code)
-            DO UPDATE SET value = EXCLUDED.value
-            WHERE EXCLUDED.value != -99;
-        """)
-
-        db_connection.execute(upsert_query, {
-            'timestamp': row['timestamp'],
-            'source': row['source'],
-            'obs_post_id': row['obs_post_id'],
-            'item_code': row['item_code'],
-            'value': row['value']
-        })
-    db_connection.commit()
-
-
-def generate_csv_khoa_buoyNtide(date: str):
-
-    new_connection1 = "dbname={dbname} user={user} host={host} password={password} port={port}".format(
-        dbname=dbname, user=user, host=host_product, password=password, port=port
-    )
+def generate_csv_khoa_buoyNtide_DL(cfg: OmegaConf):
 
     alchemyEngine1 = create_engine(
-        "postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}".format(
-            dbname=dbname,
-            user=user,
-            host=host_product,
-            password=password,
-            port=port,
-            table_nm=table_name1,
-        )
+        f"postgresql+psycopg2://{cfg.user}:{cfg.password}@{cfg.host}:{cfg.port}/{cfg.dbname}"
     )
 
     try:
-        conn1 = psycopg2.connect(new_connection1)
-        dbConnection1 = alchemyEngine1.connect()
+        # conn1 = psycopg2.connect(new_connection)
         # cur1 = conn1.cursor()
+        dbConnection1 = alchemyEngine1.connect()
     except:
         print("khoa_buoyNtide.py_db connection failed")
         # logger(date, f"khoa_buoyNtide.py_db connection failed")
         exit()
 
-    tomorrow = datetime.datetime.strptime(date, "%Y%m%d") + datetime.timedelta(days=1)
-    tomorrow = datetime.datetime.strftime(tomorrow, "%Y%m%d")
-    tomorrow2 = datetime.datetime.strptime(date, "%Y%m%d") + datetime.timedelta(days=2)
-    tomorrow2 = datetime.datetime.strftime(tomorrow2, "%Y%m%d")
+    yesterday = cfg.str_yesterday
+    today = cfg.str_date_ymd
+    tomorrow = cfg.dates_pred[0]
 
-    service_key = "xNAVVwgQvVuKaZv/VRqZOA=="  # 기존
-    # service_key='wldhxng34hkddbsgm81lwldhxng34hkddbsgm81l==' # 샘플
-    service_key2 = "yn27qEyxKmWdl1zO7rt5eA=="  # 새로만든것
-    # date = '20201101'
+    service_keys = cfg.service_keys["khoa_buoyNtide"]
     """
     조사원 조위관측소
     인천 DT_0001 >> tideObs
@@ -126,172 +39,93 @@ def generate_csv_khoa_buoyNtide(date: str):
     조사원 해양관측부이
     통영 KG_0025 >> tidalBuWind, tidalBuAirPres, obsWaveHight
     """
-    site = "KG_0025"
     # obsWaveHight
-    url = f"http://www.khoa.go.kr/api/oceangrid/obsWaveHight/search.do?ServiceKey={service_key}&ObsCode={site}&Date={date}&ResultType=json"
-    url2 = f"http://www.khoa.go.kr/api/oceangrid/obsWaveHight/search.do?ServiceKey={service_key}&ObsCode={site}&Date={tomorrow}&ResultType=json"
-    response = requests.get(url, timeout=30)
-    response_tomorrow = requests.get(url2, timeout=30)
-    content = json.loads(response.text)
-    content_tomorrow = json.loads(response_tomorrow.text)
-    try:
-        # 다음날 00시 포함하려면 2일치 불러와서 나머지 드랍때려야할듯?
-        oWH = pd.DataFrame(content["result"]["data"])
-        try:
-            oWH_2 = pd.DataFrame(content_tomorrow["result"]["data"])
-            if oWH_2["record_time"].iloc[0][-5:] == "00:00":
-                wh_tomorrow = oWH_2["wave_height"].iloc[0]
-            else:
-                wh_tomorrow = np.nan
-        except KeyError:
-            wh_tomorrow = np.nan
-        drop_index = []
-        for i in range(len(oWH)):
-            if oWH["record_time"].iloc[i][-2:] != "00":
-                drop_index.append(i)
-            oWH["record_time"].iloc[i] = oWH["record_time"].iloc[i] + ":00"
-        oWH.drop(drop_index, inplace=True)
-        oWH.rename(columns={"record_time": "timestamp"}, inplace=True)
-        oWH.rename(columns={"wave_height": "khoa_wh"}, inplace=True)
-        oWH["source"] = "2"
-        oWH["site"] = site
-        oWH = oWH[["timestamp", "source", "site", "khoa_wh"]]
-        oWH["timestamp"] = pd.to_datetime(oWH["timestamp"])
-        oWH.reset_index(inplace=True, drop=True)
-        oWH = oWH.set_index("timestamp")
-        oWH = oWH.resample(rule="H").last()
-        # oWH=oWH.reset_index().rename(columns={"index": "timestamp"})
+    prefix = f"http://www.khoa.go.kr/api/oceangrid/obsWaveHight/search.do?ServiceKey={service_keys[0]}&ObsCode="
+    targets = [cfg.data_resources[site]["khoa_buoyNtide"] for site in cfg.stations]
+    targets = [item for item in targets if item is not None]
+    stations = [site for site in cfg.stations if cfg.data_resources[site]["khoa_buoyNtide"] is not None]
+    # 가정: 1 station에서 1개 target만 수집
 
-        oWH["khoa_wh"] = oWH["khoa_wh"].astype("float")
-        oWH["site"] = oWH["site"].fillna(site)
-        oWH["khoa_wh"] = oWH["khoa_wh"].interpolate()
-        oWH = oWH.reset_index().rename(columns={"index": "timestamp"})
+    # 다음날 00시 포함하려면 lagging 기간 + 1일(오늘)것 해야함.
+    days = sorted(cfg.dates_lagging + [cfg.str_date_ymdh])
 
-        # if oWH.loc[len(oWH)-1,['timestamp']].values[0].strftime('%H') == '00':
-        #     oWH=oWH.drop(len(oWH)-1)
-        # print(oWH)
-        # if pd.to_datetime(oWH.loc[[0],['timestamp']].values[0][0]).strftime('%H') == '00':
-        #     oWH=oWH.drop(0)
-        if oWH.loc[0, ["timestamp"]].values[0].strftime("%H") != "01":
-            oWH = pd.concat(
-                [
-                    oWH,
-                    pd.DataFrame(
-                        {
-                            "timestamp": [
-                                datetime.datetime.strptime(
-                                    date + "010000", "%Y%m%d%H%M%S"
-                                )
-                            ]
-                        }
-                    ),
-                ],
-                axis=0,
-                ignore_index=True,
-            )
-        if oWH.loc[len(oWH) - 1, ["timestamp"]].values[0].strftime("%H") != "00":
-            oWH = pd.concat(
-                [
-                    oWH,
-                    pd.DataFrame(
-                        {
-                            "timestamp": [
-                                datetime.datetime.strptime(
-                                    tomorrow + "000000", "%Y%m%d%H%M%S"
-                                )
-                            ]
-                        }
-                    ),
-                ],
-                axis=0,
-                ignore_index=True,
-            )
-        oWH.sort_values("timestamp", inplace=True)
-        oWH = oWH.set_index("timestamp")
-        oWH = oWH.resample(rule="H").last()
-        oWH = oWH.reset_index().rename(columns={"index": "timestamp"})
+    for station, target in zip(stations, targets):
+        # 한 지점에서 여러 날 수집
+        urls = [f"{prefix}{target}&Date={day[:-2]}&ResultType=json" for day in days]
+        oWHs = []
+        for url in urls:
+            response = requests.get(url, timeout=30)
+            content = json.loads(response.text)
 
-        oWH["khoa_ap"] = np.NaN
-        oWH["khoa_ws"] = np.NaN
-        oWH["source"] = "khoa_wh"
-        oWH["site"] = site
-        # if oWH['khoa_wh'].isna().sum()>0:
-        #     oWH['khoa_wh']=oWH['khoa_wh'].fillna(-99)
-        #     print(f"khoa_buoyNtide.py_{site} wave height api 일부 결측")
-        #     logger(date,f"khoa_buoyNtide.py_{site} wave height api 일부 결측")
+            try:
+                oWH = pd.DataFrame(content["result"]["data"])
+                drop_index = []
+                for i in range(len(oWH)):
+                    # 10분간격 아닌 자료 제거
+                    if oWH["record_time"].iloc[i][-2:] != "00":
+                        drop_index.append(i)
+                    # 초 추가
+                    oWH["record_time"].iloc[i] = oWH["record_time"].iloc[i] + ":00"
+                oWH.drop(drop_index, inplace=True)
+                oWH.rename(columns={"record_time": "timestamp"}, inplace=True)
+                oWH.rename(columns={"wave_height": "khoa_wh"}, inplace=True)
+                oWH = oWH[["timestamp", "khoa_wh"]]
+                oWH["timestamp"] = pd.to_datetime(oWH["timestamp"])
+                oWH = oWH.set_index("timestamp")
+                oWH.sort_index(inplace=True)
+                oWH = oWH.resample(rule="H").last()
+                oWH["khoa_wh"] = oWH["khoa_wh"].astype("float")
+                oWH["khoa_wh"] = oWH["khoa_wh"].interpolate()
+            except (
+                KeyError
+            ):  # except KeyError:라고 하면 어디서 KeyError가 발생했는지 알 수 없음
+                # 다만, 경험에 의해서 dataframe에 원하는 키가 없으면 발생할 것임.
+                print(f"KeyError @ khoa_buoyNtide.py {station} wave height api")
+                indices = pd.date_range(
+                    # hour는 없어야함
+                    start=pd.to_datetime(days[0][:-2], format="%Y%m%d"),
+                    end=pd.to_datetime(days[-1], format="%Y%m%d%H"),
+                    freq="H",
+                )
+                oWH = pd.DataFrame(index=indices)
+                oWH["khoa_wh"] = -99
 
-        input_oWH = pd.DataFrame()
-        input_oWH["timestamp"] = oWH["timestamp"]
-        input_oWH["source"] = oWH["source"]
-        input_oWH["obs_post_id"] = site
-        input_oWH["item_code"] = "khoa_wh"
-        input_oWH["value"] = oWH["khoa_wh"]
-        input_oWH["value"].iloc[-1] = wh_tomorrow
-        if input_oWH["value"].isna().sum() > 0:
-            input_oWH["value"] = input_oWH["value"].fillna(-99)
-            print(f"khoa_buoyNtide.py_{site} wave height api 일부 결측")
+            oWHs.append(oWH)
+
+        oWH = pd.concat(oWHs, axis=0)
+        oWH.sort_index(inplace=True)
+
+        # drop future times
+        to_drop = oWH.index > pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H")
+        oWH = oWH.drop(oWH[to_drop].index)
+        oWH.rename(columns={"khoa_wh": "value"}, inplace=True)
+
+        # 다 합치고 난 뒤 체크
+        if oWH["value"].isna().any():
+            oWH["value"].fillna(-99, inplace=True)
+            print(f"khoa_buoyNtide.py_{station} wave height api 일부 결측")
             # logger(date, f"khoa_buoyNtide.py_{site} wave height api 일부 결측")
 
-        # print(input_oWH)
-        #input_oWH.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
-        
-        upsert_dataframe_to_db(input_oWH, "twh_input", dbConnection1)
-
-    except KeyError:
-        print(f"khoa_buoyNtide.py_{site} wave height api 데이터 전체 결측")
-        # logger(date, f"khoa_buoyNtide.py_{site} wave height api 데이터 전체 결측")
-        oWH = pd.DataFrame()
-        oWH = pd.concat(
-            [
-                oWH,
-                pd.DataFrame(
-                    {
-                        "timestamp": [
-                            datetime.datetime.strptime(date + "010000", "%Y%m%d%H%M%S")
-                        ]
-                    }
-                ),
-            ],
-            axis=0,
-            ignore_index=True,
-        )
-        oWH = pd.concat(
-            [
-                oWH,
-                pd.DataFrame(
-                    {
-                        "timestamp": [
-                            datetime.datetime.strptime(
-                                tomorrow + "000000", "%Y%m%d%H%M%S"
-                            )
-                        ]
-                    }
-                ),
-            ],
-            axis=0,
-            ignore_index=True,
-        )
-        oWH = oWH.set_index("timestamp")
-        oWH = oWH.resample(rule="H").last()
-        oWH = oWH.reset_index().rename(columns={"index": "timestamp"})
-        oWH["site"] = site
+        oWH["item_code"] = "khoa_wh"
         oWH["source"] = "khoa_wh"
-        oWH["khoa_wh"] = -99
-        oWH["khoa_ap"] = np.NaN
-        oWH["khoa_ws"] = np.NaN
+        oWH["obs_post_id"] = cfg.post_id[station]
+        oWH.reset_index(inplace=True)
 
-        input_oWH = pd.DataFrame()
-        input_oWH["timestamp"] = oWH["timestamp"]
-        input_oWH["source"] = oWH["source"]
-        input_oWH["obs_post_id"] = site
-        input_oWH["item_code"] = "khoa_wh"
-        input_oWH["value"] = oWH["khoa_wh"]
-        # print(input_oWH)
-        # input_oWH.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
-        upsert_dataframe_to_db(input_oWH, "twh_input", dbConnection1)
+        # save to db
+        upsert_dataframe_to_db(oWH, cfg.input_table_name, dbConnection1)
+
+
+
+
+    여기서부터 고치면 됨
+    ㄴㅇㄹ
+    ㅇㄹ
+    ㄴㅇㄹ
+    ㄴ
+    
 
     # tidalBuWind
-    url = f"http://www.khoa.go.kr/api/oceangrid/tidalBuWind/search.do?ServiceKey={service_key}&ObsCode=KG_0025&Date={date}&ResultType=json"
+    url = f"http://www.khoa.go.kr/api/oceangrid/tidalBuWind/search.do?ServiceKey={service_keys[0]}&ObsCode=KG_0025&Date={yesterday}&ResultType=json"
     response = requests.get(url, timeout=30)
     content = json.loads(response.text)
     try:
@@ -328,7 +162,7 @@ def generate_csv_khoa_buoyNtide(date: str):
                         {
                             "timestamp": [
                                 datetime.datetime.strptime(
-                                    date + "010000", "%Y%m%d%H%M%S"
+                                    yesterday + "010000", "%Y%m%d%H%M%S"
                                 )
                             ]
                         }
@@ -345,7 +179,7 @@ def generate_csv_khoa_buoyNtide(date: str):
                         {
                             "timestamp": [
                                 datetime.datetime.strptime(
-                                    tomorrow + "000000", "%Y%m%d%H%M%S"
+                                    today + "000000", "%Y%m%d%H%M%S"
                                 )
                             ]
                         }
@@ -374,8 +208,8 @@ def generate_csv_khoa_buoyNtide(date: str):
         input_tWS["item_code"] = "khoa_ws"
         input_tWS["value"] = tWS["khoa_ws"]
         # print(input_tWS)
-        # input_tWS.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
-        upsert_dataframe_to_db(input_tWS, "twh_input", dbConnection1)
+        # input_tWS.to_sql(cfg.input_table_name, dbConnection1, if_exists="append", index=False)
+        upsert_dataframe_to_db(input_tWS, cfg.input_table_name, dbConnection1)
 
     except KeyError:
         print(f"khoa_buoyNtide.py_{site} wind speed api 데이터 전체 결측")
@@ -387,7 +221,9 @@ def generate_csv_khoa_buoyNtide(date: str):
                 pd.DataFrame(
                     {
                         "timestamp": [
-                            datetime.datetime.strptime(date + "010000", "%Y%m%d%H%M%S")
+                            datetime.datetime.strptime(
+                                yesterday + "010000", "%Y%m%d%H%M%S"
+                            )
                         ]
                     }
                 ),
@@ -401,9 +237,7 @@ def generate_csv_khoa_buoyNtide(date: str):
                 pd.DataFrame(
                     {
                         "timestamp": [
-                            datetime.datetime.strptime(
-                                tomorrow + "000000", "%Y%m%d%H%M%S"
-                            )
+                            datetime.datetime.strptime(today + "000000", "%Y%m%d%H%M%S")
                         ]
                     }
                 ),
@@ -427,10 +261,11 @@ def generate_csv_khoa_buoyNtide(date: str):
         input_tWS["item_code"] = "khoa_ws"
         input_tWS["value"] = tWS["khoa_ws"]
         # print(input_tWS)
-        # input_tWS.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
-        upsert_dataframe_to_db(input_tWS, "twh_input", dbConnection1)
+        # input_tWS.to_sql(cfg.input_table_name, dbConnection1, if_exists="append", index=False)
+        upsert_dataframe_to_db(input_tWS, cfg.input_table_name, dbConnection1)
 
-    url = f"http://www.khoa.go.kr/api/oceangrid/tidalBuAirPres/search.do?ServiceKey={service_key}&ObsCode=KG_0025&Date={date}&ResultType=json"
+    # tidalBuAirPres
+    url = f"http://www.khoa.go.kr/api/oceangrid/tidalBuAirPres/search.do?ServiceKey={service_keys[0]}&ObsCode=KG_0025&Date={yesterday}&ResultType=json"
     response = requests.get(url, timeout=30)
     content = json.loads(response.text)
     try:
@@ -467,7 +302,7 @@ def generate_csv_khoa_buoyNtide(date: str):
                         {
                             "timestamp": [
                                 datetime.datetime.strptime(
-                                    date + "010000", "%Y%m%d%H%M%S"
+                                    yesterday + "010000", "%Y%m%d%H%M%S"
                                 )
                             ]
                         }
@@ -484,7 +319,7 @@ def generate_csv_khoa_buoyNtide(date: str):
                         {
                             "timestamp": [
                                 datetime.datetime.strptime(
-                                    tomorrow + "000000", "%Y%m%d%H%M%S"
+                                    today + "000000", "%Y%m%d%H%M%S"
                                 )
                             ]
                         }
@@ -513,8 +348,8 @@ def generate_csv_khoa_buoyNtide(date: str):
         input_tAP["item_code"] = "khoa_ap"
         input_tAP["value"] = tAP["khoa_ap"]
         # print(input_tAP)
-        # input_tAP.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
-        upsert_dataframe_to_db(input_tAP, "twh_input", dbConnection1)
+        # input_tAP.to_sql(cfg.input_table_name, dbConnection1, if_exists="append", index=False)
+        upsert_dataframe_to_db(input_tAP, cfg.input_table_name, dbConnection1)
 
     except KeyError:
         print(f"khoa_buoyNtide.py_{site} air pressure api 데이터 전체 결측")
@@ -526,7 +361,9 @@ def generate_csv_khoa_buoyNtide(date: str):
                 pd.DataFrame(
                     {
                         "timestamp": [
-                            datetime.datetime.strptime(date + "010000", "%Y%m%d%H%M%S")
+                            datetime.datetime.strptime(
+                                yesterday + "010000", "%Y%m%d%H%M%S"
+                            )
                         ]
                     }
                 ),
@@ -540,9 +377,7 @@ def generate_csv_khoa_buoyNtide(date: str):
                 pd.DataFrame(
                     {
                         "timestamp": [
-                            datetime.datetime.strptime(
-                                tomorrow + "000000", "%Y%m%d%H%M%S"
-                            )
+                            datetime.datetime.strptime(today + "000000", "%Y%m%d%H%M%S")
                         ]
                     }
                 ),
@@ -566,14 +401,13 @@ def generate_csv_khoa_buoyNtide(date: str):
         input_tAP["item_code"] = "khoa_ap"
         input_tAP["value"] = tAP["khoa_ap"]
         # print(input_tAP)
-        # input_tAP.to_sql("twh_input", dbConnection1, if_exists="append", index=False)
-        upsert_dataframe_to_db(input_tAP, "twh_input", dbConnection1)
+        # input_tAP.to_sql(cfg.input_table_name, dbConnection1, if_exists="append", index=False)
+        upsert_dataframe_to_db(input_tAP, cfg.input_table_name, dbConnection1)
 
-    # FIXME: hard coding
-    obsCode = ["DT_0001", "DT_0014", "DT_0024"]
-
+    # tideObs
+    obsCode = list(cfg.post_id.values())
     for code in obsCode:
-        url = f"http://www.khoa.go.kr/api/oceangrid/tideObs/search.do?ServiceKey={service_key2}&ObsCode={code}&Date={date}&ResultType=json"
+        url = f"http://www.khoa.go.kr/api/oceangrid/tideObs/search.do?ServiceKey={service_keys[1]}&ObsCode={code}&Date={yesterday}&ResultType=json"
         response = requests.get(url, timeout=30)
         content = json.loads(response.text)
         try:
@@ -615,7 +449,7 @@ def generate_csv_khoa_buoyNtide(date: str):
                             {
                                 "timestamp": [
                                     datetime.datetime.strptime(
-                                        date + "010000", "%Y%m%d%H%M%S"
+                                        yesterday + "010000", "%Y%m%d%H%M%S"
                                     )
                                 ]
                             }
@@ -632,7 +466,7 @@ def generate_csv_khoa_buoyNtide(date: str):
                             {
                                 "timestamp": [
                                     datetime.datetime.strptime(
-                                        tomorrow + "000000", "%Y%m%d%H%M%S"
+                                        today + "000000", "%Y%m%d%H%M%S"
                                     )
                                 ]
                             }
@@ -662,9 +496,9 @@ def generate_csv_khoa_buoyNtide(date: str):
             input_tide["value"] = tide["khoa_tide"]
             # print(input_tide)
             # input_tide.to_sql(
-            #     "twh_input", dbConnection1, if_exists="append", index=False
+            #     cfg.input_table_name, dbConnection1, if_exists="append", index=False
             # )
-            upsert_dataframe_to_db(input_tide, "twh_input", dbConnection1)
+            upsert_dataframe_to_db(input_tide, cfg.input_table_name, dbConnection1)
 
         except KeyError:
             print(f"khoa_buoyNtide.py_{code} tide api 데이터 전체 결측")
@@ -677,7 +511,7 @@ def generate_csv_khoa_buoyNtide(date: str):
                         {
                             "timestamp": [
                                 datetime.datetime.strptime(
-                                    date + "010000", "%Y%m%d%H%M%S"
+                                    yesterday + "010000", "%Y%m%d%H%M%S"
                                 )
                             ]
                         }
@@ -693,7 +527,7 @@ def generate_csv_khoa_buoyNtide(date: str):
                         {
                             "timestamp": [
                                 datetime.datetime.strptime(
-                                    tomorrow + "000000", "%Y%m%d%H%M%S"
+                                    today + "000000", "%Y%m%d%H%M%S"
                                 )
                             ]
                         }
@@ -718,15 +552,14 @@ def generate_csv_khoa_buoyNtide(date: str):
             input_tide["value"] = tide["khoa_tide"]
             # print(input_tide)
             input_tide.to_sql(
-                "twh_input", dbConnection1, if_exists="append", index=False
+                cfg.input_table_name, dbConnection1, if_exists="append", index=False
             )
-            upsert_dataframe_to_db(input_tide, "twh_input", dbConnection1)
+            upsert_dataframe_to_db(input_tide, cfg.input_table_name, dbConnection1)
 
+    # tideObsPre
     for code in obsCode:
-        url = f"http://www.khoa.go.kr/api/oceangrid/tideObsPre/search.do?ServiceKey={service_key2}&ObsCode={code}&Date={date}&ResultType=json"
-        date2 = datetime.datetime.strptime(date, "%Y%m%d") + datetime.timedelta(days=1)
-        date2 = datetime.datetime.strftime(date2, "%Y%m%d")
-        url2 = f"http://www.khoa.go.kr/api/oceangrid/tideObsPre/search.do?ServiceKey={service_key2}&ObsCode={code}&Date={date2}&ResultType=json"
+        url = f"http://www.khoa.go.kr/api/oceangrid/tideObsPre/search.do?ServiceKey={service_keys[1]}&ObsCode={code}&Date={yesterday}&ResultType=json"
+        url2 = f"http://www.khoa.go.kr/api/oceangrid/tideObsPre/search.do?ServiceKey={service_keys[1]}&ObsCode={code}&Date={today}&ResultType=json"
         response_pre = requests.get(url, timeout=30)
         response_pre2 = requests.get(url2, timeout=30)
         content_pre = json.loads(response_pre.text)
@@ -773,7 +606,7 @@ def generate_csv_khoa_buoyNtide(date: str):
                             {
                                 "timestamp": [
                                     datetime.datetime.strptime(
-                                        date + "010000", "%Y%m%d%H%M%S"
+                                        yesterday + "010000", "%Y%m%d%H%M%S"
                                     )
                                 ]
                             }
@@ -793,7 +626,7 @@ def generate_csv_khoa_buoyNtide(date: str):
                             {
                                 "timestamp": [
                                     datetime.datetime.strptime(
-                                        tomorrow2 + "000000", "%Y%m%d%H%M%S"
+                                        tomorrow + "000000", "%Y%m%d%H%M%S"
                                     )
                                 ]
                             }
@@ -822,9 +655,11 @@ def generate_csv_khoa_buoyNtide(date: str):
             input_tide_astro["value"] = tide_pre["khoa_tide_astro"]
             # print(input_tide_astro)
             # input_tide_astro.to_sql(
-            #     "twh_input", dbConnection1, if_exists="append", index=False
+            #     cfg.input_table_name, dbConnection1, if_exists="append", index=False
             # )
-            upsert_dataframe_to_db(input_tide_astro, "twh_input", dbConnection1)
+            upsert_dataframe_to_db(
+                input_tide_astro, cfg.input_table_name, dbConnection1
+            )
 
         except KeyError:
             print(f"khoa_buoyNtide.py_{site} {code} tide_pre 데이터 전체 결측")
@@ -837,7 +672,7 @@ def generate_csv_khoa_buoyNtide(date: str):
                         {
                             "timestamp": [
                                 datetime.datetime.strptime(
-                                    date + "010000", "%Y%m%d%H%M%S"
+                                    yesterday + "010000", "%Y%m%d%H%M%S"
                                 )
                             ]
                         }
@@ -853,7 +688,7 @@ def generate_csv_khoa_buoyNtide(date: str):
                         {
                             "timestamp": [
                                 datetime.datetime.strptime(
-                                    tomorrow2 + "000000", "%Y%m%d%H%M%S"
+                                    tomorrow + "000000", "%Y%m%d%H%M%S"
                                 )
                             ]
                         }
@@ -878,12 +713,14 @@ def generate_csv_khoa_buoyNtide(date: str):
             input_tide_astro["value"] = tide_pre["khoa_tide_astro"]
             # print(input_tide_astro)
             # input_tide_astro.to_sql(
-            #     "twh_input", dbConnection1, if_exists="append", index=False
+            #     cfg.input_table_name, dbConnection1, if_exists="append", index=False
             # )
-            upsert_dataframe_to_db(input_tide_astro, "twh_input", dbConnection1)
+            upsert_dataframe_to_db(
+                input_tide_astro, cfg.input_table_name, dbConnection1
+            )
 
     print("khoa_buoyNtide.py done")
 
 
 if __name__ == "__main__":
-    generate_csv_khoa_buoyNtide(sys.argv[1])
+    generate_csv_khoa_buoyNtide_DL(sys.argv[1])

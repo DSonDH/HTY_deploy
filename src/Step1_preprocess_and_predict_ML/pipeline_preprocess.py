@@ -5,7 +5,7 @@ from omegaconf import OmegaConf
 from utils import logger
 
 
-def replace_kma_outlier(X: pd.DataFrame, feature: str) -> pd.DataFrame:
+def replace_kma_outlier_ML(X: pd.DataFrame, feature: str) -> pd.DataFrame:
     """replace value from the previous value if the value is outlier"""
 
     feat_site1 = X.filter(like=f"{feature}-buoyKMA1")
@@ -35,7 +35,9 @@ def replace_kma_outlier(X: pd.DataFrame, feature: str) -> pd.DataFrame:
     return X
 
 
-def pipeline_preprocess(cfg: OmegaConf, X: pd.DataFrame) -> Tuple[pd.DataFrame, dict]:
+def pipeline_preprocess_ML(
+    cfg: OmegaConf, X: pd.DataFrame
+) -> Tuple[pd.DataFrame, dict]:
     """
     X에서 특징 하나하나 빼내서 전처리 하기
     X에서 메타 빼내기
@@ -73,9 +75,9 @@ def pipeline_preprocess(cfg: OmegaConf, X: pd.DataFrame) -> Tuple[pd.DataFrame, 
     # 연구에 사용한 전처리 방법들 적용할거 적용
 
     # 기압 튀는거 제거할순 없고 (현업화니까) 이전 값으로 덮어쓰기
-    X = replace_kma_outlier(X, "ap")
-    X = replace_kma_outlier(X, "ws")
-    X = replace_kma_outlier(X, "wh")
+    X = replace_kma_outlier_ML(X, "ap")
+    X = replace_kma_outlier_ML(X, "ws")
+    X = replace_kma_outlier_ML(X, "wh")
 
     # replace residual if residual diff > 1
     feat_res = X.filter(like=f"residual")

@@ -8,12 +8,12 @@ import datetime
 from typing import Union
 from omegaconf import DictConfig, OmegaConf
 from sqlalchemy import create_engine, text
-from .pipeline_inference import pipeline_inference
-from .pipeline_preprocess import pipeline_preprocess
+from .pipeline_inference import pipeline_inference_ML
+from .pipeline_preprocess import pipeline_preprocess_ML
 from utils import logger, convert_pred_hours
 
 
-def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> None:
+def reproduce_using_prediction_readingLog_ML(cfg: Union[DictConfig, OmegaConf]) -> None:
     """
     한 항에 대해서
     1. 24h predition
@@ -92,10 +92,12 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
             cfg.pred_feature = feature
 
             # data load
-            X, meta = pipeline_preprocess(cfg, X_origin)
+            X, meta = pipeline_preprocess_ML(cfg, X_origin)
 
             # get prediction result
-            (infer_test, X_obs_one_feature_predict) = pipeline_inference(cfg, X, meta)
+            (infer_test, X_obs_one_feature_predict) = pipeline_inference_ML(
+                cfg, X, meta
+            )
 
             if feature == "residual":
                 X_obs_one_feature_predict_select = X_obs_one_feature_predict.filter(
@@ -268,8 +270,8 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
         X_reproduce_tmp_with_typhoon = pd.concat(
             [X_reproduce_tmp, typhoon_meta], axis=1
         )
-        X_edit, meta = pipeline_preprocess(cfg, X=X_reproduce_tmp_with_typhoon)
-        infer_step4, X_obs_step4 = pipeline_inference(cfg, X_edit, meta)
+        X_edit, meta = pipeline_preprocess_ML(cfg, X=X_reproduce_tmp_with_typhoon)
+        infer_step4, X_obs_step4 = pipeline_inference_ML(cfg, X_edit, meta)
 
         infer_step4 *= 100  # cm로 변환. pipeline_inference에서는 인자별 예측도 하므로 거기서 100곱하면 큰일남.
 
@@ -298,7 +300,7 @@ def reproduce_using_prediction_readingLog(cfg: Union[DictConfig, OmegaConf]) -> 
     )
 
 
-def run_step1_allPort(cfg_base: OmegaConf) -> None:
+def run_step1_allPort_ML(cfg_base: OmegaConf) -> None:
     """
     base configure 설정
     항별로 pred_infer결과 (24시간 총수위 예측값 반환)
@@ -321,7 +323,7 @@ def run_step1_allPort(cfg_base: OmegaConf) -> None:
         print(
             f"\n================ {station.upper()} AI model inference start! ================"
         )
-        reproduce_using_prediction_readingLog(cfg)
+        reproduce_using_prediction_readingLog_ML(cfg)
 
         # outputDB에 저장
         # new_connection1 = (
