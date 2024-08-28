@@ -48,17 +48,30 @@ def main(cfg: OmegaConf) -> None:
         drop_table_DL(new_connection, cfg.input_table_name)  # input table 초기화
         drop_table_DL(new_connection, cfg.output_table_name)  # output table 초기화
 
+        alchemyEngine = create_engine(
+            f"postgresql+psycopg2://{cfg.user}:{cfg.password}@{cfg.host}:{cfg.port}/{cfg.dbname}"
+        )
+        try:
+            # conn1 = psycopg2.connect(new_connection)
+            # cur1 = conn1.cursor()
+            dbConnection = alchemyEngine.connect()  # config파일에는 저장 못하는듯
+        except:
+            print("db connection failed")
+            print("Program crashed!!!!")
+            # logger(date, f"khoa_buoyNtide.py_db connection failed")
+            return
+
         # api, 수치모델 자료 --> input table
-        generate_all_data_DL(cfg)
+        generate_all_data_DL(cfg, dbConnection)
 
         # make model input from db
-        load_from_db_DL(cfg)
+        load_from_db_DL(cfg, dbConnection)
 
         # get TWH prediction results from Step1
-        run_step1_allPort_DL(cfg)
+        run_step1_allPort_DL(cfg, dbConnection)
 
         # get SHAP results from Step2 and save to the D
-        # shap_to_db(cfg)
+        # shap_to_db(cfg, dbConnection)
 
     else:
         # 전날 input, output table 초기화
@@ -90,7 +103,7 @@ def main(cfg: OmegaConf) -> None:
     )
 
     for st in cfg.stations:
-        post_id = cfg.post_id[st]
+        post_id = cfg.data_resources[st]["tide_station"]
         datetime = pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H")
         idx_time_future = pd.date_range(
             datetime, periods=25, freq="H", inclusive="right"
@@ -235,8 +248,10 @@ if __name__ == "__main__":
         current_time = datetime.datetime.today()
         current_time_str = datetime.datetime.strftime(current_time, "%Y%m%d%H")
         times_to_process.append(current_time_str)
+        # FIXME: hardcoding
         cfg.stations = ["incheon"]
     else:
+        # FIXME: hardcoding
         cfg.stations = ["incheon", "janghang", "tongyeong"]
 
         # input argument로 직접 날짜 제공받기
@@ -274,7 +289,7 @@ if __name__ == "__main__":
         # date_now_hh_str = date_now_hh.strftime("%Y%m%d%H")
         current_time = pd.to_datetime(current_time_str, format="%Y%m%d%H")
         date_1before = current_time - pd.Timedelta(1, unit="D")
-        
+
         if cfg.run_DL:
             dates_lagging = []
             for i in range(1, cfg.deeplearning_lagging_date + 1):

@@ -1,10 +1,7 @@
-import sys
 import psycopg2
-import subprocess
+import sqlalchemy
 
 from omegaconf import DictConfig, OmegaConf
-
-# from utils import logger
 from Step0_2_data_prepare_DL.khoa_buoyNtide import generate_csv_khoa_buoyNtide_DL
 from Step0_2_data_prepare_DL.kma_buoy import generate_csv_kma_buoy_DL
 from Step0_2_data_prepare_DL.kma_asos import generate_csv_kma_asos_DL
@@ -40,28 +37,24 @@ def drop_table_DL(new_connection: str, table_name: str) -> None:
     conn.close()
 
 
-def generate_all_data_DL(cfg: OmegaConf) -> None:
-    # logger(date, f'실행시각: {datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}')
-    generate_csv_khoa_buoyNtide_DL(cfg)
+def generate_all_data_DL(
+    cfg: OmegaConf, dbConnection: sqlalchemy.engine.base.Connection
+) -> None:
 
-    for buoy_code in cfg.buoy_codes:
-        generate_csv_kma_buoy_DL(cfg.str_yesterday, buoy_code)
+    # 조사원 부이, 조사원 조위관측소 (조위, 예측조위) 수집
+    # generate_csv_khoa_buoyNtide_DL(cfg, dbConnection)
 
-    for rain_code in cfg.rain_codes:
-        generate_csv_kma_asos_DL(cfg.str_yesterday, rain_code)
+    # 해양기상부이 수집
+    # generate_csv_kma_buoy_DL(cfg, dbConnection)
 
-    generate_csv_hrfco_river_DL(cfg.str_yesterday)
-    generate_kma_typhoon_DL(cfg.str_yesterday)
-    generate_csv_khoa_buoyNtide_DL(cfg)
+    # 기상청 ASOS 수집
+    generate_csv_kma_asos_DL(cfg, dbConnection)
 
-    for buoy_code in cfg.buoy_codes:
-        generate_csv_kma_buoy_DL(cfg.str_date_ymddate, buoy_code)
+    # 홍수통제소 하천 수위 수집
+    generate_csv_hrfco_river_DL(cfg, dbConnection)
 
-    for rain_code in cfg.rain_codes:
-        generate_csv_kma_asos_DL(cfg.str_date_ymd, rain_code)
-
-    generate_csv_hrfco_river_DL(cfg.str_date_ymd)
-    generate_kma_typhoon_DL(cfg.str_date_ymd)
+    # 기상청 태풍정보 수집
+    generate_kma_typhoon_DL(cfg, dbConnection)
 
 
 if __name__ == "__main__":

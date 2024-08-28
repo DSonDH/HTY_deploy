@@ -1,52 +1,26 @@
-import requests
-import pandas as pd
-import datetime
 import sys
+import datetime
+import requests
+import sqlalchemy
+import numpy as np
+import pandas as pd
 
 from functools import reduce
-import numpy as np
-import psycopg2
-from sqlalchemy import create_engine, text, REAL
+from omegaconf import OmegaConf
 
 pd.set_option("mode.chained_assignment", None)
 import warnings
 
 warnings.simplefilter(action="ignore", category=FutureWarning)  # FutureWarning 제거
 
-# from utils import logger
-# import logger
 
+def generate_kma_typhoon_DL(
+    cfg: OmegaConf, dbConnection: sqlalchemy.engine.base.Connection
+):
 
-def generate_kma_typhoon_DL(date: str):
-
-    user = "cmk"
-    password = "ust21"
-    host_product = "localhost"
-    dbname = "tWH"
-    port = "5432"
-    table_name = "twh_input"
-
-    new_connection = "dbname={dbname} user={user} host={host} password={password} port={port}".format(
-        dbname=dbname, user=user, host=host_product, password=password, port=port
-    )
-    try:
-        conn = psycopg2.connect(new_connection)
-    except:
-        print(f"kma_typhoon.py_{date} db connection failed")
-        # logger(date,f"kma_typhoon.py_{date} db connection failed")
-        exit()
-    cur = conn.cursor()
-    alchemyEngine = create_engine(
-        "postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}".format(
-            dbname=dbname,
-            user=user,
-            host=host_product,
-            password=password,
-            port=port,
-            table_nm=table_name,
-        )
-    )
-    dbConnection = alchemyEngine.connect()
+    yesterday = cfg.str_yesterday
+    today = cfg.str_date_ymd
+    tomorrow = cfg.dates_pred[0]
 
     try:
         service_key = "JXrtTyHMTAC67U8hzGwASA"  #    JXrtTyHMTAC67U8hzGwASA,  TrZt_XjXSwi2bf141wsICw

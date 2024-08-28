@@ -17,45 +17,28 @@ Created on Fri Jul  7 13:12:10 2023
 import sys
 import urllib3
 import requests
-import psycopg2
+import sqlalchemy
 import pandas as pd
 
 # from utils import logger
 from datetime import datetime, timedelta
-from sqlalchemy import create_engine, text, REAL
+from omegaconf import OmegaConf
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+# FIXME: 위에 warning off 없애기 ????
 
 
-def generate_csv_hrfco_river_DL(date: str):
-    log_date = date
-    user = "cmk"
-    password = "ust21"
-    host_product = "localhost"
-    dbname = "tWH"
-    port = "5432"
-    table_name = "twh_input"
+def generate_csv_hrfco_river_DL(cfg: OmegaConf, dbConnection: sqlalchemy.engine.base.Connection):
 
-    new_connection = "dbname={dbname} user={user} host={host} password={password} port={port}".format(
-        dbname=dbname, user=user, host=host_product, password=password, port=port
-    )
-    try:
-        conn = psycopg2.connect(new_connection)
-    except:
-        print(f"hrfco_river.py_{date} connection failed")
-        # logger(log_date,f"hrfco_river.py_{date} connection failed")
-    cur = conn.cursor()
-    alchemyEngine = create_engine(
-        "postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}".format(
-            dbname=dbname,
-            user=user,
-            host=host_product,
-            password=password,
-            port=port,
-            table_nm=table_name,
-        )
-    )
-    dbConnection = alchemyEngine.connect()
+    yesterday = cfg.str_yesterday
+    today = cfg.str_date_ymd
+    tomorrow = cfg.dates_pred[0]
+
+    river_codes = []
+    for station in cfg.data_resources.keys():
+        rain_codes.extend(cfg.data_resources[station]["kma_buoy"])
+    for river_code in river_codes:
+        ...
 
     # service_key= 'ACD8F7AC-A79D-4361-B8F7-05AD1411FAC5'
     service_key = "9DD29A7D-70D2-43C8-8993-38E9859892B3"

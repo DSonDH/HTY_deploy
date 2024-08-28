@@ -6,7 +6,7 @@ run_DL: true  # FIXME:
 toi: 2024082712 # 2024081600
 # toi: range(2024080100,2024082300) # 2024081600
 
-stations: [incheon]  # main 코드에서 직접 컨트롤함. 여기서 귀찮게 설정 안해도 됨
+stations: [tongyeong, incheon]  # main 코드에서 직접 컨트롤함. 여기서 귀찮게 설정 안해도 됨
 
 pred_features: [ap, ws, wh , residual,] # ap, ws, wh , residual  # wp, 
 input_features: [ap, ws, wh , residual, rain, solarRadiation, riverHeight]
@@ -36,33 +36,43 @@ port: 5432
 input_table_name: twh_input
 output_table_name: twh_outputs
 
-
-tide_staion_code:
-  incheon: DT_0001
-  janghang: DT_0024
-  tongyeong: DT_0014
-
-buoy_codes: ["22101", "22108", "22102", "22104", "22103"]
-rain_codes: ["201", "112", "243", "245", "294", "162"]
-
-post_id:
-  incheon: "DT_0001"
-  janghang: "DT_0024"
-  tongyeong: "DT_0014"
-
 service_keys: 
   khoa_buoyNtide: [
-  xNAVVwgQvVuKaZv/VRqZOA==, # 기존
-  yn27qEyxKmWdl1zO7rt5eA==,  # 새로만든것
-  # wldhxng34hkddbsgm81lwldhxng34hkddbsgm81l== # 샘플
-]
+    xNAVVwgQvVuKaZv/VRqZOA==, # 기존
+    yn27qEyxKmWdl1zO7rt5eA==,  # 새로만든것
+    # wldhxng34hkddbsgm81lwldhxng34hkddbsgm81l== # 샘플
+  ]
+  kma: [
+    JXrtTyHMTAC67U8hzGwASA,
+    # 7hGlI_U_SZqRpSP1P3maPA,  # 240828 발급
+    # TrZt_XjXSwi2bf141wsICw
+  ]
+  
 
 # FIXME: !!!!!
 data_resources:
   incheon: 
     khoa_buoyNtide:
+    tide_station: DT_0001  # 인천
+    kma_buoy: [22101, 22108]  # 덕적도, 외연도
+    kma_asos: [201, 112]  # 강화, 인천
+
   janghang:
     khoa_buoyNtide:
+    tide_station: DT_0024  # 장항
+    kma_buoy: [22108, 22102]  # 외연도, 칠발도
+    kma_asos: [243, 245]  # 부안, 정읍
+
   tongyeong:
     khoa_buoyNtide: KG_0025
-    
+    tide_station: DT_0014  # 통영
+    kma_buoy: [22103, 22104]  # 거문도, 거제도
+    kma_asos: [294, 162]  # 거제, 통영
+
+kma_buoy_features: [ws, ap, wh]
+kma_buoy_columns: [
+  "시간", "지점번호", "풍향", "풍속", "GUST풍속", "풍향1", "풍속1", 
+  "GUST풍속1", "해면기압", "상대습도", "기온", "온도", "최대파고", 
+  "유의파고", "평균파고", "파주기", "파향", "_1", "_2"
+  ]
+kma_asos_columns: [0, 1, 16]

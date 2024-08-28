@@ -1,35 +1,16 @@
 import sys
 import json
-import psycopg2
-import datetime
 import requests
-import numpy as np
+import sqlalchemy
 import pandas as pd
 
 from utils import upsert_dataframe_to_db
 from omegaconf import OmegaConf
-from sqlalchemy import create_engine, text, REAL, insert, Table, MetaData
 
 
-def generate_csv_khoa_buoyNtide_DL(cfg: OmegaConf):
-
-    alchemyEngine1 = create_engine(
-        f"postgresql+psycopg2://{cfg.user}:{cfg.password}@{cfg.host}:{cfg.port}/{cfg.dbname}"
-    )
-
-    try:
-        # conn1 = psycopg2.connect(new_connection)
-        # cur1 = conn1.cursor()
-        dbConnection1 = alchemyEngine1.connect()
-    except:
-        print("khoa_buoyNtide.py_db connection failed")
-        # logger(date, f"khoa_buoyNtide.py_db connection failed")
-        exit()
-
-    yesterday = cfg.str_yesterday
-    today = cfg.str_date_ymd
-    tomorrow = cfg.dates_pred[0]
-
+def generate_csv_khoa_buoyNtide_DL(
+    cfg: OmegaConf, dbConnection: sqlalchemy.engine.base.Connection
+):
     service_keys = cfg.service_keys["khoa_buoyNtide"]
     """
     조사원 조위관측소
@@ -43,7 +24,11 @@ def generate_csv_khoa_buoyNtide_DL(cfg: OmegaConf):
     prefix = f"http://www.khoa.go.kr/api/oceangrid/obsWaveHight/search.do?ServiceKey={service_keys[0]}&ObsCode="
     targets = [cfg.data_resources[site]["khoa_buoyNtide"] for site in cfg.stations]
     targets = [item for item in targets if item is not None]
-    stations = [site for site in cfg.stations if cfg.data_resources[site]["khoa_buoyNtide"] is not None]
+    stations = [
+        site
+        for site in cfg.stations
+        if cfg.data_resources[site]["khoa_buoyNtide"] is not None
+    ]
     # 가정: 1 station에서 1개 target만 수집
 
     # 다음날 00시 포함하려면 lagging 기간 + 1일(오늘)것 해야함.
@@ -93,6 +78,7 @@ def generate_csv_khoa_buoyNtide_DL(cfg: OmegaConf):
             oWHs.append(oWH)
 
         oWH = pd.concat(oWHs, axis=0)
+        oWH = oWH[~oWH.index.duplicated(keep="last")]
         oWH.sort_index(inplace=True)
 
         # drop future times
@@ -108,616 +94,302 @@ def generate_csv_khoa_buoyNtide_DL(cfg: OmegaConf):
 
         oWH["item_code"] = "khoa_wh"
         oWH["source"] = "khoa_wh"
-        oWH["obs_post_id"] = cfg.post_id[station]
+        oWH["obs_post_id"] = cfg.data_resources[station]["khoa_buoyNtide"]
         oWH.reset_index(inplace=True)
 
         # save to db
-        upsert_dataframe_to_db(oWH, cfg.input_table_name, dbConnection1)
-
-
-
-
-    여기서부터 고치면 됨
-    ㄴㅇㄹ
-    ㅇㄹ
-    ㄴㅇㄹ
-    ㄴ
-    
+        upsert_dataframe_to_db(oWH, cfg.input_table_name, dbConnection)
 
     # tidalBuWind
-    url = f"http://www.khoa.go.kr/api/oceangrid/tidalBuWind/search.do?ServiceKey={service_keys[0]}&ObsCode=KG_0025&Date={yesterday}&ResultType=json"
-    response = requests.get(url, timeout=30)
-    content = json.loads(response.text)
-    try:
-        tWS = pd.DataFrame(content["result"]["data"])
-        drop_index = []
-        for i in range(len(tWS)):
-            if tWS["record_time"].iloc[i][-5:-3] != "00":
-                drop_index.append(i)
-        tWS.drop("wind_dir", axis=1, inplace=True)
-        tWS.drop(drop_index, inplace=True)
-        tWS.rename(columns={"record_time": "timestamp"}, inplace=True)
-        tWS.rename(columns={"wind_speed": "khoa_ws"}, inplace=True)
-        tWS["source"] = "2"
-        tWS["site"] = site
-        tWS = tWS[["timestamp", "source", "site", "khoa_ws"]]
-        tWS["timestamp"] = pd.to_datetime(tWS["timestamp"])
-        tWS.reset_index(inplace=True, drop=True)
-        tWS = tWS.set_index("timestamp")
-        tWS = tWS.resample(rule="H").last()
-        tWS = tWS.reset_index().rename(columns={"index": "timestamp"})
-        tWS["khoa_ws"] = tWS["khoa_ws"].astype("float")
-        tWS["site"] = tWS["site"].fillna(site)
-        tWS["khoa_ws"] = tWS["khoa_ws"].interpolate()
+    prefix = f"http://www.khoa.go.kr/api/oceangrid/tidalBuWind/search.do?ServiceKey={service_keys[0]}&ObsCode="
+    for station, target in zip(stations, targets):
+        # 한 지점에서 여러 날 수집
+        urls = [f"{prefix}{target}&Date={day[:-2]}&ResultType=json" for day in days]
+        tWSs = []
+        for url in urls:
+            response = requests.get(url, timeout=30)
+            content = json.loads(response.text)
 
-        # if tWS.loc[len(tWS)-1,['timestamp']].values[0].strftime('%H') == '00':
-        #     tWS=tWS.drop(len(tWS)-1)
-        # if tWS.loc[0,['timestamp']].values[0].strftime('%H') == '00':
-        #     tWS=tWS.drop(0)
-        if tWS.loc[0, ["timestamp"]].values[0].strftime("%H") != "01":
-            tWS = pd.concat(
-                [
-                    tWS,
-                    pd.DataFrame(
-                        {
-                            "timestamp": [
-                                datetime.datetime.strptime(
-                                    yesterday + "010000", "%Y%m%d%H%M%S"
-                                )
-                            ]
-                        }
-                    ),
-                ],
-                axis=0,
-                ignore_index=True,
-            )
-        if tWS.loc[len(tWS) - 1, ["timestamp"]].values[0].strftime("%H") != "00":
-            tWS = pd.concat(
-                [
-                    tWS,
-                    pd.DataFrame(
-                        {
-                            "timestamp": [
-                                datetime.datetime.strptime(
-                                    today + "000000", "%Y%m%d%H%M%S"
-                                )
-                            ]
-                        }
-                    ),
-                ],
-                axis=0,
-                ignore_index=True,
-            )
-        tWS.sort_values("timestamp", inplace=True)
-        tWS = tWS.set_index("timestamp")
-        tWS = tWS.resample(rule="H").last()
-        tWS = tWS.reset_index().rename(columns={"index": "timestamp"})
-        tWS["khoa_ap"] = np.NaN
-        tWS["khoa_wh"] = np.NaN
-        tWS["source"] = "khoa_ws"
-        tWS["site"] = site
-        if tWS["khoa_ws"].isna().sum() > 0:
-            tWS["khoa_ws"] = tWS["khoa_ws"].fillna(-99)
-            print(f"khoa_buoyNtide.py_{site} wind speed api 일부 결측")
+            try:
+                tWS = pd.DataFrame(content["result"]["data"])
+                drop_index = []  # 정시 자료만 추출. 평균내고 그런거 안함
+                for i in range(len(tWS)):
+                    if tWS["record_time"].iloc[i][-5:-3] != "00":
+                        drop_index.append(i)
+                tWS.drop("wind_dir", axis=1, inplace=True)
+                tWS.drop(drop_index, inplace=True)
+                tWS.rename(columns={"record_time": "timestamp"}, inplace=True)
+                tWS.rename(columns={"wind_speed": "khoa_ws"}, inplace=True)
+                tWS = tWS[["timestamp", "khoa_ws"]]
+                tWS["timestamp"] = pd.to_datetime(tWS["timestamp"])
+                tWS = tWS.set_index("timestamp")
+                tWS.sort_index(inplace=True)
+                tWS = tWS.resample(rule="H").last()
+                tWS["khoa_ws"] = tWS["khoa_ws"].astype("float")
+                tWS["khoa_ws"] = tWS["khoa_ws"].interpolate()
+            except KeyError:
+                print(f"KeyError @ khoa_buoyNtide.py {station} wind speed api")
+                indices = pd.date_range(
+                    # hour는 없어야함
+                    start=pd.to_datetime(days[0][:-2], format="%Y%m%d"),
+                    end=pd.to_datetime(days[-1], format="%Y%m%d%H"),
+                    freq="H",
+                )
+                tWS = pd.DataFrame(index=indices)
+                tWS["khoa_wh"] = -99
+
+            tWSs.append(tWS)
+
+        tWS = pd.concat(tWSs, axis=0)
+        tWS = tWS[~tWS.index.duplicated(keep="last")]
+        tWS.sort_index(inplace=True)
+
+        # drop future times
+        to_drop = tWS.index > pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H")
+        tWS = tWS.drop(tWS[to_drop].index)
+        tWS.rename(columns={"khoa_ws": "value"}, inplace=True)
+
+        # 다 합치고 난 뒤 체크
+        if tWS["value"].isna().any():
+            tWS["value"].fillna(-99, inplace=True)
+            print(f"khoa_buoyNtide.py_{station} wind speed api 일부 결측")
             # logger(date, f"khoa_buoyNtide.py_{site} wind speed api 일부 결측")
 
-        input_tWS = pd.DataFrame()
-        input_tWS["timestamp"] = tWS["timestamp"]
-        input_tWS["source"] = tWS["source"]
-        input_tWS["obs_post_id"] = site
-        input_tWS["item_code"] = "khoa_ws"
-        input_tWS["value"] = tWS["khoa_ws"]
-        # print(input_tWS)
-        # input_tWS.to_sql(cfg.input_table_name, dbConnection1, if_exists="append", index=False)
-        upsert_dataframe_to_db(input_tWS, cfg.input_table_name, dbConnection1)
-
-    except KeyError:
-        print(f"khoa_buoyNtide.py_{site} wind speed api 데이터 전체 결측")
-        # logger(date, f"khoa_buoyNtide.py_{site} wind speed api 데이터 전체 결측")
-        tWS = pd.DataFrame()
-        tWS = pd.concat(
-            [
-                tWS,
-                pd.DataFrame(
-                    {
-                        "timestamp": [
-                            datetime.datetime.strptime(
-                                yesterday + "010000", "%Y%m%d%H%M%S"
-                            )
-                        ]
-                    }
-                ),
-            ],
-            axis=0,
-            ignore_index=True,
-        )
-        tWS = pd.concat(
-            [
-                tWS,
-                pd.DataFrame(
-                    {
-                        "timestamp": [
-                            datetime.datetime.strptime(today + "000000", "%Y%m%d%H%M%S")
-                        ]
-                    }
-                ),
-            ],
-            axis=0,
-            ignore_index=True,
-        )
-        tWS = tWS.set_index("timestamp")
-        tWS = tWS.resample(rule="H").last()
-        tWS = tWS.reset_index().rename(columns={"index": "timestamp"})
-        tWS["site"] = site
+        tWS["item_code"] = "khoa_ws"
         tWS["source"] = "khoa_ws"
-        tWS["khoa_ws"] = -99
-        tWS["khoa_ap"] = np.NaN
-        tWS["khoa_wh"] = np.NaN
+        tWS["obs_post_id"] = cfg.data_resources[station]["khoa_buoyNtide"]
+        tWS.reset_index(inplace=True)
 
-        input_tWS = pd.DataFrame()
-        input_tWS["timestamp"] = tWS["timestamp"]
-        input_tWS["source"] = tWS["source"]
-        input_tWS["obs_post_id"] = site
-        input_tWS["item_code"] = "khoa_ws"
-        input_tWS["value"] = tWS["khoa_ws"]
-        # print(input_tWS)
-        # input_tWS.to_sql(cfg.input_table_name, dbConnection1, if_exists="append", index=False)
-        upsert_dataframe_to_db(input_tWS, cfg.input_table_name, dbConnection1)
+        # save to db
+        upsert_dataframe_to_db(tWS, cfg.input_table_name, dbConnection)
 
     # tidalBuAirPres
-    url = f"http://www.khoa.go.kr/api/oceangrid/tidalBuAirPres/search.do?ServiceKey={service_keys[0]}&ObsCode=KG_0025&Date={yesterday}&ResultType=json"
-    response = requests.get(url, timeout=30)
-    content = json.loads(response.text)
-    try:
-        tAP = pd.DataFrame(content["result"]["data"])
-        drop_index = []
-        for i in range(len(tAP)):
-            if tAP["record_time"].iloc[i][-5:-3] != "00":
-                drop_index.append(i)
-        tAP.drop(drop_index, inplace=True)
-        tAP.rename(columns={"record_time": "timestamp"}, inplace=True)
-        tAP.rename(columns={"air_pres": "khoa_ap"}, inplace=True)
-        tAP["source"] = "2"
-        tAP["site"] = site
-        tAP = tAP[["timestamp", "source", "site", "khoa_ap"]]
-        tAP["timestamp"] = pd.to_datetime(tAP["timestamp"])
-        tAP.reset_index(inplace=True, drop=True)
-        tAP.sort_values("timestamp", inplace=True)
-        tAP = tAP.set_index("timestamp")
-        tAP = tAP.resample(rule="H").last()
-        tAP = tAP.reset_index().rename(columns={"index": "timestamp"})
+    prefix = f"http://www.khoa.go.kr/api/oceangrid/tidalBuAirPres/search.do?ServiceKey={service_keys[0]}&ObsCode="
+    for station, target in zip(stations, targets):
+        # 한 지점에서 여러 날 수집
+        urls = [f"{prefix}{target}&Date={day[:-2]}&ResultType=json" for day in days]
+        tAPs = []
+        for url in urls:
+            response = requests.get(url, timeout=30)
+            content = json.loads(response.text)
 
-        tAP["khoa_ap"] = tAP["khoa_ap"].astype("float")
-        tAP["site"] = tAP["site"].fillna(site)
-        tAP["khoa_ap"] = tAP["khoa_ap"].interpolate()
-        # if tAP.loc[len(tAP)-1,['timestamp']].values[0].strftime('%H') == '00':
-        #     tAP=tAP.drop(len(tAP)-1)
-        # if tAP.loc[0,['timestamp']].values[0].strftime('%H') == '00':
-        #     tAP=tAP.drop(0)
-        if tAP.loc[0, ["timestamp"]].values[0].strftime("%H") != "01":
-            tAP = pd.concat(
-                [
-                    tAP,
-                    pd.DataFrame(
-                        {
-                            "timestamp": [
-                                datetime.datetime.strptime(
-                                    yesterday + "010000", "%Y%m%d%H%M%S"
-                                )
-                            ]
-                        }
-                    ),
-                ],
-                axis=0,
-                ignore_index=True,
-            )
-        if tAP.loc[len(tAP) - 1, ["timestamp"]].values[0].strftime("%H") != "00":
-            tAP = pd.concat(
-                [
-                    tAP,
-                    pd.DataFrame(
-                        {
-                            "timestamp": [
-                                datetime.datetime.strptime(
-                                    today + "000000", "%Y%m%d%H%M%S"
-                                )
-                            ]
-                        }
-                    ),
-                ],
-                axis=0,
-                ignore_index=True,
-            )
-        tAP.sort_values("timestamp", inplace=True)
-        tAP = tAP.set_index("timestamp")
-        tAP = tAP.resample(rule="H").last()
-        tAP = tAP.reset_index().rename(columns={"index": "timestamp"})
-        tAP["khoa_ws"] = np.NaN
-        tAP["khoa_wh"] = np.NaN
+            try:
+                tAP = pd.DataFrame(content["result"]["data"])
+                drop_index = []  # 정시 자료만 추출. 평균내고 그런거 안함
+                for i in range(len(tAP)):
+                    if tAP["record_time"].iloc[i][-5:-3] != "00":
+                        drop_index.append(i)
+                tAP.drop(drop_index, inplace=True)
+                tAP.rename(columns={"record_time": "timestamp"}, inplace=True)
+                tAP.rename(columns={"air_pres": "khoa_ap"}, inplace=True)
+                tAP = tAP[["timestamp", "khoa_ap"]]
+                tAP["timestamp"] = pd.to_datetime(tAP["timestamp"])
+                tAP = tAP.set_index("timestamp")
+                tAP.sort_index(inplace=True)
+                tAP = tAP.resample(rule="H").last()
+                tAP["khoa_ap"] = tAP["khoa_ap"].astype("float")
+                tAP["khoa_ap"] = tAP["khoa_ap"].interpolate()
+            except KeyError:
+                print(
+                    f"KeyError @ khoa_buoyNtide.py {station} atmospheric pressure api"
+                )
+                indices = pd.date_range(
+                    # hour는 없어야함
+                    start=pd.to_datetime(days[0][:-2], format="%Y%m%d"),
+                    end=pd.to_datetime(days[-1], format="%Y%m%d%H"),
+                    freq="H",
+                )
+                tAP = pd.DataFrame(index=indices)
+                tAP["khoa_wh"] = -99
+
+            tAPs.append(tAP)
+
+        tAP = pd.concat(tAPs, axis=0)
+        tAP = tAP[~tAP.index.duplicated(keep="last")]
+        tAP.sort_index(inplace=True)
+
+        # drop future times
+        to_drop = tAP.index > pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H")
+        tAP = tAP.drop(tAP[to_drop].index)
+        tAP.rename(columns={"khoa_ap": "value"}, inplace=True)
+
+        # 다 합치고 난 뒤 체크
+        if tAP["value"].isna().any():
+            tAP["value"].fillna(-99, inplace=True)
+            print(f"khoa_buoyNtide.py_{station} atmospheric pressure api 일부 결측")
+            # logger(date, f"khoa_buoyNtide.py_{site} atmospheric pressure api 일부 결측")
+
+        tAP["item_code"] = "khoa_ap"
         tAP["source"] = "khoa_ap"
-        tAP["site"] = site
-        if tAP["khoa_ap"].isna().sum() > 0:
-            tAP["khoa_ap"] = tAP["khoa_ap"].fillna(-99)
-            print(f"khoa_buoyNtide.py_{site} air pressure api 일부 결측")
-            # logger(date, f"khoa_buoyNtide.py_{site} air pressure api 일부 결측")
+        tAP["obs_post_id"] = cfg.data_resources[station]["khoa_buoyNtide"]
+        tAP.reset_index(inplace=True)
 
-        input_tAP = pd.DataFrame()
-        input_tAP["timestamp"] = tAP["timestamp"]
-        input_tAP["source"] = tAP["source"]
-        input_tAP["obs_post_id"] = site
-        input_tAP["item_code"] = "khoa_ap"
-        input_tAP["value"] = tAP["khoa_ap"]
-        # print(input_tAP)
-        # input_tAP.to_sql(cfg.input_table_name, dbConnection1, if_exists="append", index=False)
-        upsert_dataframe_to_db(input_tAP, cfg.input_table_name, dbConnection1)
+        # save to db
+        upsert_dataframe_to_db(tAP, cfg.input_table_name, dbConnection)
 
-    except KeyError:
-        print(f"khoa_buoyNtide.py_{site} air pressure api 데이터 전체 결측")
-        # logger(date, f"khoa_buoyNtide.py_{site} air pressure api 데이터 전체 결측")
-        tAP = pd.DataFrame()
-        tAP = pd.concat(
-            [
-                tAP,
-                pd.DataFrame(
-                    {
-                        "timestamp": [
-                            datetime.datetime.strptime(
-                                yesterday + "010000", "%Y%m%d%H%M%S"
-                            )
-                        ]
-                    }
-                ),
-            ],
-            axis=0,
-            ignore_index=True,
-        )
-        tAP = pd.concat(
-            [
-                tAP,
-                pd.DataFrame(
-                    {
-                        "timestamp": [
-                            datetime.datetime.strptime(today + "000000", "%Y%m%d%H%M%S")
-                        ]
-                    }
-                ),
-            ],
-            axis=0,
-            ignore_index=True,
-        )
-        tAP = tAP.set_index("timestamp")
-        tAP = tAP.resample(rule="H").last()
-        tAP = tAP.reset_index().rename(columns={"index": "timestamp"})
-        tAP["site"] = site
-        tAP["source"] = "khoa_ap"
-        tAP["khoa_ap"] = -99
-        tAP["khoa_ws"] = np.NaN
-        tAP["khoa_wh"] = np.NaN
-
-        input_tAP = pd.DataFrame()
-        input_tAP["timestamp"] = tAP["timestamp"]
-        input_tAP["source"] = tAP["source"]
-        input_tAP["obs_post_id"] = site
-        input_tAP["item_code"] = "khoa_ap"
-        input_tAP["value"] = tAP["khoa_ap"]
-        # print(input_tAP)
-        # input_tAP.to_sql(cfg.input_table_name, dbConnection1, if_exists="append", index=False)
-        upsert_dataframe_to_db(input_tAP, cfg.input_table_name, dbConnection1)
+    # buoy자료 수집 완료 ===============================================
+    # tide observatory 자료 수집 시작 ==================================
 
     # tideObs
-    obsCode = list(cfg.post_id.values())
-    for code in obsCode:
-        url = f"http://www.khoa.go.kr/api/oceangrid/tideObs/search.do?ServiceKey={service_keys[1]}&ObsCode={code}&Date={yesterday}&ResultType=json"
-        response = requests.get(url, timeout=30)
-        content = json.loads(response.text)
-        try:
-            tide = pd.DataFrame(content["result"]["data"])
-            drop_index = []
-            for i in range(len(tide)):
-                if tide["record_time"].iloc[i][-5:-3] != "00":
-                    drop_index.append(i)
-            tide.drop(drop_index, inplace=True)
-            tide.rename(columns={"record_time": "timestamp"}, inplace=True)
-            tide.rename(columns={"tide_level": "khoa_tide"}, inplace=True)
+    prefix = f"http://www.khoa.go.kr/api/oceangrid/tideObs/search.do?ServiceKey={service_keys[1]}&ObsCode="
+    targets = [cfg.data_resources[site]["tide_station"] for site in cfg.stations]
+    for code in targets:
+        assert code is not None, "tide station must be designated!"
+    stations = [
+        site
+        for site in cfg.stations
+        if cfg.data_resources[site]["tide_station"] is not None
+    ]
+    # 가정: 1 station에서 1개 target만 수집
 
-            tide.reset_index(inplace=True, drop=True)
-            tide["timestamp"] = pd.to_datetime(tide["timestamp"])
-            tide.sort_values("timestamp", inplace=True)
-            tide = tide.set_index("timestamp")
-            tide["khoa_tide"] = tide["khoa_tide"].astype("float")
-            tide = tide.resample(rule="H").last()
-            tide["khoa_tide"] = tide["khoa_tide"].interpolate()
-            tide = tide.reset_index().rename(columns={"index": "timestamp"})
+    # 다음날 00시 포함하려면 lagging 기간 + 1일(오늘)것 해야함.
+    days = sorted(cfg.dates_lagging + [cfg.str_date_ymdh])
 
-            tide["timestamp"] = pd.to_datetime(tide["timestamp"])
+    for station, target in zip(stations, targets):
+        # 한 지점에서 여러 날 수집
+        urls = [f"{prefix}{target}&Date={day[:-2]}&ResultType=json" for day in days]
+        tides = []
+        for url in urls:
+            response = requests.get(url, timeout=30)
+            content = json.loads(response.text)
 
-            tide["source"] = "1"
-            tide["site"] = code
-            tide["site"] = tide["site"].fillna(code)
-            tide = tide[["timestamp", "source", "site", "khoa_tide"]]
-
-            # print(tide)
-            # if tide.loc[len(tide)-1,['timestamp']].values[0].strftime('%H') == '00':
-            #     tide=tide.drop(len(tide)-1)
-            # if tide.loc[0,['timestamp']].values[0].strftime('%H') == '00':
-            #     tide=tide.drop(0)
-            if tide.loc[0, ["timestamp"]].values[0].strftime("%H") != "01":
-                tide = pd.concat(
-                    [
-                        tide,
-                        pd.DataFrame(
-                            {
-                                "timestamp": [
-                                    datetime.datetime.strptime(
-                                        yesterday + "010000", "%Y%m%d%H%M%S"
-                                    )
-                                ]
-                            }
-                        ),
-                    ],
-                    axis=0,
-                    ignore_index=True,
+            try:
+                tide = pd.DataFrame(content["result"]["data"])
+                drop_index = []
+                for i in range(len(tide)):
+                    # 10분간격 아닌 자료 제거
+                    if tide["record_time"].iloc[i][-2:] != "00":
+                        drop_index.append(i)
+                tide.drop(drop_index, inplace=True)
+                tide.rename(columns={"record_time": "timestamp"}, inplace=True)
+                tide.rename(columns={"tide_level": "khoa_tide"}, inplace=True)
+                tide = tide[["timestamp", "khoa_tide"]]
+                tide["timestamp"] = pd.to_datetime(tide["timestamp"])
+                tide = tide.set_index("timestamp")
+                tide.sort_index(inplace=True)
+                tide = tide.resample(rule="H").last()
+                tide["khoa_tide"] = tide["khoa_tide"].astype("float")
+                tide["khoa_tide"] = tide["khoa_tide"].interpolate()
+            except (
+                KeyError
+            ):  # except KeyError:라고 하면 어디서 KeyError가 발생했는지 알 수 없음
+                # 다만, 경험에 의해서 dataframe에 원하는 키가 없으면 발생할 것임.
+                print(f"KeyError @ khoa_buoyNtide.py {station} tide api")
+                indices = pd.date_range(
+                    # hour는 없어야함
+                    start=pd.to_datetime(days[0][:-2], format="%Y%m%d"),
+                    end=pd.to_datetime(days[-1], format="%Y%m%d%H"),
+                    freq="H",
                 )
-            if tide.loc[len(tide) - 1, ["timestamp"]].values[0].strftime("%H") != "00":
-                tide = pd.concat(
-                    [
-                        tide,
-                        pd.DataFrame(
-                            {
-                                "timestamp": [
-                                    datetime.datetime.strptime(
-                                        today + "000000", "%Y%m%d%H%M%S"
-                                    )
-                                ]
-                            }
-                        ),
-                    ],
-                    axis=0,
-                    ignore_index=True,
-                )
-            tide.sort_values("timestamp", inplace=True)
-            tide = tide.set_index("timestamp")
-            tide = tide.resample(rule="H").last()
+                tide = pd.DataFrame(index=indices)
+                tide["khoa_tide"] = -99
 
-            tide = tide.reset_index().rename(columns={"index": "timestamp"})
-            if tide["khoa_tide"].isna().sum() > 0:
-                tide["khoa_tide"] = tide["khoa_tide"].fillna(-99)
-                print(f"khoa_buoyNtide.py_{code} tide 일부 결측")
-                # logger(date, f"khoa_buoyNtide.py_{code} tide 일부 결측")
-            tide["khoa_tide_astro"] = np.NaN
-            tide["site"] = code
-            tide["source"] = "khoa_tide"
+            tides.append(tide)
 
-            input_tide = pd.DataFrame()
-            input_tide["timestamp"] = tide["timestamp"]
-            input_tide["source"] = tide["source"]
-            input_tide["obs_post_id"] = code
-            input_tide["item_code"] = "khoa_tide"
-            input_tide["value"] = tide["khoa_tide"]
-            # print(input_tide)
-            # input_tide.to_sql(
-            #     cfg.input_table_name, dbConnection1, if_exists="append", index=False
-            # )
-            upsert_dataframe_to_db(input_tide, cfg.input_table_name, dbConnection1)
+        tide = pd.concat(tides, axis=0)
+        tide = tide[~tide.index.duplicated(keep="last")]
+        tide.sort_index(inplace=True)
 
-        except KeyError:
-            print(f"khoa_buoyNtide.py_{code} tide api 데이터 전체 결측")
-            # logger(date, f"khoa_buoyNtide.py_{code} tide api 데이터 전체 결측")
-            tide = pd.DataFrame()
-            tide = pd.concat(
-                [
-                    tide,
-                    pd.DataFrame(
-                        {
-                            "timestamp": [
-                                datetime.datetime.strptime(
-                                    yesterday + "010000", "%Y%m%d%H%M%S"
-                                )
-                            ]
-                        }
-                    ),
-                ],
-                axis=0,
-                ignore_index=True,
-            )
-            tide = pd.concat(
-                [
-                    tide,
-                    pd.DataFrame(
-                        {
-                            "timestamp": [
-                                datetime.datetime.strptime(
-                                    today + "000000", "%Y%m%d%H%M%S"
-                                )
-                            ]
-                        }
-                    ),
-                ],
-                axis=0,
-                ignore_index=True,
-            )
-            tide = tide.set_index("timestamp")
-            tide = tide.resample(rule="H").last()
-            tide = tide.reset_index().rename(columns={"index": "timestamp"})
-            tide["source"] = "khoa_tide"
-            tide["site"] = code
-            tide["khoa_tide"] = -99
-            tide["khoa_tide_astro"] = np.NaN
+        # drop future times
+        to_drop = tide.index > pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H")
+        tide = tide.drop(tide[to_drop].index)
+        tide.rename(columns={"khoa_tide": "value"}, inplace=True)
 
-            input_tide = pd.DataFrame()
-            input_tide["timestamp"] = tide["timestamp"]
-            input_tide["source"] = tide["source"]
-            input_tide["obs_post_id"] = code
-            input_tide["item_code"] = "khoa_tide"
-            input_tide["value"] = tide["khoa_tide"]
-            # print(input_tide)
-            input_tide.to_sql(
-                cfg.input_table_name, dbConnection1, if_exists="append", index=False
-            )
-            upsert_dataframe_to_db(input_tide, cfg.input_table_name, dbConnection1)
+        # 다 합치고 난 뒤 체크
+        if tide["value"].isna().any():
+            tide["value"].fillna(-99, inplace=True)
+            print(f"khoa_buoyNtide.py_{station} tide api 일부 결측")
+            # logger(date, f"khoa_buoyNtide.py_{site} tide api 일부 결측")
+
+        tide["item_code"] = "khoa_tide"
+        tide["source"] = "khoa_tide"
+        tide["obs_post_id"] = cfg.data_resources[station]["tide_station"]
+        tide.reset_index(inplace=True)
+
+        # save to db
+        upsert_dataframe_to_db(tide, cfg.input_table_name, dbConnection)
 
     # tideObsPre
-    for code in obsCode:
-        url = f"http://www.khoa.go.kr/api/oceangrid/tideObsPre/search.do?ServiceKey={service_keys[1]}&ObsCode={code}&Date={yesterday}&ResultType=json"
-        url2 = f"http://www.khoa.go.kr/api/oceangrid/tideObsPre/search.do?ServiceKey={service_keys[1]}&ObsCode={code}&Date={today}&ResultType=json"
-        response_pre = requests.get(url, timeout=30)
-        response_pre2 = requests.get(url2, timeout=30)
-        content_pre = json.loads(response_pre.text)
-        content_pre2 = json.loads(response_pre2.text)
-        try:
-            tide_pre = pd.DataFrame(content_pre["result"]["data"])
-            tide_pre2 = pd.DataFrame(content_pre2["result"]["data"])
-            tide_pre = pd.concat([tide_pre, tide_pre2], axis=0, ignore_index=True)
-            tide_pre = tide_pre.drop_duplicates(
-                ["tide_level", "record_time"], ignore_index=True
-            )
-            drop_index = []
-            for i in range(len(tide_pre)):
-                if tide_pre["record_time"].iloc[i][-5:-3] != "00":
-                    drop_index.append(i)
-            tide_pre.drop(drop_index, inplace=True)
-            tide_pre.rename(columns={"record_time": "timestamp"}, inplace=True)
-            tide_pre.rename(columns={"tide_level": "khoa_tide_astro"}, inplace=True)
-            tide_pre["source"] = "1"
-            tide_pre["site"] = code
-            tide_pre = tide_pre[["timestamp", "source", "site", "khoa_tide_astro"]]
-            tide_pre.reset_index(inplace=True, drop=True)
+    prefix = f"http://www.khoa.go.kr/api/oceangrid/tideObsPre/search.do?ServiceKey={service_keys[1]}&ObsCode="
+    targets = [cfg.data_resources[site]["tide_station"] for site in cfg.stations]
+    for code in targets:
+        assert code is not None, "tide station must be designated!"
+    stations = [
+        site
+        for site in cfg.stations
+        if cfg.data_resources[site]["tide_station"] is not None
+    ]
+    # 가정: 1 station에서 1개 target만 수집
 
-            tide_pre["timestamp"] = pd.to_datetime(tide_pre["timestamp"])
-            tide_pre = tide_pre.set_index("timestamp")
-            tide_pre["khoa_tide_astro"] = tide_pre["khoa_tide_astro"].astype("float")
-            tide_pre["khoa_tide_astro"] = (
-                tide_pre["khoa_tide_astro"].resample(rule="H").mean()
-            )
-            tide_pre = tide_pre.reset_index().rename(columns={"index": "timestamp"})
+    # 다음날 00시 포함하려면 lagging 기간 + 1일(오늘)것 해야함.
+    # 예측조위는 미래것도 가져와야함
+    days = sorted(cfg.dates_lagging + [cfg.str_date_ymdh] + cfg.dates_pred)
 
-            tide_pre["khoa_tide_astro"] = tide_pre["khoa_tide_astro"].astype("float")
+    for station, target in zip(stations, targets):
+        # 한 지점에서 여러 날 수집
+        urls = [f"{prefix}{target}&Date={day[:-2]}&ResultType=json" for day in days]
+        tide_pres = []
+        for url in urls:
+            response = requests.get(url, timeout=30)
+            content = json.loads(response.text)
 
-            tide_pre["site"] = tide_pre["site"].fillna(code)
-            tide_pre["khoa_tide_astro"] = tide_pre["khoa_tide_astro"].interpolate()
-
-            # if tide_pre.loc[0,['timestamp']].values[0].strftime('%H') == '00':
-            #     tide_pre=tide_pre.drop(0)
-            if tide_pre.loc[0, ["timestamp"]].values[0].strftime("%H") != "01":
-                tide_pre = pd.concat(
-                    [
-                        tide_pre,
-                        pd.DataFrame(
-                            {
-                                "timestamp": [
-                                    datetime.datetime.strptime(
-                                        yesterday + "010000", "%Y%m%d%H%M%S"
-                                    )
-                                ]
-                            }
-                        ),
-                    ],
-                    axis=0,
-                    ignore_index=True,
+            try:
+                tide_pre = pd.DataFrame(content["result"]["data"])
+                drop_index = []
+                for i in range(len(tide_pre)):
+                    # 10분간격 아닌 자료 제거
+                    if tide_pre["record_time"].iloc[i][-2:] != "00":
+                        drop_index.append(i)
+                tide_pre.drop(drop_index, inplace=True)
+                tide_pre.rename(columns={"record_time": "timestamp"}, inplace=True)
+                tide_pre.rename(columns={"tide_level": "khoa_tide_astro"}, inplace=True)
+                tide_pre = tide_pre[["timestamp", "khoa_tide_astro"]]
+                tide_pre["timestamp"] = pd.to_datetime(tide_pre["timestamp"])
+                tide_pre = tide_pre.set_index("timestamp")
+                tide_pre.sort_index(inplace=True)
+                tide_pre = tide_pre.resample(rule="H").last()
+                tide_pre["khoa_tide_astro"] = tide_pre["khoa_tide_astro"].astype(
+                    "float"
                 )
-            if (
-                tide_pre.loc[len(tide_pre) - 1, ["timestamp"]].values[0].strftime("%H")
-                != "00"
-            ):
-                tide_pre = pd.concat(
-                    [
-                        tide_pre,
-                        pd.DataFrame(
-                            {
-                                "timestamp": [
-                                    datetime.datetime.strptime(
-                                        tomorrow + "000000", "%Y%m%d%H%M%S"
-                                    )
-                                ]
-                            }
-                        ),
-                    ],
-                    axis=0,
-                    ignore_index=True,
+                tide_pre["khoa_tide_astro"] = tide_pre["khoa_tide_astro"].interpolate()
+            except (
+                KeyError
+            ):  # except KeyError:라고 하면 어디서 KeyError가 발생했는지 알 수 없음
+                # 다만, 경험에 의해서 dataframe에 원하는 키가 없으면 발생할 것임.
+                print(f"KeyError @ khoa_buoyNtide.py {station} tide_pre api")
+                indices = pd.date_range(
+                    # hour는 없어야함
+                    start=pd.to_datetime(days[0][:-2], format="%Y%m%d"),
+                    end=pd.to_datetime(days[-1], format="%Y%m%d%H"),
+                    freq="H",
                 )
-            tide_pre.sort_values("timestamp", inplace=True)
-            tide_pre = tide_pre.set_index("timestamp")
-            tide_pre = tide_pre.resample(rule="H").last()
-            tide_pre = tide_pre.reset_index().rename(columns={"index": "timestamp"})
-            if tide_pre["khoa_tide_astro"].isna().sum() > 0:
-                tide_pre["khoa_tide_astro"] = tide_pre["khoa_tide_astro"].fillna(-99)
-                print(f"khoa_buoyNtide.py_{site} {code} tide_pre 일부 결측")
-                # logger(date, f"khoa_buoyNtide.py_{site} {code} tide_pre 일부 결측")
-            tide_pre["khoa_tide"] = np.NaN
-            tide_pre["source"] = "khoa_tide_astro"
-            tide_pre["site"] = code
+                tide_pre = pd.DataFrame(index=indices)
+                tide_pre["khoa_tide_astro"] = -99
 
-            input_tide_astro = pd.DataFrame()
-            input_tide_astro["timestamp"] = tide_pre["timestamp"]
-            input_tide_astro["source"] = tide_pre["source"]
-            input_tide_astro["obs_post_id"] = code
-            input_tide_astro["item_code"] = "khoa_tide_astro"
-            input_tide_astro["value"] = tide_pre["khoa_tide_astro"]
-            # print(input_tide_astro)
-            # input_tide_astro.to_sql(
-            #     cfg.input_table_name, dbConnection1, if_exists="append", index=False
-            # )
-            upsert_dataframe_to_db(
-                input_tide_astro, cfg.input_table_name, dbConnection1
-            )
+            tide_pres.append(tide_pre)
 
-        except KeyError:
-            print(f"khoa_buoyNtide.py_{site} {code} tide_pre 데이터 전체 결측")
-            # logger(date, f"khoa_buoyNtide.py_{site} {code} tide_pre 데이터 전체 결측")
-            tide_pre = pd.DataFrame()
-            tide_pre = pd.concat(
-                [
-                    tide_pre,
-                    pd.DataFrame(
-                        {
-                            "timestamp": [
-                                datetime.datetime.strptime(
-                                    yesterday + "010000", "%Y%m%d%H%M%S"
-                                )
-                            ]
-                        }
-                    ),
-                ],
-                axis=0,
-                ignore_index=True,
-            )
-            tide_pre = pd.concat(
-                [
-                    tide_pre,
-                    pd.DataFrame(
-                        {
-                            "timestamp": [
-                                datetime.datetime.strptime(
-                                    tomorrow + "000000", "%Y%m%d%H%M%S"
-                                )
-                            ]
-                        }
-                    ),
-                ],
-                axis=0,
-                ignore_index=True,
-            )
-            tide_pre = tide_pre.set_index("timestamp")
-            tide_pre = tide_pre.resample(rule="H").last()
-            tide_pre = tide_pre.reset_index().rename(columns={"index": "timestamp"})
-            tide_pre["source"] = "khoa_tide_astro"
-            tide_pre["site"] = code
-            tide_pre["khoa_tide_astro"] = -99
-            tide_pre["khoa_tide"] = np.NaN
+        tide_pre = pd.concat(tide_pres, axis=0)
+        tide_pre = tide_pre[~tide_pre.index.duplicated(keep="last")]
+        tide_pre.sort_index(inplace=True)
 
-            input_tide_astro = pd.DataFrame()
-            input_tide_astro["timestamp"] = tide_pre["timestamp"]
-            input_tide_astro["source"] = tide_pre["source"]
-            input_tide_astro["obs_post_id"] = code
-            input_tide_astro["item_code"] = "khoa_tide_astro"
-            input_tide_astro["value"] = tide_pre["khoa_tide_astro"]
-            # print(input_tide_astro)
-            # input_tide_astro.to_sql(
-            #     cfg.input_table_name, dbConnection1, if_exists="append", index=False
-            # )
-            upsert_dataframe_to_db(
-                input_tide_astro, cfg.input_table_name, dbConnection1
-            )
+        # 예측조위는 가장 나중 예측시점보다 더 미래를 drop!
+        to_drop = tide_pre.index > pd.to_datetime(days[-1], format="%Y%m%d%H")
+        tide_pre = tide_pre.drop(tide_pre[to_drop].index)
+        tide_pre.rename(columns={"khoa_tide_astro": "value"}, inplace=True)
+
+        # 다 합치고 난 뒤 체크
+        if tide_pre["value"].isna().any():
+            tide_pre["value"].fillna(-99, inplace=True)
+            print(f"khoa_buoyNtide.py_{station} tide_pre api 일부 결측")
+            # logger(date, f"khoa_buoyNtide.py_{site} tide_pre api 일부 결측")
+
+        tide_pre["item_code"] = "khoa_tide_astro"
+        tide_pre["source"] = "khoa_tide_astro"
+        tide_pre["obs_post_id"] = cfg.data_resources[station]["tide_station"]
+        tide_pre.reset_index(inplace=True)
+
+        # save to db
+        upsert_dataframe_to_db(tide_pre, cfg.input_table_name, dbConnection)
 
     print("khoa_buoyNtide.py done")
 

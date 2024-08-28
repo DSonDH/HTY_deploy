@@ -10,6 +10,7 @@ venv
 *.gz
 *.h5
 *.pt
+*pyc
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
