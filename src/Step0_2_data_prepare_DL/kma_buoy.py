@@ -24,7 +24,8 @@ def generate_csv_kma_buoy_DL(
     """
     kma_buoys = []
     for station in cfg.data_resources.keys():
-        kma_buoys.extend(cfg.data_resources[station]["kma_buoy"])
+        if station in cfg.stations:
+            kma_buoys.extend(cfg.data_resources[station]["kma_buoy"])
     kma_buoys = list(set(kma_buoys))  # 중복제거
 
     start_date = cfg.dates_lagging[-1][:-2]

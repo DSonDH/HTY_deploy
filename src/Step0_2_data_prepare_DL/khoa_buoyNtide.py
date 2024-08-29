@@ -29,7 +29,7 @@ def generate_csv_khoa_buoyNtide_DL(
         for site in cfg.stations
         if cfg.data_resources[site]["khoa_buoyNtide"] is not None
     ]
-    # 가정: 1 station에서 1개 target만 수집
+    # FIXME: 가정: 1 station에서 1개 target만 수집
 
     # 다음날 00시 포함하려면 lagging 기간 + 1일(오늘)것 해야함.
     days = sorted(cfg.dates_lagging + [cfg.str_date_ymdh])
