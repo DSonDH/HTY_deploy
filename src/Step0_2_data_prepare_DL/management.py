@@ -42,16 +42,16 @@ def generate_all_data_DL(
 ) -> None:
 
     # 조사원 부이, 조사원 조위관측소 (조위, 예측조위) 수집
-    # generate_csv_khoa_buoyNtide_DL(cfg, dbConnection)
+    generate_csv_khoa_buoyNtide_DL(cfg, dbConnection)
 
     # 해양기상부이 수집
-    # generate_csv_kma_buoy_DL(cfg, dbConnection)
+    generate_csv_kma_buoy_DL(cfg, dbConnection)
 
     # 기상청 ASOS 수집
-    # generate_csv_kma_asos_DL(cfg, dbConnection)
+    generate_csv_kma_asos_DL(cfg, dbConnection)
 
     # 홍수통제소 하천 수위 수집
-    # generate_csv_hrfco_river_DL(cfg, dbConnection)
+    generate_csv_hrfco_river_DL(cfg, dbConnection)
 
     # 기상청 태풍정보 수집
     generate_kma_typhoon_DL(cfg, dbConnection)

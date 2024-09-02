@@ -82,8 +82,9 @@ kma_buoy_columns: [
 kma_asos_columns: [0, 1, 16]
 river_columns: [지점코드, 시간, 수위, 유량, _]
 typhoon_columns: [
-  typhoon_ft, typhoon_seq, typhoon_tmd, timestamp, typhoon_lat, typhoon_lon, 
-  typhoon_ap, typhoon_ws, source
+  "timestamp", "typhn_lat_0", "typhn_lon_0", "typhn_ap_0", "typhn_ws_0",
+  "typhn_lat_12", "typhn_lon_12", "typhn_ap_12", "typhn_ws_12",
+  "typhn_lat_24", "typhn_lon_24", "typhn_ap_24", "typhn_ws_24",
 ]
 typhoon_col_typ_data: [0, 3, 4, 6, 7, 8, 11, 12]
 
