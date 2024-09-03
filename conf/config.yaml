@@ -92,3 +92,9 @@ lat_lon:
   incheon: [37.27, 126.35]
   janghang: [36.00, 126.41] 
   tongyeong: [34.49, 128.26]
+
+numerical_model:
+  ws: wrf
+  ap: wrf
+  wh: cww3
+  

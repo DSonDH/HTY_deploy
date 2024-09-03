@@ -83,7 +83,7 @@ def generate_csv_kma_buoy_DL(
         for item in cfg.kma_buoy_features:
             df_tmp = pd.DataFrame()
             df_tmp["timestamp"] = df_result.index
-            df_tmp["source"] = "kma_buoy" + item
+            df_tmp["source"] = "kma_buoy_" + item
             df_tmp["obs_post_id"] = buoy_code
             df_tmp["item_code"] = f"kma_{item}"
             df_tmp["value"] = df_result[f"kma_{item}"].values

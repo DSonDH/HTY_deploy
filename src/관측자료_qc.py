@@ -160,12 +160,12 @@ class QC:
 
 # 변수 세팅
 column_name = "시간"  # 파일의 시간 컬럼명
-station_name = "하구언"  # FIXME: 파일명에 있는 관측소이름
+station_name = "울릉도북서"  # FIXME: 파일명에 있는 관측소이름
 year = [2013, 2023]  # 분석 시간 범위
 
 
 # 파일 경로 설정
-file_path = r"\\192.168.121.103\Public\1.사업관리\2024년\2024년_KHOA_해양예측정보 종합분석 및 특화 해양예보\05.데이터\QC대상\qc전\홍수통제소\waterlevel"
+file_path = r"\\192.168.121.103\Public\1.사업관리\2024년\2024년_KHOA_해양예측정보 종합분석 및 특화 해양예보\05.데이터\QC대상\qc전\조사원\해양관측부이"
 
 # csv 파일 리스트화
 csv_files = [f for f in os.listdir(file_path) if f.endswith(".csv")]
@@ -190,7 +190,11 @@ df = pd.read_csv(full_file_path, encoding="cp949")
 print(f"{full_file_path} 작업 시작")
 
 # 컬럼 기본 설정  # FIXME: columns
-col_basic = ["지점코드", "시간", "수위", "유량"]  # 홍수통제소
+col_basic = [
+    "시간", "기압", "풍속", "풍향", "유속", "유향", "유의파고", "유의파주기", "파향"
+]  # 조위관측소
+
+# col_basic = ["지점코드", "시간", "수위", "유량"]  # 홍수통제소
 # col_basic = [
 #     "지점코드",
 #     "시간",

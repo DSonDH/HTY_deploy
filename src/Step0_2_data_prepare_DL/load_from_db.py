@@ -1,475 +1,366 @@
-import sys
+import os
+import pathlib
 import psycopg2
-import warnings
-warnings.filterwarnings(action='ignore')
 import datetime
 import numpy as np
 import pandas as pd
 import pickle
+import joblib
 
+from typing import Union
 from functools import reduce
 from omegaconf import OmegaConf
 
-'''
-type1   (khoa_tide)     인천(DT_0001)   장항(DT_0024)   통영(DT_0014)
-type2   (khoa_buoy)     통영(KG_0025)
-type3   (kma_buoy)      덕적도(22101)   외연도(22108)   칠발도(22102)   거제도(22104)   거문도(22103)
-type4   (kma_asos)      강화(201)       인천(112)       부안(243)       정읍(245)       거제(294)       통영(162)
-type5   (hrfco_river)   장항(3014670_3012662)
-type6   (kma_typhoon)
 
-기존 데이터 순서: kma_buoy  kma_asos    (통영 khoa_buoy)    khoa_tide   (장항 hrfco_river)  kma_typhoon
-'''
-
-import os
-import pathlib
+def read_kma_asos(
+    pgdb: psycopg2.extensions.connection, station: Union[int, str]
+) -> pd.DataFrame:
+    kma_asos = pd.read_sql(
+        f"select timestamp, value from twh_input where source='kma_asos' and obs_post_id={station}",
+        pgdb,
+    )
+    kma_asos.columns = ["timestamp", "asos_rain"]
+    return kma_asos
 
 
-def load_features_DL(date:str, station:str):
-    pgdb = psycopg2.connect(database='tWH',
-                            user='cmk',
-                            password='ust21',
-                            host='localhost',
-                            port=5432)
-    #인천
-    if station == 'incheon':
-        kma_asos    =pd.read_sql("select timestamp, value from twh_input where source='kma_asos' and obs_post_id='201'",pgdb)
-        kma_asos2   =pd.read_sql("select timestamp, value from twh_input where source='kma_asos' and obs_post_id='112'",pgdb)
-        kma_asos.columns=['timestamp','asos_rain1']
-        kma_asos2.columns=['timestamp','asos_rain2']
-        khoa_tide   =pd.read_sql("select timestamp, value from twh_input where source='khoa_tide' and obs_post_id='DT_0001'",pgdb)
-        khoa_tide_astro =pd.read_sql("select timestamp, value from twh_input where source='khoa_tide_astro' and obs_post_id='DT_0001'",pgdb)
-        khoa_tide.columns=['timestamp','khoa_tide']
-        khoa_tide_astro.columns=['timestamp','khoa_tide_astro']
-        kma_buoy_22101_ws = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_ws' and obs_post_id='22101'",pgdb)
-        kma_buoy_22101_ap = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_ap' and obs_post_id='22101'",pgdb)
-        kma_buoy_22101_wh = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_wh' and obs_post_id='22101'",pgdb)
-        kma_buoy_22108_ws = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_ws' and obs_post_id='22108'",pgdb)
-        kma_buoy_22108_ap = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_ap' and obs_post_id='22108'",pgdb)
-        kma_buoy_22108_wh = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_wh' and obs_post_id='22108'",pgdb)
+def read_khoa_tide_and_astro(
+    pgdb: psycopg2.extensions.connection, station: str
+) -> pd.DataFrame:
+    khoa_tide = pd.read_sql(
+        f"select timestamp, value from twh_input where source='khoa_tide' and obs_post_id={station}",
+        pgdb,
+    )
+    khoa_tide.columns = ["timestamp", "khoa_tide"]
 
-        #수치모델결측대체
-        kma_buoy_DT0001_ws= pd.read_sql("select timestamp, value from twh_input where source='wrf_ws' and obs_post_id='DT_0001'",pgdb)
-        kma_buoy_DT0001_ap= pd.read_sql("select timestamp, value from twh_input where source='wrf_ap' and obs_post_id='DT_0001'",pgdb)
-        kma_buoy_DT0001_wh= pd.read_sql("select timestamp, value from twh_input where source='cww3_wh' and obs_post_id='DT_0001'",pgdb)
+    khoa_tide_astro = pd.read_sql(
+        f"select timestamp, value from twh_input where source='khoa_tide_astro' and obs_post_id={station}",
+        pgdb,
+    )
+    khoa_tide_astro.columns = ["timestamp", "khoa_tide_astro"]
 
-        #Timestamp 고정
-        kma_buoy_22101_ws=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22101_ws,kma_buoy_DT0001_ws])
-        kma_buoy_22101_ap=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22101_ap,kma_buoy_DT0001_ap])
-        kma_buoy_22101_wh=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22101_wh,kma_buoy_DT0001_wh])
-        kma_buoy_22108_ws=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22108_ws,kma_buoy_DT0001_ws])
-        kma_buoy_22108_ap=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22108_ap,kma_buoy_DT0001_ap])
-        kma_buoy_22108_wh=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22108_wh,kma_buoy_DT0001_wh])
+    return khoa_tide, khoa_tide_astro
 
-        #결측치 replace to nan
-        kma_buoy_22101_ws=kma_buoy_22101_ws.replace(-99, np.nan)
-        kma_buoy_22101_ap=kma_buoy_22101_ap.replace(-99, np.nan)
-        kma_buoy_22101_wh=kma_buoy_22101_wh.replace(-99, np.nan)
-        kma_buoy_22108_ws=kma_buoy_22108_ws.replace(-99, np.nan)
-        kma_buoy_22108_ap=kma_buoy_22108_ap.replace(-99, np.nan)
-        kma_buoy_22108_wh=kma_buoy_22108_wh.replace(-99, np.nan)
-        
-        #nan부분 수치모델 df로 대체
-        kma_buoy_22101_ws['value_x']=np.where(pd.notnull(kma_buoy_22101_ws['value_x'])==True,kma_buoy_22101_ws['value_x'],kma_buoy_22101_ws['value_y'])
-        kma_buoy_22101_ap['value_x']=np.where(pd.notnull(kma_buoy_22101_ap['value_x'])==True,kma_buoy_22101_ap['value_x'],kma_buoy_22101_ap['value_y'])
-        kma_buoy_22101_wh['value_x']=np.where(pd.notnull(kma_buoy_22101_wh['value_x'])==True,kma_buoy_22101_wh['value_x'],kma_buoy_22101_wh['value_y'])
-        kma_buoy_22108_ws['value_x']=np.where(pd.notnull(kma_buoy_22108_ws['value_x'])==True,kma_buoy_22108_ws['value_x'],kma_buoy_22108_ws['value_y'])
-        kma_buoy_22108_ap['value_x']=np.where(pd.notnull(kma_buoy_22108_ap['value_x'])==True,kma_buoy_22108_ap['value_x'],kma_buoy_22108_ap['value_y'])
-        kma_buoy_22108_wh['value_x']=np.where(pd.notnull(kma_buoy_22108_wh['value_x'])==True,kma_buoy_22108_wh['value_x'],kma_buoy_22108_wh['value_y'])
-        kma_buoy_22101_ws.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22101_ap.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22101_wh.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22108_ws.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22108_ap.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22108_wh.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22101_ws.columns=['timestamp','value']
-        kma_buoy_22101_ap.columns=['timestamp','value']
-        kma_buoy_22101_wh.columns=['timestamp','value']
-        kma_buoy_22108_ws.columns=['timestamp','value']
-        kma_buoy_22108_ap.columns=['timestamp','value']
-        kma_buoy_22108_wh.columns=['timestamp','value']
 
-        kma_buoy=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22101_ws,kma_buoy_22101_ap,kma_buoy_22101_wh])
-        kma_buoy2=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22108_ws,kma_buoy_22108_ap,kma_buoy_22108_wh])
-        # print(kma_buoy2)
-    elif station == 'janghang':
-        kma_asos    =pd.read_sql("select timestamp, value from twh_input where source='kma_asos' and obs_post_id='243'",pgdb)
-        kma_asos2   =pd.read_sql("select timestamp, value from twh_input where source='kma_asos' and obs_post_id='245'",pgdb)
-        kma_asos.columns=['timestamp','asos_rain1']
-        kma_asos2.columns=['timestamp','asos_rain2']
-        khoa_tide   =pd.read_sql("select timestamp, value from twh_input where source='khoa_tide' and obs_post_id='DT_0024'",pgdb)
-        khoa_tide_astro =pd.read_sql("select timestamp, value from twh_input where source='khoa_tide_astro' and obs_post_id='DT_0024'",pgdb)
-        khoa_tide.columns=['timestamp','khoa_tide']
-        khoa_tide_astro.columns=['timestamp','khoa_tide_astro']
-        kma_buoy_22108_ws = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_ws' and obs_post_id='22108'",pgdb)
-        kma_buoy_22108_ap = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_ap' and obs_post_id='22108'",pgdb)
-        kma_buoy_22108_wh = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_wh' and obs_post_id='22108'",pgdb)
-        kma_buoy_22102_ws = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_ws' and obs_post_id='22102'",pgdb)
-        kma_buoy_22102_ap = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_ap' and obs_post_id='22102'",pgdb)
-        kma_buoy_22102_wh = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_wh' and obs_post_id='22102'",pgdb)
+def read_kma_buoy(
+    pgdb: psycopg2.extensions.connection, station: str, feature: str, cfg: OmegaConf
+) -> pd.DataFrame:
+    kma_buoy = pd.read_sql(
+        f"select timestamp, value from twh_input where source='kma_buoy_{feature}' and obs_post_id={station}",
+        pgdb,
+    )
+    kma_buoy.columns = ["timestamp", "kma_buoy"]
 
-        #수치모델결측대체
-        kma_buoy_DT0024_ws= pd.read_sql("select timestamp, value from twh_input where source='wrf_ws' and obs_post_id='DT_0024'",pgdb)
-        kma_buoy_DT0024_ap= pd.read_sql("select timestamp, value from twh_input where source='wrf_ap' and obs_post_id='DT_0024'",pgdb)
-        kma_buoy_DT0024_wh= pd.read_sql("select timestamp, value from twh_input where source='cww3_wh' and obs_post_id='DT_0024'",pgdb)
-        #Timestamp 고정
-        kma_buoy_22108_ws=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22108_ws,kma_buoy_DT0024_ws])
-        kma_buoy_22108_ap=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22108_ap,kma_buoy_DT0024_ap])
-        kma_buoy_22108_wh=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22108_wh,kma_buoy_DT0024_wh])
-        kma_buoy_22102_ws=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22102_ws,kma_buoy_DT0024_ws])
-        kma_buoy_22102_ap=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22102_ap,kma_buoy_DT0024_ap])
-        kma_buoy_22102_wh=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22102_wh,kma_buoy_DT0024_wh])
-        
-        #결측치 replace to nan
-        kma_buoy_22108_ws=kma_buoy_22108_ws.replace(-99, np.nan)
-        kma_buoy_22108_ap=kma_buoy_22108_ap.replace(-99, np.nan)
-        kma_buoy_22108_wh=kma_buoy_22108_wh.replace(-99, np.nan)
-        kma_buoy_22102_ws=kma_buoy_22102_ws.replace(-99, np.nan)
-        kma_buoy_22102_ap=kma_buoy_22102_ap.replace(-99, np.nan)
-        kma_buoy_22102_wh=kma_buoy_22102_wh.replace(-99, np.nan)
-        
-        #nan부분 수치모델 df로 대체
-        kma_buoy_22108_ws['value_x']=np.where(pd.notnull(kma_buoy_22108_ws['value_x'])==True,kma_buoy_22108_ws['value_x'],kma_buoy_22108_ws['value_y'])
-        kma_buoy_22108_ap['value_x']=np.where(pd.notnull(kma_buoy_22108_ap['value_x'])==True,kma_buoy_22108_ap['value_x'],kma_buoy_22108_ap['value_y'])
-        kma_buoy_22108_wh['value_x']=np.where(pd.notnull(kma_buoy_22108_wh['value_x'])==True,kma_buoy_22108_wh['value_x'],kma_buoy_22108_wh['value_y'])
-        kma_buoy_22102_ws['value_x']=np.where(pd.notnull(kma_buoy_22102_ws['value_x'])==True,kma_buoy_22102_ws['value_x'],kma_buoy_22102_ws['value_y'])
-        kma_buoy_22102_ap['value_x']=np.where(pd.notnull(kma_buoy_22102_ap['value_x'])==True,kma_buoy_22102_ap['value_x'],kma_buoy_22102_ap['value_y'])
-        kma_buoy_22102_wh['value_x']=np.where(pd.notnull(kma_buoy_22102_wh['value_x'])==True,kma_buoy_22102_wh['value_x'],kma_buoy_22102_wh['value_y'])
-        kma_buoy_22108_ws.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22108_ap.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22108_wh.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22102_ws.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22102_ap.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22102_wh.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22108_ws.columns=['timestamp','value']
-        kma_buoy_22108_ap.columns=['timestamp','value']
-        kma_buoy_22108_wh.columns=['timestamp','value']
-        kma_buoy_22102_ws.columns=['timestamp','value']
-        kma_buoy_22102_ap.columns=['timestamp','value']
-        kma_buoy_22102_wh.columns=['timestamp','value']
+    # 수치모델결측대체
+    kma_buoy_NM = pd.read_sql(
+        f"select timestamp, value from twh_input where source='{cfg.numerical_model[feature]}_{feature}' and obs_post_id='{station}'",
+        pgdb,
+    )
 
-        kma_buoy=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22108_ws,kma_buoy_22108_ap,kma_buoy_22108_wh])
-        kma_buoy2=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22102_ws,kma_buoy_22102_ap,kma_buoy_22102_wh])
-    elif station == 'tongyeong':
-        kma_asos    =pd.read_sql("select timestamp, value from twh_input where source='kma_asos' and obs_post_id='294'",pgdb)
-        kma_asos2   =pd.read_sql("select timestamp, value from twh_input where source='kma_asos' and obs_post_id='162'",pgdb)
-        kma_asos.columns=['timestamp','asos_rain1']
-        kma_asos2.columns=['timestamp','asos_rain2']
-        khoa_tide   =pd.read_sql("select timestamp, value from twh_input where source='khoa_tide' and obs_post_id='DT_0014'",pgdb)
-        khoa_tide_astro =pd.read_sql("select timestamp, value from twh_input where source='khoa_tide_astro' and obs_post_id='DT_0014'",pgdb)
-        khoa_tide.columns=['timestamp','khoa_tide']
-        khoa_tide_astro.columns=['timestamp','khoa_tide_astro']
-        kma_buoy_22104_ws = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_ws' and obs_post_id='22104'",pgdb)
-        kma_buoy_22104_ap = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_ap' and obs_post_id='22104'",pgdb)
-        kma_buoy_22104_wh = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_wh' and obs_post_id='22104'",pgdb)
-        kma_buoy_22103_ws = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_ws' and obs_post_id='22103'",pgdb)
-        kma_buoy_22103_ap = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_ap' and obs_post_id='22103'",pgdb)
-        kma_buoy_22103_wh = pd.read_sql("select timestamp, value from twh_input where source='kma_buoy_wh' and obs_post_id='22103'",pgdb)
+    # Timestamp 고정
+    kma_buoy_replaced = reduce(
+        lambda left, right: pd.merge(left, right, on=["timestamp"], how="outer"),
+        [kma_buoy, kma_buoy_NM],
+    )
 
-        #수치모델결측대체
-        kma_buoy_DT0014_ws= pd.read_sql("select timestamp, value from twh_input where source='wrf_ws' and obs_post_id='DT_0014'",pgdb)
-        kma_buoy_DT0014_ap= pd.read_sql("select timestamp, value from twh_input where source='wrf_ap' and obs_post_id='DT_0014'",pgdb)
-        kma_buoy_DT0014_wh= pd.read_sql("select timestamp, value from twh_input where source='cww3_wh' and obs_post_id='DT_0014'",pgdb)
-        #Timestamp 고정
-        kma_buoy_22104_ws=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22104_ws,kma_buoy_DT0014_ws])
-        kma_buoy_22104_ap=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22104_ap,kma_buoy_DT0014_ap])
-        kma_buoy_22104_wh=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22104_wh,kma_buoy_DT0014_wh])
-        kma_buoy_22103_ws=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22103_ws,kma_buoy_DT0014_ws])
-        kma_buoy_22103_ap=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22103_ap,kma_buoy_DT0014_ap])
-        kma_buoy_22103_wh=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22103_wh,kma_buoy_DT0014_wh])
-        
-        #결측치 replace to nan
-        kma_buoy_22104_ws=kma_buoy_22104_ws.replace(-99, np.nan)
-        kma_buoy_22104_ap=kma_buoy_22104_ap.replace(-99, np.nan)
-        kma_buoy_22104_wh=kma_buoy_22104_wh.replace(-99, np.nan)
-        kma_buoy_22103_ws=kma_buoy_22103_ws.replace(-99, np.nan)
-        kma_buoy_22103_ap=kma_buoy_22103_ap.replace(-99, np.nan)
-        kma_buoy_22103_wh=kma_buoy_22103_wh.replace(-99, np.nan)
-        
-        #nan부분 수치모델 df로 대체
-        kma_buoy_22104_ws['value_x']=np.where(pd.notnull(kma_buoy_22104_ws['value_x'])==True,kma_buoy_22104_ws['value_x'],kma_buoy_22104_ws['value_y'])
-        kma_buoy_22104_ap['value_x']=np.where(pd.notnull(kma_buoy_22104_ap['value_x'])==True,kma_buoy_22104_ap['value_x'],kma_buoy_22104_ap['value_y'])
-        kma_buoy_22104_wh['value_x']=np.where(pd.notnull(kma_buoy_22104_wh['value_x'])==True,kma_buoy_22104_wh['value_x'],kma_buoy_22104_wh['value_y'])
-        kma_buoy_22103_ws['value_x']=np.where(pd.notnull(kma_buoy_22103_ws['value_x'])==True,kma_buoy_22103_ws['value_x'],kma_buoy_22103_ws['value_y'])
-        kma_buoy_22103_ap['value_x']=np.where(pd.notnull(kma_buoy_22103_ap['value_x'])==True,kma_buoy_22103_ap['value_x'],kma_buoy_22103_ap['value_y'])
-        kma_buoy_22103_wh['value_x']=np.where(pd.notnull(kma_buoy_22103_wh['value_x'])==True,kma_buoy_22103_wh['value_x'],kma_buoy_22103_wh['value_y'])
-        kma_buoy_22104_ws.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22104_ap.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22104_wh.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22103_ws.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22103_ap.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22103_wh.drop(labels='value_y',axis=1,inplace=True)
-        kma_buoy_22104_ws.columns=['timestamp','value']
-        kma_buoy_22104_ap.columns=['timestamp','value']
-        kma_buoy_22104_wh.columns=['timestamp','value']
-        kma_buoy_22103_ws.columns=['timestamp','value']
-        kma_buoy_22103_ap.columns=['timestamp','value']
-        kma_buoy_22103_wh.columns=['timestamp','value']
+    # 결측치 replace to nan
+    kma_buoy_replaced = kma_buoy_replaced.replace(-99, np.nan)
 
-        kma_buoy=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22104_ws,kma_buoy_22104_ap,kma_buoy_22104_wh])
-        kma_buoy2=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [kma_buoy_22103_ws,kma_buoy_22103_ap,kma_buoy_22103_wh])
+    # nan부분 수치모델로 대체
+    kma_buoy_replaced["value_x"] = np.where(
+        pd.notnull(kma_buoy_replaced["value_x"]) == True,
+        kma_buoy_replaced["value_x"],
+        kma_buoy_replaced["value_y"],
+    )
+    kma_buoy_replaced.drop(labels="value_y", axis=1, inplace=True)
+    kma_buoy_replaced.columns = ["timestamp", "value"]
+    return kma_buoy_replaced
+
+
+def read_khoa_buoy(
+    pgdb: psycopg2.extensions.connection, station: str, feature: str, cfg: OmegaConf
+) -> pd.DataFrame:
+    kma_buoy = pd.read_sql(
+        f"select timestamp, value from twh_input where source='khoa_{feature}' and obs_post_id={station}",
+        pgdb,
+    )
+    kma_buoy.columns = ["timestamp", "kma_buoy"]
+
+    # 수치모델결측대체
+    kma_buoy_NM = pd.read_sql(
+        f"select timestamp, value from twh_input where source='{cfg.numerical_model[feature]}_{feature}' and obs_post_id='{station}'",
+        pgdb,
+    )
+
+    # Timestamp 고정
+    khoa_buoy_replaced = reduce(
+        lambda left, right: pd.merge(left, right, on=["timestamp"], how="outer"),
+        [kma_buoy, kma_buoy_NM],
+    )
+
+    # 결측치 replace to nan
+    khoa_buoy_replaced = khoa_buoy_replaced.replace(-99, np.nan)
+
+    # nan부분 수치모델로 대체
+    khoa_buoy_replaced["value_x"] = np.where(
+        pd.notnull(khoa_buoy_replaced["value_x"]) == True,
+        khoa_buoy_replaced["value_x"],
+        khoa_buoy_replaced["value_y"],
+    )
+    khoa_buoy_replaced = khoa_buoy_replaced.replace(np.nan, -99)
+    khoa_buoy_replaced.drop(labels="value_y", axis=1, inplace=True)
+    khoa_buoy_replaced.columns = ["timestamp", f"khoa_{feature}"]
+
+    return khoa_buoy_replaced
+
+
+def read_typhoon(pgdb: psycopg2.extensions.connection, station: str) -> pd.DataFrame:
+    dfs = []
+    for ft in ["ap", "ws"]:
+        for t in [0, 12, 24]:
+            df_tmp = pd.read_sql(
+                f"select timestamp, value from twh_input where source='typhn_{ft}_{t}' and obs_post_id='{station}'",
+                pgdb,
+            )
+            df_tmp.columns = ["timestamp", f"typhoon_{ft}_{t}"]
+            dfs.append(df_tmp)
+
+    kma_typhoon = reduce(lambda left, right: pd.merge(left, right, on="timestamp"), dfs)
+    return kma_typhoon
+
+
+def read_river(pgdb: psycopg2.extensions.connection, station: str) -> pd.DataFrame:
+    river = pd.read_sql(
+        f"select timestamp, value from twh_input where source='hrfco_river' and obs_post_id={station}",
+        pgdb,
+    )
+    river.columns = ["timestamp", "river"]
+    return river
+
+
+def load_features_DL(
+    cfg: OmegaConf, station: str, pgdb: psycopg2.extensions.connection
+):
+    """
+    type1   (khoa_tide)
+    type2   (khoa_buoy)
+    type3   (kma_buoy)
+    type4   (kma_asos)
+    type5   (hrfco_river)
+    type6   (kma_typhoon)
+    """
+
+    # FIXME: 항별로 불러오는 자료 tree구조대로 불러오기
+    # TODO: column순서가 중요하므로, dataloader의 정보를 읽어야함.
+
+    dict_features = cfg.data_resources[station]
+    ds_tr = joblib.load(f"models/DL/{station}/data_providers_cv1.h5")["dataset_tr"]
     
-    kma_buoy=kma_buoy.replace(np.nan, -99)
-    kma_buoy2=kma_buoy2.replace(np.nan, -99)
-    kma_buoy.columns = ['timestamp','ws1', 'ap1', 'wh1']
-    kma_buoy2.columns = ['timestamp','ws2', 'ap2', 'wh2']
-    kma_asos['solar1']=0
-    kma_asos2['solar2']=0
-    kma_asos.columns =  ['timestamp','rain1','solar1']
-    kma_asos2.columns =  ['timestamp','rain2','solar2']
+    # FIXME: kma1, kma2가 각각뭔지 알아야함.
+    # 학습할 때 이걸 미리 잡아놨으면 좋은데...
+    # 2번에서 안끝나고 3번 4번 이렇게 잡히는것도 있을듯
+    # 그것 외에도 특징 columns 네이밍 규칙이 다 뒤죽박죽인듯함 나중에 헷갈려서 헬게이트 열릴 것 같음.
+    # 
+    ds_tr.df.columns
 
-    #khoa_buoy
-    residual = pd.merge(khoa_tide, khoa_tide_astro, on='timestamp')
-    residual['residual']=(residual['khoa_tide'] - residual['khoa_tide_astro'])/100
-    residual.drop(['khoa_tide','khoa_tide_astro'],axis=1,inplace=True)
+
+
+    col_eachStation = []
+    for te in dict_features.keys():
+        if te == "khoa_bouyNTide":
+            list_khoa_buoy = []
+            for buoy in dict_features["khoa_bouyNTide"]:
+                list_khoa_buoy_oneFt = []
+                for ft in cfg.khoa_buoy_features:
+                    khoa_buoy = read_khoa_buoy(pgdb, buoy, ft, cfg)
+                    list_khoa_buoy_oneFt.append(khoa_buoy)
+                khoa_buoy = reduce(
+                    lambda left, right: pd.merge(left, right, on="timestamp"),
+                    list_khoa_buoy_oneFt,
+                )
+                list_khoa_buoy.append(khoa_buoy)
+                # FIXME: col_eachStation에 어떤 feature가 있는지 저장해야함
+
+        elif te == "tide_station":
+            list_tide = []
+            list_tide_astro = []
+            for tide in dict_features["tide_station"]:
+                khoa_tide, khoa_tide_astro = read_khoa_tide_and_astro(pgdb, tide)
+                list_tide.append(khoa_tide)
+                list_tide_astro.append(khoa_tide_astro)
+                # FIXME: col_eachStation에 어떤 feature가 있는지 저장해야함
+
+        elif te == "kma_buoy":
+            list_kma_buoy = []
+            for target in dict_features["kma_buoy"]:
+                list_kma_buoy_oneFt = []
+                for ft in cfg.kma_buoy_features:
+                    kma_buoy_oneFt = read_kma_buoy(pgdb, ft, target)
+                    list_kma_buoy_oneFt.append(kma_buoy_oneFt)
+                kma_buoy = reduce(
+                    lambda left, right: pd.merge(
+                        left, right, on=["timestamp"], how="outer"
+                    ),
+                    list_kma_buoy_oneFt,
+                )
+                list_kma_buoy.append(kma_buoy)
+                # FIXME: col_eachStation에 어떤 feature가 있는지 저장해야함
+
+
+        elif te == "kma_asos":
+            list_kma_asos = []
+            for asos in dict_features["kma_asos"]:
+                kma_asos = read_kma_asos(pgdb, asos)
+                list_kma_asos.append(kma_asos)
+                # FIXME: col_eachStation에 어떤 feature가 있는지 저장해야함
+
+
+        elif te == "hrfco_river":
+            df_rivers = []
+            for river in dict_features["hrfco_river"]:
+                river = read_river(pgdb, river)
+                df_rivers.append(river)
+                # FIXME: col_eachStation에 어떤 feature가 있는지 저장해야함
+
+        else:
+            raise ValueError(f"Unknown type {te}")
+
+    # ==========================================
+    # 각 자료별로 합친 다음에 후처리
+
+    # FIXME: buoy나중에 얼마나 쓸 지 모르는데, 일반화가 필요함
+    kma_buoy = kma_buoy.replace(np.nan, -99)
+    kma_buoy2 = kma_buoy2.replace(np.nan, -99)
+    kma_buoy.columns = ["timestamp", "ws1", "ap1", "wh1"]
+    kma_buoy2.columns = ["timestamp", "ws2", "ap2", "wh2"]
+    kma_asos.columns = ["timestamp", "rain"]
+
+    # khoa_buoy
+    # FIXME:TODO: 파고, 조위를 m -> cm로 변환하는게 여기서 진행되는게 맞지...? 나중에 모델 전처리에서 하는거 아닌거지 ... ?
+    # 파고, astro, tide 다 변환해야함
+    residual = pd.merge(khoa_tide, khoa_tide_astro, on="timestamp")
+    residual["residual"] = (residual["khoa_tide"] - residual["khoa_tide_astro"]) / 100
+    residual.drop(["khoa_tide", "khoa_tide_astro"], axis=1, inplace=True)
+
+    # typhoon 
+    # 태풍은 기본으로 들어가니깐 하드코딩함. 조위관측소도 마찬가지긴 한데, 코드 구조상 위에 둠
+    df_typhoon = read_typhoon(pgdb, dict_features["tide_station"])
+
+
+    # FIXME: dl에서는 이런 정보가 나중에 취합됨
+    # 그리고 시간에 따라서 쭉 2차원으로 준비되어야지 전처리코드 그대로 써먹을 수 있음
+    # merge all data
+    df = reduce(
+        lambda left, right: pd.merge(left, right, on="timestamp"),
+        [list_khoa_buoy, list_kma_buoy, list_kma_asos, residual, df_rivers, df_typhoon],
+    )
+
+    # FIXME: 위에서 읽은 정보들을 바탕으로 column이름을 구성한다.
+    col = ["timestamp"]
+    col.extend(col_eachStation)
+    col.extend(["residual", 
+                "typhoon_ws_0",
+                "typhoon_ws_12",
+                "typhoon_ws_24",
+                "typhoon_ap_0",
+                "typhoon_ap_12",
+                "typhoon_ap_24"])
     
-    #hrfco_river
-    #kma_typhoon =pd.read_sql(f"select timestamp, typhoon_ws_0, typhoon_ws_12, typhoon_ws_24, typhoon_ap_0, typhoon_ap_12, typhoon_ap_24 from twh_inputs where source='kma_typhoon' and site='{station}'",pgdb)
-    if station == 'incheon': post_id='DT_0001'
-    elif station == 'janghang': post_id='DT_0024'
-    elif station == 'tongyeong': post_id='DT_0014'
-    
-    kma_typhoon_ws_0=pd.read_sql(f"select timestamp, value from twh_input where source='kma_typhoon_ws_0' and obs_post_id='{post_id}'",pgdb)
-    kma_typhoon_ws_12=pd.read_sql(f"select timestamp, value from twh_input where source='kma_typhoon_ws_12' and obs_post_id='{post_id}'",pgdb)
-    kma_typhoon_ws_24=pd.read_sql(f"select timestamp, value from twh_input where source='kma_typhoon_ws_24' and obs_post_id='{post_id}'",pgdb)
-    kma_typhoon_ap_0=pd.read_sql(f"select timestamp, value from twh_input where source='kma_typhoon_ap_0' and obs_post_id='{post_id}'",pgdb)
-    kma_typhoon_ap_12=pd.read_sql(f"select timestamp, value from twh_input where source='kma_typhoon_ap_12' and obs_post_id='{post_id}'",pgdb)
-    kma_typhoon_ap_24=pd.read_sql(f"select timestamp, value from twh_input where source='kma_typhoon_ap_24' and obs_post_id='{post_id}'",pgdb)
-    kma_typhoon_ws_0.columns=['timestamp', 'typhoon_ws_0']
-    kma_typhoon_ws_12.columns=['timestamp', 'typhoon_ws_12']
-    kma_typhoon_ws_24.columns=['timestamp', 'typhoon_ws_24']
-    kma_typhoon_ap_0.columns=['timestamp', 'typhoon_ap_0']
-    kma_typhoon_ap_12.columns=['timestamp', 'typhoon_ap_12']
-    kma_typhoon_ap_24.columns=['timestamp', 'typhoon_ap_24']
-    kma_typhoon=reduce(lambda left, right: pd.merge(left, right, on='timestamp'), [kma_typhoon_ws_0,
-                                                                                   kma_typhoon_ws_12,
-                                                                                   kma_typhoon_ws_24,
-                                                                                   kma_typhoon_ap_0,
-                                                                                   kma_typhoon_ap_12,
-                                                                                   kma_typhoon_ap_24])
-    
-    df     =reduce(lambda left, right: pd.merge(left, right, on='timestamp'), [kma_buoy, kma_buoy2, kma_asos, kma_asos2, residual, kma_typhoon])
-    # print(df)
+    df["ws1"] = df["ws1"].replace(-99, np.NaN)
+    df["ws1"] = df["ws1"].rolling(window=6, min_periods=1).mean()
+    df["ws1"] = df["ws1"].replace(np.NaN, -99)
 
-    if station == 'incheon': 
-        df['river1']=0
-        df=df[['timestamp', 'ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2', 'river1', 'residual', 
-            'typhoon_ws_0', 'typhoon_ws_12', 'typhoon_ws_24', 'typhoon_ap_0', 'typhoon_ap_12', 'typhoon_ap_24']]
-        
-    elif station == 'janghang':
-        river1   =pd.read_sql("select timestamp, value from twh_input where source='hrfco_river' and obs_post_id='3014670'",pgdb)
-        river2   =pd.read_sql("select timestamp, value from twh_input where source='hrfco_river' and obs_post_id='3012662'",pgdb)
-        river1.columns=['timestamp', 'river1']
-        river2.columns=['timestamp', 'river2']
-        df=reduce(lambda left, right: pd.merge(left, right, on='timestamp'), [df, river1, river2])
-        # df.rename(columns={'hrfco_river1':'river1', 'hrfco_river2':'river2'},inplace=True)
-        df=df[['timestamp', 'ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2', 'river1', 'river2', 'residual', 
-            'typhoon_ws_0', 'typhoon_ws_12', 'typhoon_ws_24', 'typhoon_ap_0', 'typhoon_ap_12', 'typhoon_ap_24']]
-        #
-    elif station == 'tongyeong': 
-        df['river1']=0
-        ap_khoa =pd.read_sql("select timestamp, value from twh_input where source='khoa_ap' and obs_post_id='KG_0025'",pgdb)
-        wh_khoa =pd.read_sql("select timestamp, value from twh_input where source='khoa_wh' and obs_post_id='KG_0025'",pgdb)
-        ws_khoa =pd.read_sql("select timestamp, value from twh_input where source='khoa_ws' and obs_post_id='KG_0025'",pgdb)
+    df["ws2"] = df["ws2"].replace(-99, np.NaN)
+    df["ws2"] = df["ws2"].rolling(window=6, min_periods=1).mean()
+    df["ws2"] = df["ws2"].replace(np.NaN, -99)
 
-        #수치모델결측대체
-        ap_wrf  =pd.read_sql("select timestamp, value from twh_input where source='wrf_ap' and obs_post_id='KG_0025'",pgdb)
-        wh_cww3 =pd.read_sql("select timestamp, value from twh_input where source='cww3_wh' and obs_post_id='KG_0025'",pgdb)
-        ws_wrf  =pd.read_sql("select timestamp, value from twh_input where source='wrf_ws' and obs_post_id='KG_0025'",pgdb)
-        #Timestamp 고정
-        ap_khoa=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [ap_khoa,ap_wrf])
-        wh_khoa=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [wh_khoa,wh_cww3])
-        ws_khoa=reduce(lambda  left,right: pd.merge(left,right,on=['timestamp'], how='outer'), [ws_khoa,ws_wrf])
-        
-        #결측치 replace to nan
-        ap_khoa=ap_khoa.replace(-99, np.nan)
-        wh_khoa=wh_khoa.replace(-99, np.nan)
-        ws_khoa=ws_khoa.replace(-99, np.nan)
-
-        #nan부분 수치모델 df로 대체
-        ap_khoa['value_x']=np.where(pd.notnull(ap_khoa['value_x'])==True,ap_khoa['value_x'],ap_khoa['value_y'])
-        wh_khoa['value_x']=np.where(pd.notnull(wh_khoa['value_x'])==True,wh_khoa['value_x'],wh_khoa['value_y'])
-        ws_khoa['value_x']=np.where(pd.notnull(ws_khoa['value_x'])==True,ws_khoa['value_x'],ws_khoa['value_y'])
-        ap_khoa=ap_khoa.replace(np.nan, -99)
-        wh_khoa=wh_khoa.replace(np.nan, -99)
-        ws_khoa=ws_khoa.replace(np.nan, -99)
-        ap_khoa.drop(labels='value_y',axis=1,inplace=True)
-        wh_khoa.drop(labels='value_y',axis=1,inplace=True)
-        ws_khoa.drop(labels='value_y',axis=1,inplace=True)
-        ap_khoa.columns=['timestamp', 'khoa_ap']
-        wh_khoa.columns=['timestamp', 'khoa_wh']
-        ws_khoa.columns=['timestamp', 'khoa_ws']
-        df=reduce(lambda left, right: pd.merge(left, right, on='timestamp'), [df, ap_khoa, wh_khoa, ws_khoa])
-
-        df=df[['timestamp', 'ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2', 'khoa_ap', 'khoa_wh', 'khoa_ws', 'river1', 'residual', 
-            'typhoon_ws_0', 'typhoon_ws_12', 'typhoon_ws_24', 'typhoon_ap_0', 'typhoon_ap_12', 'typhoon_ap_24']]
-    
-    df['ws1']=df['ws1'].replace(-99,np.NaN)
-    #df['ws1']=df['ws1'].rolling(window=6, min_periods=1, closed='right').mean()
-    df['ws1']=df['ws1'].rolling(window=6, min_periods=1).mean()
-
-    df['ws1']=df['ws1'].replace(np.NaN,-99)
-
-    df['ws2']=df['ws2'].replace(-99,np.NaN)
-    # df['ws2']=df['ws2'].rolling(window=6, min_periods=1, closed='right').mean()
-    df['ws2']=df['ws2'].rolling(window=6, min_periods=1).mean()
-    df['ws2']=df['ws2'].replace(np.NaN,-99)
-
-    df.sort_values('timestamp',inplace=True,ignore_index=True)
+    df.sort_values("timestamp", inplace=True, ignore_index=True)
     df.dropna(axis=0, inplace=True)
 
-    df=df.replace(-99, np.NaN)
-    df.fillna(method='ffill',inplace=True)
-    df.fillna(method='bfill',inplace=True)
-    # print(df)
+    df = df.replace(-99, np.NaN)
+    df.fillna(method="ffill", inplace=True)
+    df.fillna(method="bfill", inplace=True)
 
-    index = df.index[datetime.datetime.strptime(date, '%Y%m%d%H') == df['timestamp']].values[0]
-    
-    if station == 'incheon':
-        result_0 = df.loc[index-6,['timestamp', 'ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1']]
-        result_1 = df.loc[index-5,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1']]
-        result_2 = df.loc[index-4,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1']]
-        result_3 = df.loc[index-3,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1']]
-        result_4 = df.loc[index-2,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1']]
-        result_5 = df.loc[index-1,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1']]
-        result_6 = df.loc[index,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1']]
-        result  =pd.concat([result_0, result_1, result_2, result_3, result_4, result_5, result_6],axis=1)
-        result_residual =pd.concat([df.loc[index-6,['residual']],
-                                    df.loc[index-5,['residual']],
-                                    df.loc[index-4,['residual']],
-                                    df.loc[index-3,['residual']],
-                                    df.loc[index-2,['residual']],
-                                    df.loc[index-1,['residual']],
-                                    df.loc[index,['residual']]],axis=0,ignore_index=True)
-        result_typhoon  =df.loc[index,['typhoon_ap_0', 'typhoon_ap_12', 'typhoon_ap_24', 'typhoon_ws_0', 'typhoon_ws_12', 'typhoon_ws_24']]
-        result  =pd.concat([result_0, result_1, result_2, result_3, result_4, result_5, result_6, result_residual, result_typhoon])
-        result=pd.DataFrame(result).transpose()
-        result.columns=["timestamp",	"ws-buoyKMA1_lag06",	"ap-buoyKMA1_lag06",	"wh-buoyKMA1_lag06",	"ws-buoyKMA2_lag06",	"ap-buoyKMA2_lag06",	"wh-buoyKMA2_lag06",	"rain1_lag06",	"solarRadiation1_lag06",	"rain2_lag06",	"solarRadiation2_lag06",	"riverHeight_lag06",	"ws-buoyKMA1_lag05",	"ap-buoyKMA1_lag05",	"wh-buoyKMA1_lag05",	"ws-buoyKMA2_lag05",	"ap-buoyKMA2_lag05",	"wh-buoyKMA2_lag05",	"rain1_lag05",	"solarRadiation1_lag05",	"rain2_lag05",	"solarRadiation2_lag05",	"riverHeight_lag05",	"ws-buoyKMA1_lag04",	"ap-buoyKMA1_lag04",	"wh-buoyKMA1_lag04",	"ws-buoyKMA2_lag04",	"ap-buoyKMA2_lag04",	"wh-buoyKMA2_lag04",	"rain1_lag04",	"solarRadiation1_lag04",	"rain2_lag04",	"solarRadiation2_lag04",	"riverHeight_lag04",	"ws-buoyKMA1_lag03",	"ap-buoyKMA1_lag03",	"wh-buoyKMA1_lag03",	"ws-buoyKMA2_lag03",	"ap-buoyKMA2_lag03",	"wh-buoyKMA2_lag03",	"rain1_lag03",	"solarRadiation1_lag03",	"rain2_lag03",	"solarRadiation2_lag03",	"riverHeight_lag03",	"ws-buoyKMA1_lag02",	"ap-buoyKMA1_lag02",	"wh-buoyKMA1_lag02",	"ws-buoyKMA2_lag02",	"ap-buoyKMA2_lag02",	"wh-buoyKMA2_lag02",	"rain1_lag02",	"solarRadiation1_lag02",	"rain2_lag02",	"solarRadiation2_lag02",	"riverHeight_lag02",	"ws-buoyKMA1_lag01",	"ap-buoyKMA1_lag01",	"wh-buoyKMA1_lag01",	"ws-buoyKMA2_lag01",	"ap-buoyKMA2_lag01",	"wh-buoyKMA2_lag01",	"rain1_lag01",	"solarRadiation1_lag01",	"rain2_lag01",	"solarRadiation2_lag01",	"riverHeight_lag01",	"ws-buoyKMA1_lag00",	"ap-buoyKMA1_lag00",	"wh-buoyKMA1_lag00",	"ws-buoyKMA2_lag00",	"ap-buoyKMA2_lag00",	"wh-buoyKMA2_lag00",	"rain1_lag00",	"solarRadiation1_lag00",	"rain2_lag00",	"solarRadiation2_lag00",	"riverHeight_lag00",	"residual_lag06",	"residual_lag05",	"residual_lag04",	"residual_lag03",	"residual_lag02",	"residual_lag01",   "residual_lag00",	"typhoonAP-00",	"typhoonAP-12",	"typhoonAP-24",	"typhoonWS-00",	"typhoonWS-12",	"typhoonWS-24"]
-        result['timestamp']=result['timestamp']+datetime.timedelta(hours=6)
-        result=result.set_index('timestamp')
-        return result
-    elif station == 'janghang':
-        result_0 = df.loc[index-6,['timestamp', 'ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1','river2']]
-        result_1 = df.loc[index-5,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1','river2']]
-        result_2 = df.loc[index-4,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1','river2']]
-        result_3 = df.loc[index-3,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1','river2']]
-        result_4 = df.loc[index-2,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1','river2']]
-        result_5 = df.loc[index-1,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1','river2']]
-        result_6 = df.loc[index,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1','river2']]
-        result  =pd.concat([result_0, result_1, result_2, result_3, result_4, result_5, result_6])
-        result_residual =pd.concat([df.loc[index-6,['residual']],
-                                    df.loc[index-5,['residual']],
-                                    df.loc[index-4,['residual']],
-                                    df.loc[index-3,['residual']],
-                                    df.loc[index-2,['residual']],
-                                    df.loc[index-1,['residual']],
-                                    df.loc[index,['residual']]],axis=0,ignore_index=True)
-        result_typhoon  =df.loc[index,['typhoon_ap_0', 'typhoon_ap_12', 'typhoon_ap_24', 'typhoon_ws_0', 'typhoon_ws_12', 'typhoon_ws_24']]
-        result  =pd.concat([result_0, result_1, result_2, result_3, result_4, result_5, result_6, result_residual, result_typhoon])
-        result=pd.DataFrame(result).transpose()
-        result.columns=["timestamp",	"ws-buoyKMA1_lag06",	"ap-buoyKMA1_lag06",	"wh-buoyKMA1_lag06",	"ws-buoyKMA2_lag06",	"ap-buoyKMA2_lag06",	"wh-buoyKMA2_lag06",	"rain1_lag06",	"solarRadiation1_lag06",	"rain2_lag06",	"solarRadiation2_lag06",	"riverHeight1_lag06",	"riverHeight2_lag06",	"ws-buoyKMA1_lag05",	"ap-buoyKMA1_lag05",	"wh-buoyKMA1_lag05",	"ws-buoyKMA2_lag05",	"ap-buoyKMA2_lag05",	"wh-buoyKMA2_lag05",	"rain1_lag05",	"solarRadiation1_lag05",	"rain2_lag05",	"solarRadiation2_lag05",	"riverHeight1_lag05",	"riverHeight2_lag05",	"ws-buoyKMA1_lag04",	"ap-buoyKMA1_lag04",	"wh-buoyKMA1_lag04",	"ws-buoyKMA2_lag04",	"ap-buoyKMA2_lag04",	"wh-buoyKMA2_lag04",	"rain1_lag04",	"solarRadiation1_lag04",	"rain2_lag04",	"solarRadiation2_lag04",	"riverHeight1_lag04",	"riverHeight2_lag04",	"ws-buoyKMA1_lag03",	"ap-buoyKMA1_lag03",	"wh-buoyKMA1_lag03",	"ws-buoyKMA2_lag03",	"ap-buoyKMA2_lag03",	"wh-buoyKMA2_lag03",	"rain1_lag03",	"solarRadiation1_lag03",	"rain2_lag03",	"solarRadiation2_lag03",	"riverHeight1_lag03",	"riverHeight2_lag03",	"ws-buoyKMA1_lag02",	"ap-buoyKMA1_lag02",	"wh-buoyKMA1_lag02",	"ws-buoyKMA2_lag02",	"ap-buoyKMA2_lag02",	"wh-buoyKMA2_lag02",	"rain1_lag02",	"solarRadiation1_lag02",	"rain2_lag02",	"solarRadiation2_lag02",	"riverHeight1_lag02",	"riverHeight2_lag02",	"ws-buoyKMA1_lag01",	"ap-buoyKMA1_lag01",	"wh-buoyKMA1_lag01",	"ws-buoyKMA2_lag01",	"ap-buoyKMA2_lag01",	"wh-buoyKMA2_lag01",	"rain1_lag01",	"solarRadiation1_lag01",	"rain2_lag01",	"solarRadiation2_lag01",	"riverHeight1_lag01",	"riverHeight2_lag01",	"ws-buoyKMA1_lag00",	"ap-buoyKMA1_lag00",	"wh-buoyKMA1_lag00",	"ws-buoyKMA2_lag00",	"ap-buoyKMA2_lag00",	"wh-buoyKMA2_lag00",	"rain1_lag00",	"solarRadiation1_lag00",	"rain2_lag00",	"solarRadiation2_lag00",	"riverHeight1_lag00",	"riverHeight2_lag00",	"residual_lag06",	"residual_lag05",	"residual_lag04",	"residual_lag03",	"residual_lag02",	"residual_lag01",   "residual_lag00",	"typhoonAP-00",	"typhoonAP-12",	"typhoonAP-24",	"typhoonWS-00",	"typhoonWS-12",	"typhoonWS-24"]
-        result['timestamp']=result['timestamp']+datetime.timedelta(hours=6)
-        result=result.set_index('timestamp')
-        return result
-    elif station == 'tongyeong':
-        result_0 = df.loc[index-6,['timestamp', 'ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','khoa_ap', 'khoa_wh', 'khoa_ws','river1']]
-        result_1 = df.loc[index-5,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','khoa_ap', 'khoa_wh', 'khoa_ws','river1']]
-        result_2 = df.loc[index-4,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','khoa_ap', 'khoa_wh', 'khoa_ws','river1']]
-        result_3 = df.loc[index-3,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','khoa_ap', 'khoa_wh', 'khoa_ws','river1']]
-        result_4 = df.loc[index-2,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','khoa_ap', 'khoa_wh', 'khoa_ws','river1']]
-        result_5 = df.loc[index-1,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','khoa_ap', 'khoa_wh', 'khoa_ws','river1']]
-        result_6 = df.loc[index,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','khoa_ap', 'khoa_wh', 'khoa_ws','river1']]
-        result  =pd.concat([result_0, result_1, result_2, result_3, result_4, result_5, result_6])
-        result_residual =pd.concat([df.loc[index-6,['residual']],
-                                    df.loc[index-5,['residual']],
-                                    df.loc[index-4,['residual']],
-                                    df.loc[index-3,['residual']],
-                                    df.loc[index-2,['residual']],
-                                    df.loc[index-1,['residual']],
-                                    df.loc[index,['residual']]],axis=0,ignore_index=True)
-        result_typhoon  =df.loc[index,['typhoon_ap_0', 'typhoon_ap_12', 'typhoon_ap_24', 'typhoon_ws_0', 'typhoon_ws_12', 'typhoon_ws_24']]
-        result  =pd.concat([result_0, result_1, result_2, result_3, result_4, result_5, result_6, result_residual, result_typhoon])
-        result=pd.DataFrame(result).transpose()
-        result.columns=["timestamp",	"ws-buoyKMA1_lag06",	"ap-buoyKMA1_lag06",	"wh-buoyKMA1_lag06",	"ws-buoyKMA2_lag06",	"ap-buoyKMA2_lag06",	"wh-buoyKMA2_lag06",	"rain1_lag06",	"solarRadiation1_lag06",	"rain2_lag06",	"solarRadiation2_lag06",	"ap-buoyKHOA_lag06",	"wh-buoyKHOA_lag06",	"ws-buoyKHOA_lag06",	"riverHeight_lag06",	"ws-buoyKMA1_lag05",	"ap-buoyKMA1_lag05",	"wh-buoyKMA1_lag05",	"ws-buoyKMA2_lag05",	"ap-buoyKMA2_lag05",	"wh-buoyKMA2_lag05",	"rain1_lag05",	"solarRadiation1_lag05",	"rain2_lag05",	"solarRadiation2_lag05",	"ap-buoyKHOA_lag05",	"wh-buoyKHOA_lag05",	"ws-buoyKHOA_lag05",	"riverHeight_lag05",	"ws-buoyKMA1_lag04",	"ap-buoyKMA1_lag04",	"wh-buoyKMA1_lag04",	"ws-buoyKMA2_lag04",	"ap-buoyKMA2_lag04",	"wh-buoyKMA2_lag04",	"rain1_lag04",	"solarRadiation1_lag04",	"rain2_lag04",	"solarRadiation2_lag04",	"ap-buoyKHOA_lag04",	"wh-buoyKHOA_lag04",	"ws-buoyKHOA_lag04",	"riverHeight_lag04",	"ws-buoyKMA1_lag03",	"ap-buoyKMA1_lag03",	"wh-buoyKMA1_lag03",	"ws-buoyKMA2_lag03",	"ap-buoyKMA2_lag03",	"wh-buoyKMA2_lag03",	"rain1_lag03",	"solarRadiation1_lag03",	"rain2_lag03",	"solarRadiation2_lag03",	"ap-buoyKHOA_lag03",	"wh-buoyKHOA_lag03",	"ws-buoyKHOA_lag03",	"riverHeight_lag03",	"ws-buoyKMA1_lag02",	"ap-buoyKMA1_lag02",	"wh-buoyKMA1_lag02",	"ws-buoyKMA2_lag02",	"ap-buoyKMA2_lag02",	"wh-buoyKMA2_lag02",	"rain1_lag02",	"solarRadiation1_lag02",	"rain2_lag02",	"solarRadiation2_lag02",	"ap-buoyKHOA_lag02",	"wh-buoyKHOA_lag02",	"ws-buoyKHOA_lag02",	"riverHeight_lag02",	"ws-buoyKMA1_lag01",	"ap-buoyKMA1_lag01",	"wh-buoyKMA1_lag01",	"ws-buoyKMA2_lag01",	"ap-buoyKMA2_lag01",	"wh-buoyKMA2_lag01",	"rain1_lag01",	"solarRadiation1_lag01",	"rain2_lag01",	"solarRadiation2_lag01",	"ap-buoyKHOA_lag01",	"wh-buoyKHOA_lag01",	"ws-buoyKHOA_lag01",	"riverHeight_lag01",	"ws-buoyKMA1_lag00",	"ap-buoyKMA1_lag00",	"wh-buoyKMA1_lag00",	"ws-buoyKMA2_lag00",	"ap-buoyKMA2_lag00",	"wh-buoyKMA2_lag00",	"rain1_lag00",	"solarRadiation1_lag00",	"rain2_lag00",	"solarRadiation2_lag00",	"ap-buoyKHOA_lag00",	"wh-buoyKHOA_lag00",	"ws-buoyKHOA_lag00",	"riverHeight_lag00",	"residual_lag06",	"residual_lag05",	"residual_lag04",	"residual_lag03",	"residual_lag02",	"residual_lag01",   "residual_lag00",	"typhoonAP-00",	"typhoonAP-12",	"typhoonAP-24",	"typhoonWS-00",	"typhoonWS-12",	"typhoonWS-24"]
-        result['timestamp']=result['timestamp']+datetime.timedelta(hours=6)
-        result=result.set_index('timestamp')
-        return result
-
-cur_dir=pathlib.Path(os.path.abspath('.'))
+    # ML은 lagging 수동으로 만들어줘서 넣엇으나, DL은 lagging을 모델전처리에서 작업하므로 생략
+    return df
 
 
-def load_astro_DL(date, station):
-    pgdb = psycopg2.connect(database='tWH',
-                            user='cmk',
-                            password='ust21',
-                            host='localhost',
-                            port=5432)
-    start_date=datetime.datetime.strptime(date,'%Y%m%d%H')-datetime.timedelta(hours=6)
-    start_date=datetime.datetime.strftime(start_date,'%Y-%m-%d %H:%M:%S')
-    end_date=datetime.datetime.strptime(date,'%Y%m%d%H')+datetime.timedelta(days=1)
-    end_date=datetime.datetime.strftime(end_date,'%Y-%m-%d %H:%M:%S')
-    #인천
-    if station == 'incheon':
-        astro=pd.read_sql("select timestamp, value from twh_input where source='khoa_tide_astro' and obs_post_id='DT_0001'",pgdb)
-        astro=astro.sort_values('timestamp',ignore_index=True)
-        astro['timestamp']=astro['timestamp'].astype('str')
-        start_index=astro.index[astro['timestamp'].str.startswith(start_date)].tolist()[0]
-        end_index=astro.index[astro['timestamp'].str.startswith(end_date)].tolist()[0]
-        astro=astro.iloc[start_index:end_index+1]
-    if station == 'janghang':
-        astro=pd.read_sql("select timestamp, value from twh_input where source='khoa_tide_astro' and obs_post_id='DT_0024'",pgdb)
-        astro=astro.sort_values('timestamp',ignore_index=True)
-        astro['timestamp']=astro['timestamp'].astype('str')
-        start_index=astro.index[astro['timestamp'].str.startswith(start_date)].tolist()[0]
-        end_index=astro.index[astro['timestamp'].str.startswith(end_date)].tolist()[0]
-        astro=astro.iloc[start_index:end_index+1]
-    if station == 'tongyeong':
-        astro=pd.read_sql("select timestamp, value from twh_input where source='khoa_tide_astro' and obs_post_id='DT_0014'",pgdb)
-        astro=astro.sort_values('timestamp',ignore_index=True)
-        astro['timestamp']=astro['timestamp'].astype('str')
-        start_index=astro.index[astro['timestamp'].str.startswith(start_date)].tolist()[0]
-        end_index=astro.index[astro['timestamp'].str.startswith(end_date)].tolist()[0]
-        astro=astro.iloc[start_index:end_index+1]
-    astro=astro.reset_index(drop=True)
+def load_astro_DL(date: str, station: str, pgdb: psycopg2.extensions.connection):
+    start_date = datetime.datetime.strptime(date, "%Y%m%d%H") - datetime.timedelta(
+        hours=6
+    )
+    start_date = datetime.datetime.strftime(start_date, "%Y-%m-%d %H:%M:%S")
+    end_date = datetime.datetime.strptime(date, "%Y%m%d%H") + datetime.timedelta(days=1)
+    end_date = datetime.datetime.strftime(end_date, "%Y-%m-%d %H:%M:%S")
+    # 인천
+    if station == "incheon":
+        astro = pd.read_sql(
+            "select timestamp, value from twh_input where source='khoa_tide_astro' and obs_post_id='DT_0001'",
+            pgdb,
+        )
+        astro = astro.sort_values("timestamp", ignore_index=True)
+        astro["timestamp"] = astro["timestamp"].astype("str")
+        start_index = astro.index[
+            astro["timestamp"].str.startswith(start_date)
+        ].tolist()[0]
+        end_index = astro.index[astro["timestamp"].str.startswith(end_date)].tolist()[0]
+        astro = astro.iloc[start_index : end_index + 1]
+    if station == "janghang":
+        astro = pd.read_sql(
+            "select timestamp, value from twh_input where source='khoa_tide_astro' and obs_post_id='DT_0024'",
+            pgdb,
+        )
+        astro = astro.sort_values("timestamp", ignore_index=True)
+        astro["timestamp"] = astro["timestamp"].astype("str")
+        start_index = astro.index[
+            astro["timestamp"].str.startswith(start_date)
+        ].tolist()[0]
+        end_index = astro.index[astro["timestamp"].str.startswith(end_date)].tolist()[0]
+        astro = astro.iloc[start_index : end_index + 1]
+    if station == "tongyeong":
+        astro = pd.read_sql(
+            "select timestamp, value from twh_input where source='khoa_tide_astro' and obs_post_id='DT_0014'",
+            pgdb,
+        )
+        astro = astro.sort_values("timestamp", ignore_index=True)
+        astro["timestamp"] = astro["timestamp"].astype("str")
+        start_index = astro.index[
+            astro["timestamp"].str.startswith(start_date)
+        ].tolist()[0]
+        end_index = astro.index[astro["timestamp"].str.startswith(end_date)].tolist()[0]
+        astro = astro.iloc[start_index : end_index + 1]
+    astro = astro.reset_index(drop=True)
     # print(astro)
     return astro
-        
+
 
 def load_from_db_DL(cfg: OmegaConf):
-    date_today = cfg.str_date_ymdh
-
+    cur_dir = pathlib.Path(os.path.abspath("."))
     meta_path = (
-        str(pathlib.Path(os.path.abspath("."))) + f"/save/meta/{date_today}"
+        str(pathlib.Path(os.path.abspath("."))) + f"/save/meta/{cfg.str_date_ymdh}"
     )
-    # meta_path = str(pathlib.Path(os.path.abspath('.')).parent)+f'/save/meta/{date[:8]}'
 
     if os.path.isdir(meta_path) == False:
         os.makedirs(meta_path)
 
-    sts = ["incheon", "tongyeong", "janghang"]
-    for st in sts:
-        result = load_features_DL(f"{date_today}", st)
-        # print(result)
-        # print(r)
-        
-        # with open(f'{cur_dir.parent}/save/meta/{date[:8]}/{st}.pkl', 'wb') as f:
-        with open(f"{cur_dir}/save/meta/{date_today}/{st}.pkl", "wb") as f:
-            pickle.dump(result, f)
-        # result.to_csv(f"temp_{st}.csv")
-        r_astro = load_astro_DL(f"{date_today}", st)
+    pgdb = psycopg2.connect(
+        database=cfg.dbname,
+        user=cfg.user,
+        password=cfg.password,
+        host=cfg.host,
+        port=cfg.port,
+    )
 
-        # with open(f'{cur_dir.parent}/save/meta/{date[:8]}/astro_{st}.pkl', 'wb') as f:
-        with open(f"{cur_dir}/save/meta/{date_today}/astro_{st}.pkl", "wb") as f:
+    for st in cfg.stations:
+        result = load_features_DL(cfg, st, pgdb)
+
+        with open(f"{cur_dir}/save/meta/{cfg.str_date_ymdh}/{st}.pkl", "wb") as f:
+            pickle.dump(result, f)
+
+        # astro는 나중에 비교용으로 스니깐 따로 저장
+        r_astro = load_astro_DL(cfg.str_date_ymdh, st, pgdb)
+        with open(f"{cur_dir}/save/meta/{cfg.str_date_ymdh}/astro_{st}.pkl", "wb") as f:
             pickle.dump(r_astro, f)
 
-    # except KeyError:
-    #     print(f'{sys.argv[2]}_failed to load dataframe')
-    #     logger(date[:8],f'{sys.argv[2]}_failed to load dataframe')
-    # except IndexError:
-    #     print(f'{sys.argv[2]}_입력시간 데이터 없음')
-    #     logger(date[:8],f'{sys.argv[2]}_입력시간 데이터 없음')
 
-
-if __name__ == '__main__':
-    load_from_db_DL(sys.argv[1])
-    
+if __name__ == "__main__":
+    ...

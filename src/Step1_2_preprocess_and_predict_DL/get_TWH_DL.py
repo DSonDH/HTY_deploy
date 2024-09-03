@@ -37,6 +37,10 @@ def run_step1_allPort_DL(cfg: OmegaConf) -> None:
     """
     base configure 설정
     항별로 pred_infer결과 (총해수위 예측값 반환)
+
+    
+    TODO: dataloader 정보를 바탕으로 column을 꾸미는 방법
+    TODO: 이후에 dataloader의 메타정보랑 일치하는지 assert를 해야함 없는 정보는 0이나 -99로 채우기.
     """
     cfg.meta_path = f"{cfg.root_dir}/HTY_deploy/save/meta"
 

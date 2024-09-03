@@ -45,8 +45,9 @@ def main(cfg: OmegaConf) -> None:
         new_connection = f"dbname={cfg.dbname} user={cfg.user} host={cfg.host} password={cfg.password} port={cfg.port}"
         cfg.new_connection = new_connection
 
-        drop_table_DL(new_connection, cfg.input_table_name)  # input table 초기화
-        drop_table_DL(new_connection, cfg.output_table_name)  # output table 초기화
+        # FIXME: 디버깅할때만 이거 꺼두기
+        # drop_table_DL(new_connection, cfg.input_table_name)  # input table 초기화
+        # drop_table_DL(new_connection, cfg.output_table_name)  # output table 초기화
 
         alchemyEngine = create_engine(
             f"postgresql+psycopg2://{cfg.user}:{cfg.password}@{cfg.host}:{cfg.port}/{cfg.dbname}"
@@ -62,10 +63,10 @@ def main(cfg: OmegaConf) -> None:
             return
 
         # api, 수치모델 자료 --> input table
-        generate_all_data_DL(cfg, dbConnection)
+        # generate_all_data_DL(cfg, dbConnection) # FIXME:
 
         # make model input from db
-        load_from_db_DL(cfg, dbConnection)
+        load_from_db_DL(cfg)
 
         # get TWH prediction results from Step1
         run_step1_allPort_DL(cfg, dbConnection)
