@@ -105,12 +105,20 @@ def main(cfg: OmegaConf) -> None:
         post_id = cfg.data_resources[st]["tide_station"]
         datetime = pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H")
         idx_time_future = pd.date_range(
-            datetime, periods=25, freq="H", inclusive="right"
+            datetime,
+            periods=(24 * cfg.deeplearning_predHorizontal_date + 1),
+            freq="H",
+            inclusive="right",
         )
 
-        datetime_past = datetime - pd.Timedelta(1, unit="D")
+        datetime_past = datetime - pd.Timedelta(
+            cfg.deeplearning_predHorizontal_date, unit="D"
+        )
         idx_time_past = pd.date_range(
-            datetime_past, periods=25, freq="H", inclusive="right"
+            datetime_past,
+            periods=(24 * cfg.deeplearning_predHorizontal_date + 1),
+            freq="H",
+            inclusive="right",
         )
 
         # SELECT * FROM public.twh_outputs WHERE obs_post_id='DT_0001' AND item_code='TWH'
@@ -284,7 +292,7 @@ if __name__ == "__main__":
                 times_to_process.append(str(cfg.toi))
 
     for current_time_str in times_to_process:
-        print(f"\n\nProcessing for : {current_time_str}")
+        print(f"\nProcessing for : {current_time_str}")
         # date_now_hh = pd.Timedelta(24, unit="H") + pd.Timestamp(date_yesterday[:-2])
         # date_now_hh = pd.Timedelta(1, unit="D") + datetime.datetime.strptime(date_yesterday, "%Y%m%d%H")
         # date_now_hh_str = date_now_hh.strftime("%Y%m%d%H")
