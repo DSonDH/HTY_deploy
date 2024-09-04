@@ -137,19 +137,15 @@ def load_features_DL(
     cfg: OmegaConf, station: str, pgdb: psycopg2.extensions.connection
 ):
     """
-    type1   (khoa_tide)
-    type2   (khoa_buoy)
-    type3   (kma_buoy)
-    type4   (kma_asos)
-    type5   (hrfco_river)
-    type6   (kma_typhoon)
+    1. load_from_db에서 정리한 자료를 불러와서 전처리
+    2. 모델 명세 작성 후 모델 불러오고 weight채우기
+    3. 추론 후 inverse transform한 뒤 결과저장
+
+    항별로 불러오는 자료 tree구조대로 불러오기
+    column순서가 중요하므로, dataloader의 정보를 읽어야함.
+    그렇다고 dataloader까지 만들 필요는 없음 그건 학습을 위한 코드였으니까
+    dataset에서 사용한 inference에 필요한 코드들만 순서대로 정리함
     """
-
-    # FIXME: 항별로 불러오는 자료 tree구조대로 불러오기
-    # TODO: column순서가 중요하므로, dataloader의 정보를 읽어야함.
-    # TODO: 그렇다고 dataloader까지 만들 필요는 없음 그건 학습을 위한 코드였으니까
-    # 코드가 조금 더러워지더라도 dataset에서 사용한 method들을 다시 순서대로 짜깁기 해야함
-
     dict_features = cfg.data_resources[station]
     ds_tr = joblib.load(f"models/DL/{station}/data_providers_cv1.h5")["dataset_tr"]
 
