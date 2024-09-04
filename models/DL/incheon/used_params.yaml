@@ -1,6 +1,6 @@
-exp_name: predict_end2end_patchTST_48hours
+exp_name: predict_end2end_patchTST_tuneWeightReg
 use_gpu: true
-gpu_index: 2
+gpu_index: 1
 use_multi_gpu: false
 random_seed: 2024
 on_debug: false
@@ -17,7 +17,7 @@ infer_hours:
 models:
 - patchtst
 test_with_GT: true
-n_trials: 3
+n_trials: 20
 seq_len: 49
 label_len: 12
 is_regressor: true
@@ -69,13 +69,13 @@ meta_types:
 - typhoon
 - datetime
 give_weight_by:
-  weight_style: noWeight
+  weight_style: function
   thresh_dict:
     ap: 995
     ws: 15
     wh: 4
     wp: 999
-    residual: 30
+    residual: 50
     riverHeight: 3.5
   thresh_NMresidual_dict:
     ap: 0.9
@@ -83,7 +83,8 @@ give_weight_by:
     wh: 0.17
   weight: 10
   weight_typhoon: 100
-class_weight_regulator: 4
+  weight_to_springTide: true
+class_weight_regulator: 2.752306323572656
 batch_size: 96
 num_workers: 15
 train_epochs: 100
@@ -129,7 +130,6 @@ model_ai_type:
   - patchtst
   - transformer
   - lightts
-  - dlinear
   - deformtime
 metrics:
   clsf:
@@ -178,8 +178,13 @@ tuning_params:
     suggest_float:
       low: 0.0001
       high: 0.0009
+  class_weight_regulator:
+    suggest_float:
+      low: 0.01
+      high: 10.0
 default_params:
   lr: 0.0005
+  class_weight_regulator: 1.0
 fixed_params:
   head_dropout: 0.0
   patch_len: 4
@@ -266,8 +271,8 @@ infer_hour_decoded:
 pred_len: 48
 run_mode: multirun
 site: allSite
-log_path: ./outputs/log_predict_end2end_patchTST_48hours/Incheon/allSite/range(1_48_1)/residual/patchtst_rgrs/multirun/2024-08-12/13-12-50
-params_save_dir: ./outputs/log_predict_end2end_patchTST_48hours/Incheon/allSite/range(1_48_1)/residual/patchtst_rgrs/multirun/2024-08-12/13-12-50/2
+log_path: ./outputs/log_predict_end2end_patchTST_tuneWeightReg/Incheon/allSite/range(1_48_1)/residual/patchtst_rgrs/multirun/2024-08-28/09-46-50
+params_save_dir: ./outputs/log_predict_end2end_patchTST_tuneWeightReg/Incheon/allSite/range(1_48_1)/residual/patchtst_rgrs/multirun/2024-08-28/09-46-50/19
 cv_idx: 1
 enc_in: 16
 dec_in: 16

@@ -66,7 +66,7 @@ def main(cfg: OmegaConf) -> None:
         # generate_all_data_DL(cfg, dbConnection) # FIXME:
 
         # make model input from db
-        load_from_db_DL(cfg)
+        # load_from_db_DL(cfg)  # FIXME:
 
         # get TWH prediction results from Step1
         run_step1_allPort_DL(cfg, dbConnection)
@@ -253,7 +253,11 @@ if __name__ == "__main__":
         cfg.stations = ["incheon"]
     else:
         # FIXME: hardcoding
-        cfg.stations = ["incheon", "janghang", "tongyeong"]
+        cfg.stations = [
+            "incheon",
+            "tongyeong",
+            "janghang",
+        ]
 
         # input argument로 직접 날짜 제공받기
         # print("python main.py <yyyymmddHH> 형태로 입력")

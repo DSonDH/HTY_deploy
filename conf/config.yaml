@@ -6,7 +6,7 @@ run_DL: true  # FIXME:
 toi: 2024082712 # 2024081600
 # toi: range(2024080100,2024082300) # 2024081600
 
-stations: [janghang, tongyeong, incheon]  # main 코드에서 직접 컨트롤함. 여기서 귀찮게 설정 안해도 됨
+stations: []  # main 코드에서 직접 컨트롤함. 여기서 귀찮게 설정 안해도 됨
 
 pred_features: [ap, ws, wh , residual,] # ap, ws, wh , residual  # wp, 
 input_features: [ap, ws, wh , residual, rain, solarRadiation, riverHeight]
@@ -55,25 +55,25 @@ service_keys:
 # FIXME: !!!!!
 data_resources:
   incheon: 
-    khoa_buoyNtide:
+    khoa_buoyNtide: []
     tide_station: DT_0001  # 인천
     kma_buoy: [22101, 22108]  # 덕적도, 외연도
     kma_asos: [201, 112]  # 강화, 인천
     river: []
   janghang:
-    khoa_buoyNtide:
+    khoa_buoyNtide: []
     tide_station: DT_0024  # 장항
     kma_buoy: [22108, 22102]  # 외연도, 칠발도
     kma_asos: [243, 245]  # 부안, 정읍
     river: [3014670, 3012662]  # 서천군(옥포리)-3014670 청양군(백제보상)-3012662
   tongyeong:
-    khoa_buoyNtide: KG_0025
+    khoa_buoyNtide: [KG_0025]
     tide_station: DT_0014  # 통영
     kma_buoy: [22103, 22104]  # 거문도, 거제도
     kma_asos: [294, 162]  # 거제, 통영
     river: []
 
-
+khoa_buoy_features: [ws, ap, wh]
 kma_buoy_features: [ws, ap, wh]
 kma_buoy_columns: [
   시간, 지점번호, 풍향, 풍속, GUST풍속, 풍향1, 풍속1, GUST풍속1, 해면기압, 
@@ -89,9 +89,9 @@ typhoon_columns: [
 typhoon_col_typ_data: [0, 3, 4, 6, 7, 8, 11, 12]
 
 lat_lon:
-  incheon: [37.27, 126.35]
-  janghang: [36.00, 126.41] 
-  tongyeong: [34.49, 128.26]
+  incheon: [37.451, 126.592]
+  janghang: [36.006, 126.687] 
+  tongyeong: [34.827, 128.434]
 
 numerical_model:
   ws: wrf

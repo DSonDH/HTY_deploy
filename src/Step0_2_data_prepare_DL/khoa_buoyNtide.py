@@ -22,12 +22,14 @@ def generate_csv_khoa_buoyNtide_DL(
     """
     # obsWaveHight
     prefix = f"http://www.khoa.go.kr/api/oceangrid/obsWaveHight/search.do?ServiceKey={service_keys[0]}&ObsCode="
-    targets = [cfg.data_resources[site]["khoa_buoyNtide"] for site in cfg.stations]
+    targets = []
+    for site in cfg.stations:
+        targets.extend(cfg.data_resources[site]["khoa_buoyNtide"])
     targets = [item for item in targets if item is not None]
     stations = [
         site
         for site in cfg.stations
-        if cfg.data_resources[site]["khoa_buoyNtide"] is not None
+        if len(cfg.data_resources[site]["khoa_buoyNtide"]) > 0
     ]
     # FIXME: 가정: 1 station에서 1개 target만 수집
 
@@ -94,7 +96,7 @@ def generate_csv_khoa_buoyNtide_DL(
 
         oWH["item_code"] = "khoa_wh"
         oWH["source"] = "khoa_wh"
-        oWH["obs_post_id"] = cfg.data_resources[station]["khoa_buoyNtide"]
+        oWH["obs_post_id"] = target
         oWH.reset_index(inplace=True)
 
         # save to db
@@ -157,7 +159,7 @@ def generate_csv_khoa_buoyNtide_DL(
 
         tWS["item_code"] = "khoa_ws"
         tWS["source"] = "khoa_ws"
-        tWS["obs_post_id"] = cfg.data_resources[station]["khoa_buoyNtide"]
+        tWS["obs_post_id"] = target
         tWS.reset_index(inplace=True)
 
         # save to db
@@ -221,7 +223,7 @@ def generate_csv_khoa_buoyNtide_DL(
 
         tAP["item_code"] = "khoa_ap"
         tAP["source"] = "khoa_ap"
-        tAP["obs_post_id"] = cfg.data_resources[station]["khoa_buoyNtide"]
+        tAP["obs_post_id"] = target
         tAP.reset_index(inplace=True)
 
         # save to db
