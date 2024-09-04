@@ -148,6 +148,12 @@ def load_features_DL(
     """
     dict_features = cfg.data_resources[station]
     ds_tr = joblib.load(f"models/DL/{station}/data_providers_cv1.h5")["dataset_tr"]
+    indices_mustHave_future = pd.date_range(
+        start=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H"),
+        end=pd.to_datetime(cfg.dates_pred[-1], format="%Y%m%d%H"),
+        freq="H",
+        inclusive="right",
+    )
 
     # FIXME: removeit !!! 임시로 column 이름 바꿔주는 코드 작성
     if station == "incheon":
@@ -237,7 +243,9 @@ def load_features_DL(
             items_input_all.append(residual)
             col_name_all.append(f"residual")
 
-            astro_future = khoa_tide_astro[khoa_tide_astro.index > residual.index[-1]]
+            astro_future = khoa_tide_astro[
+                khoa_tide_astro.timestamp.isin(indices_mustHave_future)
+            ].reset_index()
 
         elif te == "kma_buoy":
             for target in dict_features["kma_buoy"]:

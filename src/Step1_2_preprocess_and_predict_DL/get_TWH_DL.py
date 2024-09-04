@@ -41,6 +41,12 @@ def run_step1_allPort_DL(
     항별로 pred_infer결과 (총해수위 예측값 반환)
     """
     cfg.meta_path = f"{cfg.root_dir}/HTY_deploy/save/meta"
+    indices_mustHave_future = pd.date_range(
+        start=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H"),
+        end=pd.to_datetime(cfg.dates_pred[-1], format="%Y%m%d%H"),
+        freq="H",
+        inclusive="right",
+    )
 
     # Analyze test results for each site
     for station in cfg.stations:

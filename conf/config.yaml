@@ -4,8 +4,10 @@
 is_fieldWork: false  # FIXME: 내부적으로 결과 뽑으려면 false로 설정
 run_DL: true  # FIXME:
 # toi: 2024082712 # 2024081600  # FIXME:
-toi: range(2024081100,2024082300) # FIXME:
+toi: range(2024082200,2024082300) # FIXME:
 
+remove_input_table: false  # FIXME: bug log추적을위해서 안지우는게 좋을듯
+remove_output_table: false  # FIXME: bug log추적을위해서 안지우는게 좋을듯
 
 stations: []  # main 코드에서 직접 컨트롤함. 여기서 귀찮게 설정 안해도 됨
 

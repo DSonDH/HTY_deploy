@@ -45,8 +45,10 @@ def main(cfg: OmegaConf) -> None:
         new_connection = f"dbname={cfg.dbname} user={cfg.user} host={cfg.host} password={cfg.password} port={cfg.port}"
         cfg.new_connection = new_connection
 
-        drop_table_DL(new_connection, cfg.input_table_name)  # input table 초기화
-        drop_table_DL(new_connection, cfg.output_table_name)  # output table 초기화
+        if cfg.remove_input_table:
+            drop_table_DL(new_connection, cfg.input_table_name)  # input table 초기화
+        if cfg.remove_output_table:
+            drop_table_DL(new_connection, cfg.output_table_name)  # output table 초기화
 
         alchemyEngine = create_engine(
             f"postgresql+psycopg2://{cfg.user}:{cfg.password}@{cfg.host}:{cfg.port}/{cfg.dbname}"
@@ -90,8 +92,7 @@ def main(cfg: OmegaConf) -> None:
         # get SHAP results from Step2 and save to the D
         # shap_to_db(cfg)
 
-    # # TODO:FIXME:
-    # # FIXME: shap_rain을 계산에서 뺐음. 올해는 다시 집어넣기
+    # TODO:FIXME: shap_rain을 계산에서 뺐음. 올해는 다시 집어넣기
 
     pgdb = psycopg2.connect(
         database=cfg.dbname,
@@ -187,9 +188,7 @@ def main(cfg: OmegaConf) -> None:
 
         # ========== 복합재난 db에 총해수위 예측 결과 저장 ==========
         if cfg.is_fieldWork:
-
-            # FIXME: 여기서 예외처리 flag받아서, 반환한 뒤에, main함수 다시 실행하도록 수정
-
+            # FIXME 여기서 예외처리 flag받아서, 반환한 뒤에, main함수 다시 실행하도록 수정
             user = "postgres"
             password = "Aq123456p"
             host_product = "192.168.10.23"
@@ -284,7 +283,7 @@ if __name__ == "__main__":
                     cfg.toi.split(",")[0][-10:], format="%Y%m%d%H"
                 )
                 end_time = pd.to_datetime(cfg.toi.split(",")[1][:10], format="%Y%m%d%H")
-                times_decoded = pd.date_range(start_time, end_time, freq="D")
+                times_decoded = pd.date_range(start_time, end_time, freq="D")  # FIXME: D가아니라 H가 될수도 있나?
                 for time in times_decoded:
                     times_to_process.append(time.strftime("%Y%m%d%H"))
 
