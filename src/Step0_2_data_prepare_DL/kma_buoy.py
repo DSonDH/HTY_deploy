@@ -28,12 +28,15 @@ def generate_csv_kma_buoy_DL(
             kma_buoys.extend(cfg.data_resources[station]["kma_buoy"])
     kma_buoys = list(set(kma_buoys))  # 중복제거
 
-    start_date = cfg.dates_lagging[-1][:-2]
+    start_date = pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H%M") - timedelta(
+        days=1
+    )  # 00시가 포함되기도 안되기도 해서 그냥 그 전날까지 뽑음
+    start_date = start_date.strftime("%Y%m%d")
     end_date = cfg.dates_pred[0][:-2]
     service_key = cfg.service_keys["kma"][0]
-    
+
     for buoy_code in kma_buoys:
-        url = f"https://apihub.kma.go.kr/api/typ01/url/kma_buoy2.php?tm1={start_date}0100&tm2={end_date}0000&stn={buoy_code}&help=0&authKey={service_key}"
+        url = f"https://apihub.kma.go.kr/api/typ01/url/kma_buoy2.php?tm1={start_date}0000&tm2={end_date}0000&stn={buoy_code}&help=0&authKey={service_key}"
         try:
             response = requests.get(url, timeout=60)
             content = response.text
@@ -88,6 +91,7 @@ def generate_csv_kma_buoy_DL(
             df_tmp["item_code"] = f"kma_{item}"
             df_tmp["value"] = df_result[f"kma_{item}"].values
             upsert_dataframe_to_db(df_tmp, cfg.input_table_name, dbConnection)
+    print("kma_buoy.py done")
 
 
 if __name__ == "__main__":

@@ -1,15 +1,15 @@
-import os
 import torch
 import joblib
 import pandas as pd
-import pathlib
-import datetime
 import joblib
+import sqlalchemy
+import numpy as np
 
 from omegaconf import DictConfig, OmegaConf
 from sqlalchemy import create_engine, text
 from utils_dl import load_model
 from model.load_model import get_estimator
+from utils import get_index_of_matching_substring, get_multiColName_from_sinlgeCol
 
 
 def select_and_inverseTransform(cfg, infer, gt, dataset):
@@ -33,25 +33,99 @@ def select_and_inverseTransform(cfg, infer, gt, dataset):
     return infer_rescaled, gt_rescaled
 
 
-def run_step1_allPort_DL(cfg: OmegaConf) -> None:
+def run_step1_allPort_DL(
+    cfg: OmegaConf, dbConnection: sqlalchemy.engine.base.Connection
+) -> None:
     """
-    base configure 설정
+    DB에서 받은 자료로 전처리
     항별로 pred_infer결과 (총해수위 예측값 반환)
-
-    
-    TODO: dataloader 정보를 바탕으로 column을 꾸미는 방법
-    TODO: 이후에 dataloader의 메타정보랑 일치하는지 assert를 해야함 없는 정보는 0이나 -99로 채우기.
     """
     cfg.meta_path = f"{cfg.root_dir}/HTY_deploy/save/meta"
 
     # Analyze test results for each site
     for station in cfg.stations:
-
-        # load configs and dataloaders
+        ds_tr = joblib.load(f"models/DL/{station}/data_providers_cv1.h5")["dataset_tr"]
+        df_x = joblib.load(f"{cfg.meta_path}/{cfg.str_date_ymdh}/{station}_dl.pkl")
+        df_x.fillna(-99.0, inplace=True)
         cfg_model = OmegaConf.load(f"models/DL/{station}/used_params.yaml")
-        dataset_tr = joblib.load(f"models/DL/{station}/data_providers_cv1.h5")["dataset_tr"]
 
-        # TODO 모델관련 튜닝 파라미터 업데이트할게 없으니깐 비워둠.
+        # TODO check outlier by residual
+
+        # scale
+        df_x_dummy = pd.DataFrame(columns=ds_tr.scaler.feature_names_in_)
+        used_indices = []
+        for i, col in enumerate(df_x_dummy.columns):
+            if "solar" in col or "wp" in col:
+                continue
+            df_x_dummy[col] = df_x[df_x.columns[len(used_indices)]]
+            used_indices.append(i)
+
+        assert len(used_indices) == len(
+            df_x.columns
+        ), "not all columns are used ... !!!"
+        df_x_dummy.fillna(-99.0, inplace=True)
+        df_x_dummy[:] = ds_tr.scaler.transform(df_x_dummy.values)
+
+        # scale한 뒤에 실제 쓰는것들 선택
+        df_x_scaled = df_x_dummy[df_x_dummy.columns[used_indices]]
+        df_x_scaled.columns = df_x.columns
+
+        # add lagging
+        col_select = get_index_of_matching_substring(
+            ["wp", "solar", "typhoon"], df_x_scaled.columns
+        )
+        df_x_scaled_lag = df_x_scaled.drop(columns=df_x_scaled.columns[col_select])
+        df_x_scaled_nolag = df_x_scaled.drop(
+            columns=df_x_scaled.columns.drop(df_x_scaled.columns[col_select])
+        )
+
+        idx_original = df_x_scaled.index.copy()
+        x_lag = pd.concat(
+            [
+                df_x_scaled_lag.shift(
+                    periods=lag, freq=cfg_model.time_interval
+                ).add_suffix(f"_lag{lag:02d}")
+                for lag in range(cfg_model.seq_len - 1, -1, -1)
+            ],  # 양수 shift는 현재 자료를 미래로 보냄 (미래 입장에서 과거 자료를 가지게 되므로 lagging임)
+            axis=1,  # column이 늘어남
+        ).loc[idx_original]
+        x_lag.columns = get_multiColName_from_sinlgeCol(x_lag.columns)
+
+        # no_lag 데이터는 따로 dl model path를 따지 않고, 모든 lagging 시간에 동일하게 넣음
+        x_nolag = pd.concat(
+            [
+                df_x_scaled_nolag.add_suffix(f"_lag{lag:02d}")
+                for lag in range(cfg_model.seq_len - 1, -1, -1)
+            ],  # 양수 shift는 현재 자료를 미래로 보냄 (미래 입장에서 과거 자료를 가지게 되므로 lagging임)
+            axis=1,  # column이 늘어남
+        )
+        x_nolag.columns = get_multiColName_from_sinlgeCol(x_nolag.columns)
+
+        x_lag = pd.concat([x_lag, x_nolag], axis=1)
+
+        # 추후 inverse_scale등 작업 쉽게하려고 column 순서 바로잡기
+        x_lag_columnReordered = x_lag[df_x_scaled.columns]
+
+        # remove nan
+        drop_mask = x_lag_columnReordered.isna().any(axis=1)
+        x_nonan_2d = x_lag_columnReordered.iloc[np.flatnonzero(~drop_mask)]
+        assert x_nonan_2d.isna().sum().sum() == 0, "X has nan!"
+
+        xarray = x_nonan_2d.stack(dropna=False).to_xarray().to_array()
+        X_obs_3d = np.transpose(xarray.values, [1, 2, 0])
+        X_obs_3d = X_obs_3d[:, ::-1, :]  # 뒤집어줘야 시간순서 맞음!!
+        cols_3d = list(xarray._indexes["variable"].to_pandas_index())
+
+        assert (
+            X_obs_3d.ndim == 3
+            and X_obs_3d.shape[2] == len(cols_3d)
+            and X_obs_3d.shape[1] == cfg_model.seq_len
+        ), "X_obs_3d shape is wrong!"
+
+        input_x = X_obs_3d.astype(np.float32)
+        input_x.shape
+
+        # prepare model parameters
         hparams = {}
         hparams.update(cfg_model.default_params)
         hparams.update(cfg_model.fixed_params)
@@ -59,88 +133,55 @@ def run_step1_allPort_DL(cfg: OmegaConf) -> None:
             {"device": torch.device("cuda" if torch.cuda.is_available() else "cpu")}
         )
 
-        cfg_model.enc_in = dataset_tr.x.shape[-1]
-        cfg_model.dec_in = dataset_tr.x.shape[-1]
+        cfg_model.enc_in = ds_tr.x.shape[-1]
+        cfg_model.dec_in = ds_tr.x.shape[-1]
         hparams["enc_in"] = cfg_model.enc_in
         hparams["dec_in"] = cfg_model.dec_in
 
         # load model
         model = get_estimator(cfg_model, hparams)
-        model, lr, epoch = load_model(model, f"models/DL/{station}/best_model_allSite.pt")
+        model, lr, epoch = load_model(
+            model, f"models/DL/{station}/best_model_allSite.pt"
+        )
         model = model.to(hparams["device"])
 
-        # load dataset and dataloader
-        # FIXME: DL에서는 48시간 자료 끌고오므로, 상당히 많은 자료를 db에 저장해야함.
-        
-        
-        # TODO:FIXME: ML과 DL의 입력자료 처리방식이 전혀 다르므로 ...
-        # 이를 일일히 변경해줘야하는데 어떻게해야할지 ...
-        # 시간순으로 dataframe을 쌓아서, dataloader로 넘겨줄까? : 흠 ...
-        # 아니면 load_from_db에서 읽은것들을 3d로 reshape할까 : 없는 자료나 더 필요한 자료가 없으려나? 
-
-        X_origin = joblib.load(f"{cfg.meta_path}/{cfg.str_date_ymdh}/{station}.pkl")
-
-
-        # TODO: do inference
-        # get inference results without y
-
-        # testset results
-        df_obsInfer_testSet = pd.read_csv(files[0], index_col="Unnamed: 0")
-        df_obsInfer_testSet.index = pd.to_datetime(df_obsInfer_testSet.index)
-        df_infer_te = df_obsInfer_testSet.filter(like="infer")
-        df_gt_te = df_obsInfer_testSet.filter(like="obs")
+        # inference
+        model.eval()
+        with torch.no_grad():
+            infer = model(torch.tensor(input_x).to(hparams["device"]))
 
         # 입력자료 원본 복원
-        input_x_te = dataset_te.x[: len(df_obsInfer_testSet)]
-        for i in range(input_x_te.shape[1]):
-            input_x_te[:, i, :] = dataset_te.scaler.inverse_transform(
-                input_x_te[:, i, :]
-            )
+        # selec feature of interest
+        infer_dummy = torch.zeros((len(infer), cfg_model.pred_len, ds_tr.df.shape[1]))
+        infer_dummy[..., used_indices] = infer
+        infer_rescaled = ds_tr.inverse_transform(infer_dummy)[..., used_indices]
+        infer_residual = infer_rescaled[0, :, -1]
+
+        # residual to tide value
+        df_astro = joblib.load(f"save/meta/{cfg.str_date_ymdh}/astro_{station}_dl.pkl")
+        assert len(infer_residual) == len(
+            df_astro
+        ), "infer_residual and df_astro length is different"
+        twh = infer_residual + df_astro["khoa_tide_astro"].values
+        df_TWH = pd.DataFrame(twh, columns=["TWH"], index=df_astro["timestamp"])
+        df_TWH = df_TWH.round(2)
+
+        # save
+        df_TWH.reset_index(inplace=True)
+        df_TWH.to_csv(
+            f"{cfg.root_dir}/HTY_deploy/save/meta/{cfg.str_date_ymdh}/{station}_24pred_TWH_dl.csv"
+        )
 
         # outputDB에 저장 ======================================================
-        # new_connection1 = (
-        #     f"dbname={cfg.dbname} user={cfg.user} host={cfg.host} "
-        #     + f"password={cfg.password} port={cfg.port}"
-        # )
-        alchemyEngine = create_engine(
-            f"postgresql+psycopg2://{cfg.user}:{cfg.password}@{cfg.host}:{cfg.port}/{cfg.dbname}"
-        )
-        try:
-            dbConnection = alchemyEngine.connect()
-        except:
-            logger("20240122", "main.py -> output DB connection failed!")
-
-        # 날짜 설정
-        now = cfg.str_date_ymdh
-        tomorrow = datetime.datetime.strptime(now, "%Y%m%d%H") + datetime.timedelta(
-            days=1
-        )
-        tomorrow = datetime.datetime.strftime(tomorrow, "%Y%m%d%H")
-
-        # dummy data of TWH, SHAP
-        index = pd.date_range(
-            f"{now[:-2]} {now[8:]}0000",
-            f"{tomorrow[:-2]} {tomorrow[8:]}0000",
-            freq="1H",
-        )
-        index = index[:-1]
-        index = index + pd.Timedelta(hours=1)
-        twh_path = f"{pathlib.Path(os.path.abspath('.'))}/save/meta/{now}/{cfg.station}_24pred_TWH.csv"
-        # twh_path = f"{cfg.root_dir}/HTY_deploy/save/meta/{cfg.str_date_ymdh}/{cfg.station}_24pred_TWH.csv"
-
-        twh_fromAI = pd.read_csv(twh_path, index_col="timestamp")
-        twh_fromAI.drop(columns=["Unnamed: 0"], inplace=True)
-        twh = twh_fromAI.values.tolist()[0]
-
-        st = cfg.tide_station_code[cfg.station]
-
-        data_twh = [[st, "TWH", twh[i], index[i]] for i in range(24)]
+        obs_post_id = cfg.data_resources[station]["tide_station"]
+        data_twh = [
+            [obs_post_id, "TWH", df_TWH["TWH"][i], df_TWH["timestamp"][i]]
+            for i in range(cfg_model.pred_len)
+        ]
         df_twh = pd.DataFrame(
-            index=index,
             data=data_twh,
             columns=["obs_post_id", "item_code", "value", "timestamp"],
         )
-        # df_twh.to_sql("twh_outputs", dbConnection, if_exists="append", index=False)
 
         for index, row in df_twh.iterrows():
             upsert_query = text(

@@ -564,8 +564,10 @@ def get_multiColName_from_sinlgeCol(
     columns: Union[pd.core.indexes.base.Index, str], sep: str = "_"
 ) -> list:
     if isinstance(columns[0], str):
-        col1 = [col.split(sep)[0] for col in columns]
-        col2 = [col.split(sep)[1] for col in columns]
+        # KHOA같은 경우는 target이름에도 KG_0025처럼 underbar있어서 이상하게
+        # 짤릴 수 있음 이때 rsplit으로 오른쪽 _lag00같은것만 자르도록 해야함!!
+        col1 = [col.rsplit(sep, maxsplit=1)[0] for col in columns]
+        col2 = [col.split(sep)[-1] for col in columns]
     else:
         col1 = [col[0] for col in columns]
         col2 = [col[1] for col in columns]

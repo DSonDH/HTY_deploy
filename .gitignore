@@ -7,8 +7,12 @@ venv
 .vscode
 
 # processed data
-*.gz
-*.h5
+*gz
+
+# models
+models/
+*h5
+*pt
 *.pt
 *pyc
 

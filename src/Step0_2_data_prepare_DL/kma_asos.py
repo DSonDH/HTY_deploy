@@ -91,6 +91,7 @@ def generate_csv_kma_asos_DL(
         df["item_code"] = "kma_asos"
 
         upsert_dataframe_to_db(df, cfg.input_table_name, dbConnection)
+    print("kma_asos.py done")
 
 
 if __name__ == "__main__":

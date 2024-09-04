@@ -69,6 +69,7 @@ def generate_csv_hrfco_river_DL(
         df["obs_post_id"] = river_code
 
         upsert_dataframe_to_db(df, "twh_input", dbConnection)
+    print("hrfco_river.py done")
 
 
 if __name__ == "__main__":

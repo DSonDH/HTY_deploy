@@ -211,6 +211,7 @@ def generate_kma_typhoon_DL(
                 df_out_tmp["item_code"] = f"typhn_{ft}_{t}"
                 upsert_dataframe_to_db(df_out_tmp, cfg.input_table_name, dbConnection)
         # end one station
+    print("khoa_typhoon.py done")
 
 
 if __name__ == "__main__":

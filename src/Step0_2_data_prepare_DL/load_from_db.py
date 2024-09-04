@@ -284,10 +284,21 @@ def load_features_DL(
     else:
         df_merged["hrfco-riverObs-fake-river"] = 0.0
 
+    # 시간 선택하기
+    indices = pd.date_range(
+        start=pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H"),
+        end=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H"),
+        freq="H",
+    )
+    df_merged = df_merged[df_merged.timestamp.isin(indices)]
+
+    assert len(df_merged) == len(indices), "there is missing timestamp!!!"
+
     # typhoon
     # 태풍은 기본으로 들어가니깐 하드코딩함. 조위관측소도 마찬가지긴 한데, 코드 구조상 위에 둠
     df_typhoon = read_typhoon(pgdb, dict_features["tide_station"])
     df_merged = pd.merge(df_merged, df_typhoon, on="timestamp")
+
     df_merged.set_index("timestamp", inplace=True)
     df_merged = df_merged.sort_index()
 

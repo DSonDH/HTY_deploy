@@ -45,9 +45,8 @@ def main(cfg: OmegaConf) -> None:
         new_connection = f"dbname={cfg.dbname} user={cfg.user} host={cfg.host} password={cfg.password} port={cfg.port}"
         cfg.new_connection = new_connection
 
-        # FIXME: 디버깅할때만 이거 꺼두기
-        # drop_table_DL(new_connection, cfg.input_table_name)  # input table 초기화
-        # drop_table_DL(new_connection, cfg.output_table_name)  # output table 초기화
+        drop_table_DL(new_connection, cfg.input_table_name)  # input table 초기화
+        drop_table_DL(new_connection, cfg.output_table_name)  # output table 초기화
 
         alchemyEngine = create_engine(
             f"postgresql+psycopg2://{cfg.user}:{cfg.password}@{cfg.host}:{cfg.port}/{cfg.dbname}"
@@ -63,10 +62,10 @@ def main(cfg: OmegaConf) -> None:
             return
 
         # api, 수치모델 자료 --> input table
-        # generate_all_data_DL(cfg, dbConnection) # FIXME:
+        generate_all_data_DL(cfg, dbConnection)
 
         # make model input from db
-        # load_from_db_DL(cfg)  # FIXME:
+        load_from_db_DL(cfg)
 
         # get TWH prediction results from Step1
         run_step1_allPort_DL(cfg, dbConnection)
@@ -92,7 +91,6 @@ def main(cfg: OmegaConf) -> None:
         # shap_to_db(cfg)
 
     # # TODO:FIXME:
-    # # load_from_DB에서 .replace 부분을 살펴보면, 수치모델있으면 대체하고, 없으면 -99로 채워넣음
     # # FIXME: shap_rain을 계산에서 뺐음. 올해는 다시 집어넣기
 
     pgdb = psycopg2.connect(
@@ -201,12 +199,10 @@ def main(cfg: OmegaConf) -> None:
                     table_nm=table_name,
                 )
             )
-            # TODO: db connection fail 예외처리
             dbConnection = alchemyEngine.connect()
 
             df_origin_future = df_origin.loc[df_origin["timestamp"] > datetime]
 
-            # TODO: db에 올리다가 에러나는 경우 예외처리
             df_db = pd.DataFrame()
             df_db["PK"] = pd.to_datetime(df_origin_future["timestamp"])
             # df_db["obs_post_id"] = post_id
@@ -255,8 +251,8 @@ if __name__ == "__main__":
         # FIXME: hardcoding
         cfg.stations = [
             "incheon",
-            "tongyeong",
             "janghang",
+            "tongyeong",
         ]
 
         # input argument로 직접 날짜 제공받기
@@ -288,7 +284,7 @@ if __name__ == "__main__":
                 times_to_process.append(str(cfg.toi))
 
     for current_time_str in times_to_process:
-        print(f"Processing for : {current_time_str}")
+        print(f"\n\nProcessing for : {current_time_str}")
         # date_now_hh = pd.Timedelta(24, unit="H") + pd.Timestamp(date_yesterday[:-2])
         # date_now_hh = pd.Timedelta(1, unit="D") + datetime.datetime.strptime(date_yesterday, "%Y%m%d%H")
         # date_now_hh_str = date_now_hh.strftime("%Y%m%d%H")
@@ -316,7 +312,6 @@ if __name__ == "__main__":
         main(cfg)
 
     # TODO: db connection fail 예외처리
-    # TODO: db에 올리다가 에러나는 경우 예외처리
     # data 받거나 올리거나 할 때 시간초과하면 에러나도록하고 예외처리하는 방법?
     # 장성태 부사장님 지시: 작년 ML모델 입력자료를 시간이 아니라 분 / 10분단위로
     # 넣어서 결과 뽑아보라고 함. 좀 더 시간 조밀하게 보고싶어함.

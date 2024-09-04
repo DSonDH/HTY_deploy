@@ -98,6 +98,7 @@ def generate_csv_khoa_buoyNtide_DL(
         oWH["source"] = "khoa_wh"
         oWH["obs_post_id"] = target
         oWH.reset_index(inplace=True)
+        oWH.rename(columns={"index": "timestamp"}, inplace=True)
 
         # save to db
         upsert_dataframe_to_db(oWH, cfg.input_table_name, dbConnection)
@@ -138,7 +139,7 @@ def generate_csv_khoa_buoyNtide_DL(
                     freq="H",
                 )
                 tWS = pd.DataFrame(index=indices)
-                tWS["khoa_wh"] = -99
+                tWS["khoa_ws"] = -99
 
             tWSs.append(tWS)
 
@@ -161,6 +162,7 @@ def generate_csv_khoa_buoyNtide_DL(
         tWS["source"] = "khoa_ws"
         tWS["obs_post_id"] = target
         tWS.reset_index(inplace=True)
+        tWS.rename(columns={"index": "timestamp"}, inplace=True)
 
         # save to db
         upsert_dataframe_to_db(tWS, cfg.input_table_name, dbConnection)
@@ -202,7 +204,7 @@ def generate_csv_khoa_buoyNtide_DL(
                     freq="H",
                 )
                 tAP = pd.DataFrame(index=indices)
-                tAP["khoa_wh"] = -99
+                tAP["khoa_ap"] = -99
 
             tAPs.append(tAP)
 
@@ -225,6 +227,7 @@ def generate_csv_khoa_buoyNtide_DL(
         tAP["source"] = "khoa_ap"
         tAP["obs_post_id"] = target
         tAP.reset_index(inplace=True)
+        tAP.rename(columns={"index": "timestamp"}, inplace=True)
 
         # save to db
         upsert_dataframe_to_db(tAP, cfg.input_table_name, dbConnection)
@@ -307,6 +310,7 @@ def generate_csv_khoa_buoyNtide_DL(
         tide["source"] = "khoa_tide"
         tide["obs_post_id"] = cfg.data_resources[station]["tide_station"]
         tide.reset_index(inplace=True)
+        tide.rename(columns={"index": "timestamp"}, inplace=True)
 
         # save to db
         upsert_dataframe_to_db(tide, cfg.input_table_name, dbConnection)
@@ -326,7 +330,6 @@ def generate_csv_khoa_buoyNtide_DL(
     # 다음날 00시 포함하려면 lagging 기간 + 1일(오늘)것 해야함.
     # 예측조위는 미래것도 가져와야함
     days = sorted(cfg.dates_lagging + [cfg.str_date_ymdh] + cfg.dates_pred)
-
     for station, target in zip(stations, targets):
         # 한 지점에서 여러 날 수집
         urls = [f"{prefix}{target}&Date={day[:-2]}&ResultType=json" for day in days]
@@ -389,6 +392,7 @@ def generate_csv_khoa_buoyNtide_DL(
         tide_pre["source"] = "khoa_tide_astro"
         tide_pre["obs_post_id"] = cfg.data_resources[station]["tide_station"]
         tide_pre.reset_index(inplace=True)
+        tide_pre.rename(columns={"index": "timestamp"}, inplace=True)
 
         # save to db
         upsert_dataframe_to_db(tide_pre, cfg.input_table_name, dbConnection)
