@@ -4,7 +4,7 @@
 is_fieldWork: false  # FIXME: 내부적으로 결과 뽑으려면 false로 설정
 run_DL: true  # FIXME:
 # toi: 2024082712 # 2024081600  # FIXME:
-toi: range(2024080100,2024082300) # FIXME:
+toi: range(2024081100,2024082300) # FIXME:
 
 
 stations: []  # main 코드에서 직접 컨트롤함. 여기서 귀찮게 설정 안해도 됨

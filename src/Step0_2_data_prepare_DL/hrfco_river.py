@@ -29,6 +29,12 @@ def generate_csv_hrfco_river_DL(
     end_date = cfg.str_date_ymdh + "00"
     service_key = cfg.service_keys["river"][0]
 
+    indices_mustHave = pd.date_range(
+        start=pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H"),
+        end=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H"),
+        freq="H",
+    )
+
     for river_code in river_codes:
         url = f"https://api.hrfco.go.kr/{service_key}/waterlevel/list/1H/{river_code}/{start_date}/{end_date}.JSON"
         try:
@@ -44,7 +50,7 @@ def generate_csv_hrfco_river_DL(
             df.set_index("timestamp", inplace=True)
             df.sort_index(inplace=True)
             df = df.resample(rule="H").last()
-            
+
             if (df["river"] == " ").any():
                 print(f"hrfco_river.py {river_code} 데이터 일부 결측")
                 # logger(log_date,f'hrfco_river.py_{date} 데이터 일부 결측')
@@ -61,6 +67,13 @@ def generate_csv_hrfco_river_DL(
             )
             df = pd.DataFrame(index=indices)
             df["river"] = -99
+
+        # 예외처리: 비어서 들어오는시간 -99로 채우기
+        for idx in indices_mustHave:
+            if idx not in df.index:
+                print("There was hidden missing time @ hrfco_river.py river")
+                df.loc[idx] = -99
+        df.sort_index(inplace=True)  # 추가했으니 다시 정렬
 
         df = df.reset_index().rename(columns={"index": "timestamp"})
         df.rename(columns={"river": "value"}, inplace=True)

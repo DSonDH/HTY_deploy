@@ -56,6 +56,11 @@ def generate_kma_typhoon_DL(
     service_key = cfg.service_keys["kma"][0]
     url = f"https://apihub.kma.go.kr/api/typ01/url/typ_lst.php?YY={year}&disp=0&help=0&authKey={service_key}"
 
+    indices_mustHave = pd.date_range(
+        start=pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H"),
+        end=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H"),
+        freq="H",
+    )
     content = requests.get(url, timeout=60)
     if content.status_code == 200:
         text = content.text.split("\n")[2:-2]
@@ -194,6 +199,13 @@ def generate_kma_typhoon_DL(
             freq="H",
         )
         df_out = pd.DataFrame(index=indices)
+
+        # 예외처리: 비어서 들어오는시간 0으로 채우기
+        for idx in indices_mustHave:
+            if idx not in df_out.index:
+                print("There was hidden missing time @ kma_typhoon.py TYPHOON")
+                df_out.loc[idx] = 0
+        df_out.sort_index(inplace=True)  # 추가했으니 다시 정렬
 
         # 구한 정보들을 저장해야하는 시간대에 맞게 수정
         intersect = df_out.index.intersection(df.index)

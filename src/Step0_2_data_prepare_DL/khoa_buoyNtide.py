@@ -31,9 +31,21 @@ def generate_csv_khoa_buoyNtide_DL(
         for site in cfg.stations
         if len(cfg.data_resources[site]["khoa_buoyNtide"]) > 0
     ]
+    indices_mustHave = pd.date_range(
+        start=pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H"),
+        end=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H"),
+        freq="H",
+    )
+    indices_mustHave_future = pd.date_range(
+        start=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H"),
+        end=pd.to_datetime(cfg.dates_pred[-1], format="%Y%m%d%H"),
+        freq="H",
+        inclusive="right",
+    )
     # FIXME: 가정: 1 station에서 1개 target만 수집
 
     # 다음날 00시 포함하려면 lagging 기간 + 1일(오늘)것 해야함.
+    # 과거자료 비는게 있어서
     days = sorted(cfg.dates_lagging + [cfg.str_date_ymdh])
 
     for station, target in zip(stations, targets):
@@ -87,6 +99,13 @@ def generate_csv_khoa_buoyNtide_DL(
         to_drop = oWH.index > pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H")
         oWH = oWH.drop(oWH[to_drop].index)
         oWH.rename(columns={"khoa_wh": "value"}, inplace=True)
+
+        # 예외처리: 비어서 들어오는시간 -99로 채우기
+        for idx in indices_mustHave:
+            if idx not in oWH.index:
+                print("There was hidden missing time @ khoa_buoyNtide.py wh")
+                oWH.loc[idx] = -99
+        oWH.sort_index(inplace=True)  # 추가했으니 다시 정렬
 
         # 다 합치고 난 뒤 체크
         if oWH["value"].isna().any():
@@ -152,6 +171,13 @@ def generate_csv_khoa_buoyNtide_DL(
         tWS = tWS.drop(tWS[to_drop].index)
         tWS.rename(columns={"khoa_ws": "value"}, inplace=True)
 
+        # 예외처리: 비어서 들어오는시간 -99로 채우기
+        for idx in indices_mustHave:
+            if idx not in tWS.index:
+                print("There was hidden missing time @ khoa_buoyNtide.py ws")
+                tWS.loc[idx] = -99
+        tWS.sort_index(inplace=True)  # 추가했으니 다시 정렬
+
         # 다 합치고 난 뒤 체크
         if tWS["value"].isna().any():
             tWS["value"].fillna(-99, inplace=True)
@@ -216,6 +242,13 @@ def generate_csv_khoa_buoyNtide_DL(
         to_drop = tAP.index > pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H")
         tAP = tAP.drop(tAP[to_drop].index)
         tAP.rename(columns={"khoa_ap": "value"}, inplace=True)
+
+        # 예외처리: 비어서 들어오는시간 -99로 채우기
+        for idx in indices_mustHave:
+            if idx not in tAP.index:
+                print("There was hidden missing time @ khoa_buoyNtide.py ap")
+                tAP.loc[idx] = -99
+        tAP.sort_index(inplace=True)  # 추가했으니 다시 정렬
 
         # 다 합치고 난 뒤 체크
         if tAP["value"].isna().any():
@@ -300,6 +333,13 @@ def generate_csv_khoa_buoyNtide_DL(
         tide = tide.drop(tide[to_drop].index)
         tide.rename(columns={"khoa_tide": "value"}, inplace=True)
 
+        # 예외처리: 비어서 들어오는시간 -99로 채우기
+        for idx in indices_mustHave:
+            if idx not in tide.index:
+                print("There was hidden missing time @ khoa_buoyNtide.py tide")
+                tide.loc[idx] = -99
+        tide.sort_index(inplace=True)  # 추가했으니 다시 정렬
+
         # 다 합치고 난 뒤 체크
         if tide["value"].isna().any():
             tide["value"].fillna(-99, inplace=True)
@@ -381,6 +421,13 @@ def generate_csv_khoa_buoyNtide_DL(
         to_drop = tide_pre.index > pd.to_datetime(days[-1], format="%Y%m%d%H")
         tide_pre = tide_pre.drop(tide_pre[to_drop].index)
         tide_pre.rename(columns={"khoa_tide_astro": "value"}, inplace=True)
+
+        # 예외처리: 비어서 들어오는시간 -99로 채우기
+        for idx in indices_mustHave_future:
+            if idx not in tide_pre.index:
+                print("There was hidden missing time @ khoa_buoyNtide.py Astro")
+                tide_pre.loc[idx] = -99
+        tide_pre.sort_index(inplace=True)  # 추가했으니 다시 정렬
 
         # 다 합치고 난 뒤 체크
         if tide_pre["value"].isna().any():

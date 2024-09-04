@@ -293,6 +293,8 @@ def load_features_DL(
     df_merged = df_merged[df_merged.timestamp.isin(indices)]
 
     assert len(df_merged) == len(indices), "there is missing timestamp!!!"
+    # for i, item in enumerate(items_input_all):
+    #     print(item, col_name_all[i])
 
     # typhoon
     # 태풍은 기본으로 들어가니깐 하드코딩함. 조위관측소도 마찬가지긴 한데, 코드 구조상 위에 둠

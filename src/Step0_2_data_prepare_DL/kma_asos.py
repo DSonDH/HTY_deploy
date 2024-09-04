@@ -36,6 +36,11 @@ def generate_csv_kma_asos_DL(
     end_date = cfg.str_date_ymdh + "00"
     service_key = cfg.service_keys["kma"][0]
 
+    indices_mustHave = pd.date_range(
+        start=pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H"),
+        end=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H"),
+        freq="H",
+    )
     for rain_code in rain_codes:
         url = f"https://apihub.kma.go.kr/api/typ01/url/kma_sfctm3.php?tm1={start_date}&tm2={end_date}&stn={rain_code}&disp=0&help=0&authKey={service_key}"
         try:
@@ -76,6 +81,13 @@ def generate_csv_kma_asos_DL(
         # drop 현재시간 보다 미래의 데이터
         to_drop = df.index > pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H")
         df = df.drop(df[to_drop].index)
+
+        # 예외처리: 비어서 들어오는시간 0로 채우기
+        for idx in indices_mustHave:
+            if idx not in df.index:
+                print("There was hidden missing time @ kma_asos.py rain")
+                df.loc[idx] = 0
+        df.sort_index(inplace=True)  # 추가했으니 다시 정렬
 
         if df.isnull().values.any():
             print(f"kma_asos.py_{rain_code} 일부 결측")

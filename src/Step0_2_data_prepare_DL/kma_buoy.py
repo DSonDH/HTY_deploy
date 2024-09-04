@@ -35,6 +35,11 @@ def generate_csv_kma_buoy_DL(
     end_date = cfg.dates_pred[0][:-2]
     service_key = cfg.service_keys["kma"][0]
 
+    indices_mustHave = pd.date_range(
+        start=pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H"),
+        end=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H"),
+        freq="H",
+    )
     for buoy_code in kma_buoys:
         url = f"https://apihub.kma.go.kr/api/typ01/url/kma_buoy2.php?tm1={start_date}0000&tm2={end_date}0000&stn={buoy_code}&help=0&authKey={service_key}"
         try:
@@ -81,6 +86,13 @@ def generate_csv_kma_buoy_DL(
 
             for item in cfg.kma_buoy_features:
                 df_result[f"kma_{item}"] = -99
+
+        # 예외처리: 비어서 들어오는시간 -99로 채우기
+        for idx in indices_mustHave:
+            if idx not in df_result.index:
+                print("There was hidden missing time @ kma_buoy.py")
+                df_result.loc[idx] = -99
+        df_result.sort_index(inplace=True)  # 추가했으니 다시 정렬
 
         # 일괄 정리 후 db로 전송
         for item in cfg.kma_buoy_features:
