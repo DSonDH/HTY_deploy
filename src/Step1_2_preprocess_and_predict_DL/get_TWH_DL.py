@@ -41,12 +41,6 @@ def run_step1_allPort_DL(
     항별로 pred_infer결과 (총해수위 예측값 반환)
     """
     cfg.meta_path = f"{cfg.root_dir}/HTY_deploy/save/meta"
-    indices_mustHave_future = pd.date_range(
-        start=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H"),
-        end=pd.to_datetime(cfg.dates_pred[-1], format="%Y%m%d%H"),
-        freq="H",
-        inclusive="right",
-    )
 
     # Analyze test results for each site
     for station in cfg.stations:
@@ -69,7 +63,7 @@ def run_step1_allPort_DL(
         assert len(used_indices) == len(
             df_x.columns
         ), "not all columns are used ... !!!"
-        df_x_dummy.fillna(-99.0, inplace=True)
+        df_x_dummy.fillna(-99.0, inplace=True)  # 0으로 바꾸면 전체적으로 성능안좋아짐
         df_x_dummy[:] = ds_tr.scaler.transform(df_x_dummy.values)
 
         # scale한 뒤에 실제 쓰는것들 선택
@@ -178,7 +172,6 @@ def run_step1_allPort_DL(
             f"{cfg.root_dir}/HTY_deploy/save/meta/{cfg.str_date_ymdh}/{station}_24pred_TWH_dl.csv"
         )
 
-        # outputDB에 저장 ======================================================
         obs_post_id = cfg.data_resources[station]["tide_station"]
         data_twh = [
             [obs_post_id, "TWH", df_TWH["TWH"][i], df_TWH["timestamp"][i]]
@@ -189,6 +182,7 @@ def run_step1_allPort_DL(
             columns=["obs_post_id", "item_code", "value", "timestamp"],
         )
 
+        # outputDB에 저장 ======================================================
         for index, row in df_twh.iterrows():
             upsert_query = text(
                 f"""

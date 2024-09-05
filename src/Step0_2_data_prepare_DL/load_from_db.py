@@ -155,7 +155,7 @@ def load_features_DL(
         inclusive="right",
     )
 
-    # FIXME: removeit !!! 임시로 column 이름 바꿔주는 코드 작성
+    # FIXME: removeit !!! HARDCODING 임시로 column 이름 바꿔주는 코드 작성
     if station == "incheon":
         cols = {  # FIXME: removeit
             "ws-buoyKMA1": "KMA-buoy-22101-ws",
@@ -166,7 +166,8 @@ def load_features_DL(
             "wh-buoyKMA2": "KMA-buoy-22108-wh",
             "rain1": "KMA-asos-201-rain",
             "rain2": "KMA-asos-112-rain",
-            "riverHeight": "hrfco-riverObs-fake-river",
+            "riverHeight": "hrfco-riverObs-3014670-river",
+            "riverHeight2": "hrfco-riverObs-3012662-river",
             "typhoonAP-00": "typhoon-AP00",
             "typhoonAP-12": "typhoon-AP12",
             "typhoonAP-24": "typhoon-AP24",
@@ -176,7 +177,7 @@ def load_features_DL(
             "residual": "residual",
         }
     elif station == "janghang":
-        cols = {  # FIXME: removeit
+        cols = {  # FIXME: removeit HARDCODING 
             "ws-buoyKMA1": "KMA-buoy-22108-ws",
             "ap-buoyKMA1": "KMA-buoy-22108-ap",
             "wh-buoyKMA1": "KMA-buoy-22108-wh",
@@ -196,7 +197,7 @@ def load_features_DL(
             "residual": "residual",
         }
     elif station == "tongyeong":
-        cols = {  # FIXME: removeit
+        cols = {  # FIXME: removeit HARDCODING
             "ws-buoyKMA1": "KMA-buoy-22104-ws",
             "ap-buoyKMA1": "KMA-buoy-22104-ap",
             "wh-buoyKMA1": "KMA-buoy-22104-wh",
@@ -208,7 +209,7 @@ def load_features_DL(
             "ap-buoyKHOA": "KHOA-buoy-KG_0025-ap",
             "wh-buoyKHOA": "KHOA-buoy-KG_0025-wh",
             "ws-buoyKHOA": "KHOA-buoy-KG_0025-ws",
-            "riverHeight": "hrfco-riverObs-fake-river",
+            "riverHeight": "hrfco-riverObs-3014670-river",
             "typhoonAP-00": "typhoon-AP00",
             "typhoonAP-12": "typhoon-AP12",
             "typhoonAP-24": "typhoon-AP24",
@@ -217,13 +218,19 @@ def load_features_DL(
             "typhoonWS-24": "typhoon-WS24",
             "residual": "residual",
         }
-    ds_tr.df = ds_tr.df[cols.keys()]
-    ds_tr.df.rename(columns=cols, inplace=True)
+    # FIXME: removeit ======================== HARDCODING
+    if station == "tongyeong":
+        ds_tr.df = ds_tr.df[cols.keys()]
+        ds_tr.df.rename(columns=cols, inplace=True)
+    else:
+        # 학습input 수정되면 위에 for문으로 불러온정보 갯수랑 ds_tr.df랑 정확히 같아야함.
+        ds_tr.df = ds_tr.df[cols.values()]
+    # FIXME: removeit ======================== HARDCODING
 
     col_name_all = []
     items_input_all = []
-    for te in dict_features.keys():
-        if te == "khoa_buoyNtide":
+    for key in dict_features.keys():
+        if key == "khoa_buoyNtide":
             for buoy in dict_features["khoa_buoyNtide"]:
                 for ft in cfg.khoa_buoy_features:
                     khoa_buoy = read_khoa_buoy(pgdb, buoy, ft, cfg)
@@ -232,7 +239,7 @@ def load_features_DL(
                     items_input_all.append(khoa_buoy)
                     col_name_all.append(f"KHOA-buoy-{buoy}-{ft}")
 
-        elif te == "tide_station":
+        elif key == "tide_station":
             # tide_station은 하나씩만 있다는 가정
             khoa_tide, khoa_tide_astro = read_khoa_tide_and_astro(
                 pgdb, dict_features["tide_station"]
@@ -247,7 +254,7 @@ def load_features_DL(
                 khoa_tide_astro.timestamp.isin(indices_mustHave_future)
             ].reset_index()
 
-        elif te == "kma_buoy":
+        elif key == "kma_buoy":
             for target in dict_features["kma_buoy"]:
                 for ft in cfg.kma_buoy_features:
                     kma_buoy_oneFt = read_kma_buoy(pgdb, target, ft, cfg)
@@ -256,20 +263,20 @@ def load_features_DL(
                     items_input_all.append(kma_buoy_oneFt)
                     col_name_all.append(f"KMA-buoy-{target}-{ft}")
 
-        elif te == "kma_asos":
+        elif key == "kma_asos":
             for asos in dict_features["kma_asos"]:
                 kma_asos = read_kma_asos(pgdb, asos)
                 items_input_all.append(kma_asos)
                 col_name_all.append(f"KMA-asos-{asos}-rain")
 
-        elif te == "river":
+        elif key == "river":
             for river in dict_features["river"]:
                 df_river = read_river(pgdb, river)
                 items_input_all.append(df_river)
                 col_name_all.append(f"hrfco-riverObs-{river}-river")
 
         else:
-            raise ValueError(f"Unknown type {te}")
+            raise ValueError(f"Unknown type {key}")
 
     # ==========================================
     # 각 자료별로 합친 다음에 후처리
@@ -285,8 +292,10 @@ def load_features_DL(
     for col in df_merged.columns:
         if "river" in col:
             break
-    else:
-        df_merged["hrfco-riverObs-fake-river"] = 0.0
+    else:  #FIXME: removeit!!! HARDCODING
+        df_merged["hrfco-riverObs-3014670-river"] = 0.0
+        if station == "incheon":
+            df_merged["hrfco-riverObs-3012662-river"] = 0.0
 
     # 시간 선택하기
     indices = pd.date_range(

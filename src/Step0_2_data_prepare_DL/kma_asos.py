@@ -16,8 +16,7 @@ def generate_csv_kma_asos_DL(
     cfg: OmegaConf, dbConnection: sqlalchemy.engine.base.Connection
 ):
     """
-    TODO: 240828: 조사원과는 달리, 여러날짜 한번에 세팅해서 불러오도록 함.
-    이거 잘 안되면 이것도 날짜별로 불러오고 합치도록 해야함.
+    240828: 조사원과 달리, 여러날짜 한번에 세팅해서 불러옴
 
     기상청 ASOS API조회
     기상청 API 허브는 1시간 간격으로 조회됨

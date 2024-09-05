@@ -305,7 +305,7 @@ def generate_csv_khoa_buoyNtide_DL(
                 tide["timestamp"] = pd.to_datetime(tide["timestamp"])
                 tide = tide.set_index("timestamp")
                 tide.sort_index(inplace=True)
-                tide = tide.resample(rule="H").last()
+                tide = tide.resample(rule="H").last()  # FIXME 1시간 중에서 가장 늦은 59분걸 택하는 이유는?
                 tide["khoa_tide"] = tide["khoa_tide"].astype("float")
                 tide["khoa_tide"] = tide["khoa_tide"].interpolate()
             except (

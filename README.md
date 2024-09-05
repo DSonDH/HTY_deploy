@@ -50,7 +50,11 @@ trained models are here
 5. src
 all python source codes are here
 
+# memo
+ - 한 시간대 3개 지점 돌리는데 1분걸림. ML일때보다 시간 절반으로 줄어듬.
+
 ## TODO:
+  - KeyError @ khoa_buoyNtide.py tongyeong 에러가 8월 거의 대부분 나는것같았음. 왜그런건지 확인 어떻게 할 수 있을까?
   - DL shap 구현
     - shap_rain 다시 집어넣기
   - DL 학습 프로젝트에서 column이름 통일이 안되있어서 여기서 지저분하게 하드코딩한 부분이 여기저기 있음. 통일하면 더 깔끔해질듯.
