@@ -42,6 +42,7 @@ def generate_all_data_DL(
 ) -> None:
 
     # 조사원 부이, 조사원 조위관측소 (조위, 예측조위) 수집
+    # TODO: 하나의 데이터가 있는지 검사해서 없으면 아래 실행하도록 하기 ?
     generate_csv_khoa_buoyNtide_DL(cfg, dbConnection)
 
     # 해양기상부이 수집

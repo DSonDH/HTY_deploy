@@ -64,9 +64,31 @@ def main(cfg: OmegaConf) -> None:
             return
 
         # api, 수치모델 자료 --> input table
-        generate_all_data_DL(cfg, dbConnection)
+        if cfg.do_api_download:
+            # 한 번 원하는 기간 db로 받으면 off시킴
+            generate_all_data_DL(cfg, dbConnection)
 
         # make model input from db
+        """설계노트 (240906)
+            위 generate_all_data_DL 함수가 실행되서 모든자료가 db에 있다는 가정하에 
+            도는 happy path만 가정한 코드. 그러나 긴 시간을 range로 잡아서 돌릴 때 
+            매번 자료를 받아야하니깐 불편함. 받았던 자료를 다시 받을 필요는 없으니깐.
+            그래서 다시 돌릴때는 위 코드 한줄을 주석처리하면 되는데, 
+            그것보단 좀 더 정확히 원하는 자료가 db에있는지 검사**하고, 없으면
+            비로소 api로 request하는게 올바른 동작이라고 봄.
+            그러나 laod_from_db_DL에서 그런 검사를 안하고 있음. 항별로 for loop 돌기때문에
+            load_from_db_DL을 분리하기도 조금 어려움.
+            (load_from_db_DL에서 항별로 도는걸 포기하거나, generate_all_data_DL에서 항
+            별로 각각 다운받도록 다시 구현하거나 둘 중 하나는 수정해야지 두 과정을
+            합쳐서 위에서 말한 검사를 연계할 수 있을것 같음)
+
+        ** 자료 검사의 의미
+          - 맨 앞시간만 검사하는건 모든 시간이 존재하는지 검사하는 것 보다 빠르지만 부정확함
+        뒤에 필요한 시간이 없을수도 있으니깐. 
+          - 그렇다고 무조건 모든 시간을 검사하게되면 api로 애초에 안받아지는 자료가 
+          있어서 그런건지, api request를 안해서 그런건지 알 방법이 지금은없음. 
+          별도로 request history를 남겨서 log.txt같이 저장을 할 것인가?
+        """
         load_from_db_DL(cfg)
 
         # get TWH prediction results from Step1
@@ -91,8 +113,7 @@ def main(cfg: OmegaConf) -> None:
 
         # get SHAP results from Step2 and save to the D
         # shap_to_db(cfg)
-
-    # TODO:FIXME: shap_rain을 계산에서 뺐음. 올해는 다시 집어넣기
+        # TODO:FIXME: shap_rain을 계산에서 뺐음. 올해는 다시 집어넣기
 
     pgdb = psycopg2.connect(
         database=cfg.dbname,
@@ -239,9 +260,6 @@ def main(cfg: OmegaConf) -> None:
 
 
 if __name__ == "__main__":
-    # yesterday = datetime.datetime.today() - datetime.timedelta(days=1)
-    # yesterday = datetime.datetime.strftime(yesterday, "%Y%m%d")
-    # main(yesterday)
     root_dir = pathlib.Path(os.path.abspath(".")).parent  # deploy path
     cfg = OmegaConf.load(f"{root_dir}/HTY_deploy/conf/config.yaml")
     cfg.root_dir = root_dir
@@ -252,15 +270,9 @@ if __name__ == "__main__":
         current_time = datetime.datetime.today()
         current_time_str = datetime.datetime.strftime(current_time, "%Y%m%d%H")
         times_to_process.append(current_time_str)
-        # FIXME: hardcoding
-        cfg.stations = ["incheon"]
+        cfg.stations = cfg.station_list["fieldWork"]
     else:
-        # FIXME: hardcoding
-        cfg.stations = [
-            "incheon",
-            "janghang",
-            "tongyeong",
-        ]
+        cfg.stations = cfg.station_list["non_fieldWork"]
 
         # input argument로 직접 날짜 제공받기
         # print("python main.py <yyyymmddHH> 형태로 입력")
@@ -283,7 +295,9 @@ if __name__ == "__main__":
                     cfg.toi.split(",")[0][-10:], format="%Y%m%d%H"
                 )
                 end_time = pd.to_datetime(cfg.toi.split(",")[1][:10], format="%Y%m%d%H")
-                times_decoded = pd.date_range(start_time, end_time, freq="D")  # FIXME: D가아니라 H가 될수도 있나?
+                times_decoded = pd.date_range(
+                    start_time, end_time, freq="D"
+                )  # FIXME: D가아니라 H가 될수도 있나?
                 for time in times_decoded:
                     times_to_process.append(time.strftime("%Y%m%d%H"))
 

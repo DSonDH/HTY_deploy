@@ -19,6 +19,7 @@ def generate_csv_khoa_buoyNtide_DL(
     통영 DT_0014 >> tideObs
     조사원 해양관측부이
     통영 KG_0025 >> tidalBuWind, tidalBuAirPres, obsWaveHight
+    # FIXME: 가정: 1 station에서 1개 target만 수집
     """
     # obsWaveHight
     prefix = f"http://www.khoa.go.kr/api/oceangrid/obsWaveHight/search.do?ServiceKey={service_keys[0]}&ObsCode="
@@ -31,6 +32,9 @@ def generate_csv_khoa_buoyNtide_DL(
         for site in cfg.stations
         if len(cfg.data_resources[site]["khoa_buoyNtide"]) > 0
     ]
+
+    # api로 에러없이 자료 받았지만 시간이 비어있는 경우가 있었음
+    # 아래 두 변수는 빈 시간체크하려는 변수. TODO: 다른 이유로 시간이 비어있었을지도?
     indices_mustHave = pd.date_range(
         start=pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H"),
         end=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H"),
@@ -42,7 +46,6 @@ def generate_csv_khoa_buoyNtide_DL(
         freq="H",
         inclusive="right",
     )
-    # FIXME: 가정: 1 station에서 1개 target만 수집
 
     # 다음날 00시 포함하려면 lagging 기간 + 1일(오늘)것 해야함.
     # 과거자료 비는게 있어서
@@ -305,7 +308,9 @@ def generate_csv_khoa_buoyNtide_DL(
                 tide["timestamp"] = pd.to_datetime(tide["timestamp"])
                 tide = tide.set_index("timestamp")
                 tide.sort_index(inplace=True)
-                tide = tide.resample(rule="H").last()  # FIXME 1시간 중에서 가장 늦은 59분걸 택하는 이유는?
+                tide = tide.resample(
+                    rule="H"
+                ).last()  # FIXME 1시간 중에서 가장 늦은 59분걸 택하는 이유는?
                 tide["khoa_tide"] = tide["khoa_tide"].astype("float")
                 tide["khoa_tide"] = tide["khoa_tide"].interpolate()
             except (
