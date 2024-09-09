@@ -46,7 +46,7 @@ def run_step1_allPort_DL(
     for station in cfg.stations:
         ds_tr = joblib.load(f"models/DL/{station}/data_providers_cv1.h5")["dataset_tr"]
         df_x = joblib.load(f"{cfg.meta_path}/{cfg.str_date_ymdh}/{station}_dl.pkl")
-        df_x.fillna(-99.0, inplace=True)
+        df_x.fillna(-0.0, inplace=True)
         cfg_model = OmegaConf.load(f"models/DL/{station}/used_params.yaml")
 
         # TODO check outlier by residual
@@ -60,10 +60,10 @@ def run_step1_allPort_DL(
             df_x_dummy[col] = df_x[df_x.columns[len(used_indices)]]
             used_indices.append(i)
 
-        assert len(used_indices) == len(
-            df_x.columns
-        ), "not all columns are used ... !!!"
-        df_x_dummy.fillna(-99.0, inplace=True)  # 0으로 바꾸면 전체적으로 성능안좋아짐
+        assert len(used_indices) == len(df_x.columns), "not all columns are used!"
+
+        # -99가 아닌 0으로 바꾸면 전체적으로 성능안좋아짐
+        df_x_dummy.fillna(-99.0, inplace=True)
         df_x_dummy[:] = ds_tr.scaler.transform(df_x_dummy.values)
 
         # scale한 뒤에 실제 쓰는것들 선택
@@ -72,7 +72,7 @@ def run_step1_allPort_DL(
 
         # add lagging
         col_select = get_index_of_matching_substring(
-            ["wp", "solar", "typhoon"], df_x_scaled.columns
+            ["wp", "solar", "typhoon"], df_x_scaled.columns  # FIXME hard coding
         )
         df_x_scaled_lag = df_x_scaled.drop(columns=df_x_scaled.columns[col_select])
         df_x_scaled_nolag = df_x_scaled.drop(
@@ -113,6 +113,7 @@ def run_step1_allPort_DL(
 
         xarray = x_nonan_2d.stack(dropna=False).to_xarray().to_array()
         X_obs_3d = np.transpose(xarray.values, [1, 2, 0])
+        X_obs_3d = X_obs_3d.astype(np.float32)
         X_obs_3d = X_obs_3d[:, ::-1, :]  # 뒤집어줘야 시간순서 맞음!!
         cols_3d = list(xarray._indexes["variable"].to_pandas_index())
 
@@ -123,7 +124,6 @@ def run_step1_allPort_DL(
         ), "X_obs_3d shape is wrong!"
 
         input_x = X_obs_3d.astype(np.float32)
-        input_x.shape
 
         # prepare model parameters
         hparams = {}
@@ -153,9 +153,31 @@ def run_step1_allPort_DL(
         # 입력자료 원본 복원
         # selec feature of interest
         infer_dummy = torch.zeros((len(infer), cfg_model.pred_len, ds_tr.df.shape[1]))
-        infer_dummy[..., used_indices] = infer
+        infer_dummy[0, :, used_indices] = infer
         infer_rescaled = ds_tr.inverse_transform(infer_dummy)[..., used_indices]
         infer_residual = infer_rescaled[0, :, -1]
+
+        # # TODO:FIXME: debug
+        # # ????? 통영값이 왜 부분적으로 이상하게 나오는지 찾아야함.
+        # # 1달의 절반은 이상하고 1달의 절반은 정상이라니 ... 어떻게 된거지
+        # 결측값이 많아서 그런걸까 ? 결측률을 같이 표기하는 대시보드를 만들어놓으면 편하려나?
+        
+        # # scaling, reshaping하고나서
+        # infer_dummy[:, :, -1] = torch.tensor(X_obs_3d[0, :, -1])[:-1]
+        # test = ds_tr.inverse_transform(infer_dummy)
+        # test = test[..., -1]
+
+        # # scaling, reshaping하기 전
+        # # FIXME: df_x_dummy가 바뀌었다는것은 shallow copy에 의한 원본훼손인가?
+        # df_x.residual
+        # infer_dummy[:, :, -1] = torch.tensor(df_x_dummy.residual[:-1])
+        # infer_dummy[:, :, -1] = ds_tr.scaler.transform(infer_dummy[0])
+        # test2 = ds_tr.inverse_transform(infer_dummy)
+        # test2 = test2[..., -1]
+
+        # X_obs_3d[0, :, -1]
+        # df_x_dummy.residual
+        # # TODO:FIXME: debug
 
         # residual to tide value
         df_astro = joblib.load(f"save/meta/{cfg.str_date_ymdh}/astro_{station}_dl.pkl")

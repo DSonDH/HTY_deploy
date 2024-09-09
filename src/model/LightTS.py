@@ -97,6 +97,8 @@ class Model(nn.Module):
 
         self.ar = nn.Linear(self.seq_len, self.pred_len)
 
+        self.real_out_by_DH = nn.Linear(self.enc_in, 1)
+
     def encoder(self, x):
         if self.drop_last_input_sequence:
             x = x[:, 1:, :]  # [B, T, C]
@@ -128,7 +130,9 @@ class Model(nn.Module):
         out = self.layer_3(x3)
 
         out = out + highway
-        return out
+
+        my_out = self.real_out_by_DH(out)
+        return my_out
 
     def forecast(
         self,

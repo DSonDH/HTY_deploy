@@ -9,8 +9,8 @@ import torch.nn.functional as F
 import numpy as np
 
 # from collections import OrderedDict
-from .PatchTST_layers import *
-from .RevIN import RevIN
+from model.layers.PatchTST_layers import *
+from model.layers.RevIN import RevIN
 
 
 # Cell
@@ -50,6 +50,8 @@ class PatchTST_backbone(nn.Module):
         verbose: bool = False,
         abstract_nvars: str = None,
         is_selfsupervised: bool = False,
+        is_clsfPretrain: bool = False,
+        num_class: int = 0,
         mask_ratio_or_None: Union[float, None] = 0.3,
         **kwargs,
     ):
@@ -101,11 +103,14 @@ class PatchTST_backbone(nn.Module):
         self.head_nf = d_model * patch_num
         self.n_vars = c_in
         self.is_selfsupervised = is_selfsupervised
+        self.is_clsfPretrain = is_clsfPretrain
         self.individual = individual
 
         if self.is_selfsupervised:
             self.head = PretrainHead(d_model, patch_len, head_dropout)
             self.mask_ratio = mask_ratio_or_None
+        elif self.is_clsfPretrain:
+            self.head = nn.Linear(d_model * c_in * patch_num, num_class)
         else:
             self.head = Head(
                 self.individual,
@@ -141,7 +146,9 @@ class PatchTST_backbone(nn.Module):
 
         # model
         z = self.backbone(z)  # z: [bs x nvars x d_model x patch_num]
-        z = self.head(z)  
+        if self.is_clsfPretrain:
+            z = z.reshape(z.shape[0], -1)  # z: [bs x nvars * d_model * patch_num]
+        z = self.head(z)
         # SSL이면 z: [bs x patch_num x nvars x patch_len]
         # SSL이 아니면 z: [bs x nvars x target_window]
 
@@ -161,10 +168,12 @@ class PatchTST_backbone(nn.Module):
         len_keep = int(num_p * (1 - mask_ratio))
 
         # noise in [0, 1], bs x L x nvars
-        noise = torch.rand(bs, num_p, nvars, device=xb.device)  
+        noise = torch.rand(bs, num_p, nvars, device=xb.device)
 
         # sort noise for each sample
-        ids_shuffle = torch.argsort(noise, dim=1)  # ascend: small is keep, large is removed
+        ids_shuffle = torch.argsort(
+            noise, dim=1
+        )  # ascend: small is keep, large is removed
         ids_restore = torch.argsort(ids_shuffle, dim=1)  # ids_restore: [bs x L x nvars]
 
         # keep the first subset
@@ -175,7 +184,7 @@ class PatchTST_backbone(nn.Module):
 
         # removed x
         # x_removed: [bs x (L-len_keep) x nvars x patch_len]
-        x_removed = torch.zeros(bs, num_p - len_keep, nvars, pl, device=xb.device)  
+        x_removed = torch.zeros(bs, num_p - len_keep, nvars, pl, device=xb.device)
         x_ = torch.cat([x_kept, x_removed], dim=1)  # x_: [bs x L x nvars x patch_len]
 
         # combine the kept part and the removed one
@@ -184,7 +193,9 @@ class PatchTST_backbone(nn.Module):
         )  # x_masked: [bs x num_patch x nvars x patch_len]
 
         # generate the binary mask: 0 is keep, 1 is remove
-        mask = torch.ones([bs, num_p, nvars], device=x.device)  # mask: [bs x num_patch x nvars]
+        mask = torch.ones(
+            [bs, num_p, nvars], device=x.device
+        )  # mask: [bs x num_patch x nvars]
         mask[:, :len_keep, :] = 0
         # unshuffle to get the binary mask
         mask = torch.gather(mask, dim=1, index=ids_restore)  # [bs x num_patch x nvars]
@@ -201,7 +212,7 @@ class Head(nn.Module):
         head_dropout=0,
         abstract_nvars: str = None,
     ):
-        """ output feature 갯수는 c_out으로 제어 안하고 무조건 1로 고정해둠 ..."""
+        """output feature 갯수는 c_out으로 제어 안하고 무조건 1로 고정해둠 ..."""
 
         super().__init__()
 
@@ -364,7 +375,7 @@ class TSTiEncoder(nn.Module):  # i means channel-independent
             x, (x.shape[0] * x.shape[1], x.shape[2], x.shape[3])
         )  # u: [bs * nvars x patch_num x d_model]
         u = self.dropout(u + self.W_pos)  # u: [bs * nvars x patch_num x d_model]
-        
+
         # Encoder
         z = self.encoder(u)  # z: [bs * nvars x patch_num x d_model]
         z = torch.reshape(

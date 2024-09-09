@@ -38,6 +38,9 @@ def read_khoa_tide_and_astro(
     )
     khoa_tide_astro.columns = ["timestamp", "khoa_tide_astro"]
 
+    khoa_tide.sort_values("timestamp", inplace=True)
+    khoa_tide_astro.sort_values("timestamp", inplace=True)
+
     return khoa_tide, khoa_tide_astro
 
 
@@ -72,6 +75,8 @@ def read_kma_buoy(
         kma_buoy_replaced["value"],
     )
     kma_buoy_replaced.drop(labels="value", axis=1, inplace=True)
+    
+    kma_buoy_replaced.sort_values("timestamp", inplace=True)
     return kma_buoy_replaced
 
 
@@ -106,6 +111,8 @@ def read_khoa_buoy(
         khoa_buoy_replaced["value"],
     )
     khoa_buoy_replaced.drop(labels="value", axis=1, inplace=True)
+    
+    khoa_buoy_replaced.sort_values("timestamp", inplace=True)
     return khoa_buoy_replaced
 
 
@@ -121,6 +128,8 @@ def read_typhoon(pgdb: psycopg2.extensions.connection, station: str) -> pd.DataF
             dfs.append(df_tmp)
 
     kma_typhoon = reduce(lambda left, right: pd.merge(left, right, on="timestamp"), dfs)
+    
+    kma_typhoon.sort_values("timestamp", inplace=True)
     return kma_typhoon
 
 
@@ -130,6 +139,8 @@ def read_river(pgdb: psycopg2.extensions.connection, station: str) -> pd.DataFra
         pgdb,
     )
     river.columns = ["timestamp", "river"]
+    
+    river.sort_values("timestamp", inplace=True)
     return river
 
 
@@ -154,78 +165,6 @@ def load_features_DL(
         freq="H",
         inclusive="right",
     )
-
-    # FIXME: removeit !!! HARDCODING 임시로 column 이름 바꿔주는 코드 작성
-    if station == "incheon":
-        cols = {  # FIXME: removeit
-            "ws-buoyKMA1": "KMA-buoy-22101-ws",
-            "ap-buoyKMA1": "KMA-buoy-22101-ap",
-            "wh-buoyKMA1": "KMA-buoy-22101-wh",
-            "ws-buoyKMA2": "KMA-buoy-22108-ws",
-            "ap-buoyKMA2": "KMA-buoy-22108-ap",
-            "wh-buoyKMA2": "KMA-buoy-22108-wh",
-            "rain1": "KMA-asos-201-rain",
-            "rain2": "KMA-asos-112-rain",
-            "riverHeight": "hrfco-riverObs-3014670-river",
-            "riverHeight2": "hrfco-riverObs-3012662-river",
-            "typhoonAP-00": "typhoon-AP00",
-            "typhoonAP-12": "typhoon-AP12",
-            "typhoonAP-24": "typhoon-AP24",
-            "typhoonWS-00": "typhoon-WS00",
-            "typhoonWS-12": "typhoon-WS12",
-            "typhoonWS-24": "typhoon-WS24",
-            "residual": "residual",
-        }
-    elif station == "janghang":
-        cols = {  # FIXME: removeit HARDCODING 
-            "ws-buoyKMA1": "KMA-buoy-22108-ws",
-            "ap-buoyKMA1": "KMA-buoy-22108-ap",
-            "wh-buoyKMA1": "KMA-buoy-22108-wh",
-            "ws-buoyKMA2": "KMA-buoy-22102-ws",
-            "ap-buoyKMA2": "KMA-buoy-22102-ap",
-            "wh-buoyKMA2": "KMA-buoy-22102-wh",
-            "rain1": "KMA-asos-243-rain",
-            "rain2": "KMA-asos-245-rain",
-            "riverHeight1": "hrfco-riverObs-3014670-river",
-            "riverHeight2": "hrfco-riverObs-3012662-river",
-            "typhoonAP-00": "typhoon-AP00",
-            "typhoonAP-12": "typhoon-AP12",
-            "typhoonAP-24": "typhoon-AP24",
-            "typhoonWS-00": "typhoon-WS00",
-            "typhoonWS-12": "typhoon-WS12",
-            "typhoonWS-24": "typhoon-WS24",
-            "residual": "residual",
-        }
-    elif station == "tongyeong":
-        cols = {  # FIXME: removeit HARDCODING
-            "ws-buoyKMA1": "KMA-buoy-22104-ws",
-            "ap-buoyKMA1": "KMA-buoy-22104-ap",
-            "wh-buoyKMA1": "KMA-buoy-22104-wh",
-            "ws-buoyKMA2": "KMA-buoy-22103-ws",
-            "ap-buoyKMA2": "KMA-buoy-22103-ap",
-            "wh-buoyKMA2": "KMA-buoy-22103-wh",
-            "rain1": "KMA-asos-294-rain",
-            "rain2": "KMA-asos-162-rain",
-            "ap-buoyKHOA": "KHOA-buoy-KG_0025-ap",
-            "wh-buoyKHOA": "KHOA-buoy-KG_0025-wh",
-            "ws-buoyKHOA": "KHOA-buoy-KG_0025-ws",
-            "riverHeight": "hrfco-riverObs-3014670-river",
-            "typhoonAP-00": "typhoon-AP00",
-            "typhoonAP-12": "typhoon-AP12",
-            "typhoonAP-24": "typhoon-AP24",
-            "typhoonWS-00": "typhoon-WS00",
-            "typhoonWS-12": "typhoon-WS12",
-            "typhoonWS-24": "typhoon-WS24",
-            "residual": "residual",
-        }
-    # FIXME: removeit ======================== HARDCODING
-    if station == "tongyeong":
-        ds_tr.df = ds_tr.df[cols.keys()]
-        ds_tr.df.rename(columns=cols, inplace=True)
-    else:
-        # 학습input 수정되면 위에 for문으로 불러온정보 갯수랑 ds_tr.df랑 정확히 같아야함.
-        ds_tr.df = ds_tr.df[cols.values()]
-    # FIXME: removeit ======================== HARDCODING
 
     col_name_all = []
     items_input_all = []
@@ -288,15 +227,6 @@ def load_features_DL(
         lambda left, right: pd.merge(left, right, on="timestamp"), items_input_all
     )
 
-    # add fake river if needed
-    for col in df_merged.columns:
-        if "river" in col:
-            break
-    else:  #FIXME: removeit!!! HARDCODING
-        df_merged["hrfco-riverObs-3014670-river"] = 0.0
-        if station == "incheon":
-            df_merged["hrfco-riverObs-3012662-river"] = 0.0
-
     # 시간 선택하기
     indices = pd.date_range(
         start=pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H"),
@@ -318,7 +248,8 @@ def load_features_DL(
     df_merged = df_merged.sort_index()
 
     # column reorder
-    df_merged = df_merged[ds_tr.df.columns]
+    assert set(df_merged.columns) == set(ds_tr.cols_3d), "column mismatch!!!"
+    df_merged = df_merged[ds_tr.cols_3d]
 
     # 풍속 0값 제거
     for feat in df_merged.filter(like="ws").columns:

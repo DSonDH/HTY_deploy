@@ -5,8 +5,8 @@ from typing import Callable, Optional
 from torch import nn
 from torch import Tensor
 
-from .layers.PatchTST_backbone import PatchTST_backbone
-from .layers.PatchTST_layers import series_decomp
+from model.layers.PatchTST_backbone import PatchTST_backbone
+from model.layers.PatchTST_layers import series_decomp
 
 
 class Model(nn.Module):
@@ -28,6 +28,7 @@ class Model(nn.Module):
         pe: str = "zeros",
         learn_pe: bool = True,
         is_selfsupervised: bool = False,
+        num_class: int = 0,
         verbose: bool = False,
         abstract_nvars: str = None,
         **kwargs
@@ -69,6 +70,12 @@ class Model(nn.Module):
             is_selfsupervised = configs.is_selfsupervised
             mask_ratio_or_None = configs.mask_ratio
 
+        if hasattr(configs, "is_clsfPretrain"):
+            self.is_clsfPretrain = configs.is_clsfPretrain
+            num_class = configs.num_class
+        else:
+            self.is_clsfPretrain = False
+
         # model
         self.decomposition = decomposition
         if self.decomposition:
@@ -106,6 +113,8 @@ class Model(nn.Module):
                 verbose=verbose,
                 abstract_nvars=abstract_nvars,  # FIXME
                 is_selfsupervised=is_selfsupervised,
+                is_clsfPretrain=self.is_clsfPretrain,
+                num_class=num_class,
                 mask_ratio_or_None=mask_ratio_or_None,
                 **kwargs
             )
@@ -143,6 +152,8 @@ class Model(nn.Module):
                 verbose=verbose,
                 abstract_nvars=abstract_nvars,  # FIXME
                 is_selfsupervised=is_selfsupervised,
+                is_clsfPretrain=self.is_clsfPretrain,
+                num_class=num_class,
                 mask_ratio_or_None=mask_ratio_or_None,
                 **kwargs
             )
@@ -181,6 +192,8 @@ class Model(nn.Module):
                 verbose=verbose,
                 abstract_nvars=abstract_nvars,  # FIXME
                 is_selfsupervised=is_selfsupervised,
+                is_clsfPretrain=self.is_clsfPretrain,
+                num_class=num_class,
                 mask_ratio_or_None=mask_ratio_or_None,
                 **kwargs
             )
@@ -200,12 +213,16 @@ class Model(nn.Module):
             x = x.permute(0, 2, 1)  # x: [Batch, Channel, Input length]
             x = self.model(x)
 
-            if self.model.is_selfsupervised:
+            if (
+                self.model.is_selfsupervised
+            ):  # model에 이 파라미터 넣은건 batch뽑기위한 트릭이었는듯
                 self.y_ssl_oneBatch = self.model.y_ssl_oneBatch
-                
+
                 self.model.y_ssl_oneBatch.shape  # [bs x n_vars x num_patch x patch_len]
-                x = x.permute(0, 2, 1, 3)               
+                x = x.permute(0, 2, 1, 3)
+            elif self.is_clsfPretrain:
+                x = nn.Softmax(dim=-1)(x)
             else:
                 x = x.permute(0, 2, 1)  # x: [Batch, Input length, Channel]
-                
+
         return x
