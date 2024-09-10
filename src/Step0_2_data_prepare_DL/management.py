@@ -29,7 +29,7 @@ def drop_table_DL(new_connection: str, table_name: str) -> None:
     try:
         conn = psycopg2.connect(new_connection)
     except:
-        print("connection failed")
+        print("We tried to drop table, but connection failed !!")
     cur = conn.cursor()
     cur.execute(f"DELETE FROM {table_name}")
     conn.commit()

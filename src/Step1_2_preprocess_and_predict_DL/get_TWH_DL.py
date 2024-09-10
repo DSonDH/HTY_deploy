@@ -62,8 +62,18 @@ def run_step1_allPort_DL(
 
         assert len(used_indices) == len(df_x.columns), "not all columns are used!"
 
-        # -99가 아닌 0으로 바꾸면 전체적으로 성능안좋아짐
-        df_x_dummy.fillna(-99.0, inplace=True)
+        # TODO: FIXME: ML모델은 0으로 바꾸면 성능 안좋아졌으나
+        # DL모델은 -99면 값이 미쳐날뜀. 그래서 적당히 out of range가 아니게 해줘야함
+        # 즉 sample별 range가 맞도록 눈칫껏 값을 줘야하는거지.
+        # FIXME: DL모델로 결측 대체하는 방법이 생기면 해결되려나 ... ?
+        for col in df_x_dummy.columns:
+            if df_x_dummy[col].isna().sum() > 0:
+                if df_x_dummy[col].isna().sum() == len(df_x_dummy):
+                    mean = 0
+                else:
+                    mean = np.nanmean(df_x_dummy[col].values)
+                df_x_dummy[col] = df_x_dummy[col].fillna(mean)
+
         df_x_dummy[:] = ds_tr.scaler.transform(df_x_dummy.values)
 
         # scale한 뒤에 실제 쓰는것들 선택
@@ -150,34 +160,15 @@ def run_step1_allPort_DL(
         with torch.no_grad():
             infer = model(torch.tensor(input_x).to(hparams["device"]))
 
+        print(f"date: {cfg.str_date_ymdh}, infer: {infer}")
+
+
         # 입력자료 원본 복원
         # selec feature of interest
         infer_dummy = torch.zeros((len(infer), cfg_model.pred_len, ds_tr.df.shape[1]))
         infer_dummy[0, :, used_indices] = infer
         infer_rescaled = ds_tr.inverse_transform(infer_dummy)[..., used_indices]
         infer_residual = infer_rescaled[0, :, -1]
-
-        # # TODO:FIXME: debug
-        # # ????? 통영값이 왜 부분적으로 이상하게 나오는지 찾아야함.
-        # # 1달의 절반은 이상하고 1달의 절반은 정상이라니 ... 어떻게 된거지
-        # 결측값이 많아서 그런걸까 ? 결측률을 같이 표기하는 대시보드를 만들어놓으면 편하려나?
-        
-        # # scaling, reshaping하고나서
-        # infer_dummy[:, :, -1] = torch.tensor(X_obs_3d[0, :, -1])[:-1]
-        # test = ds_tr.inverse_transform(infer_dummy)
-        # test = test[..., -1]
-
-        # # scaling, reshaping하기 전
-        # # FIXME: df_x_dummy가 바뀌었다는것은 shallow copy에 의한 원본훼손인가?
-        # df_x.residual
-        # infer_dummy[:, :, -1] = torch.tensor(df_x_dummy.residual[:-1])
-        # infer_dummy[:, :, -1] = ds_tr.scaler.transform(infer_dummy[0])
-        # test2 = ds_tr.inverse_transform(infer_dummy)
-        # test2 = test2[..., -1]
-
-        # X_obs_3d[0, :, -1]
-        # df_x_dummy.residual
-        # # TODO:FIXME: debug
 
         # residual to tide value
         df_astro = joblib.load(f"save/meta/{cfg.str_date_ymdh}/astro_{station}_dl.pkl")
