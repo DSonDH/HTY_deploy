@@ -2,16 +2,37 @@
 # model 관련 설정, tuning 범위 설정 : 별도의 모델별 config에서 설정하고 나중에 합침.
 
 is_fieldWork: false  # FIXME: 내부적으로 결과 뽑으려면 false로 설정
-run_DL: true  # FIXME:
+run_DL: false  # FIXME:
 # toi: 2024082712 # 2024081600  # FIXME:
-toi: range(2024081500,2024082300) # FIXME:
+# toi: range(202408150000,202408230000, 1D) # FIXME:
+toi: range(202408150000,202408230000,10T) # FIXME:
+
 do_api_download: true  # FIXME: toi설정한 기간 자료 받았고, db table삭제를 안했으면 false로 설정
-remove_input_table: false  # FIXME: bug log추적을위해서 안지우는게 좋을듯
-remove_output_table: false  # FIXME: bug log추적을위해서 안지우는게 좋을듯
+remove_input_table: true  # FIXME: bug log추적을위해서 안지우는게 좋을듯
+remove_output_table: true  # FIXME: bug log추적을위해서 안지우는게 좋을듯
 
 station_list:  # FIXME:
   fieldWork: [incheon]
   non_fieldWork: [tongyeong] # incheon, janghang, tongyeong
+
+
+#TODO: =========================================================================
+#TODO: =========================================================================
+# toi의 interval은 10분으로하던 1분으로하고
+# interval을 1분간격 24개 예측으로할건지
+# 10분간격으로 업데이트 : 10분마다 24개 예측:
+# 10분간격으로 업데이트 : 20분마다 24개 예측:
+# 10분간격으로 업데이트 : 30분마다 24개 예측:
+# 1분간격으로 업데이트 : 1분마다 24개 예측: 불가능
+# 10분간격으로 업데이트 : 10분마다 24개 예측:
+#FIXME: =========================================================================
+#FIXME: =========================================================================
+
+
+granularity: 10T  # FIXME: 1T, 10T, 30T, 1H, 3H, 1D
+pred_horizon:
+  ML: 24
+  DL: 48
 
 
 pred_features: [ap, ws, wh , residual,] # ap, ws, wh , residual  # wp, 
@@ -60,7 +81,19 @@ service_keys:
 
 # FIXME: !!!!!
 data_resources:
+  # resample앞에서 하는거 (api원본 간격 훼손)없애고 
+  # 나중에 일괄로 config에 적힌 granularity대로 resample, 
+  # interpolation 적용하기
+  
+  # oWH = oWH.resample(rule=cfg.granularity).last()
+  # oWH = oWH.interpolate(method="linear")
+
+
   incheon: 
+    # 조위관측소: 1분간격, 해양관측부이: 10분간격
+    # 해양기상부이: 30분 간격
+    # 종관기상관측소: 1시간 간격
+    # 홍수통제소: 1시간 간격
     khoa_buoyNtide: []
     tide_station: DT_0001  # 인천
     kma_buoy: [22101, 22108]  # 덕적도, 외연도

@@ -24,26 +24,22 @@ import pandas as pd
 # from utils import logger
 from sqlalchemy import create_engine, text, REAL
 from datetime import datetime, timedelta
+from omegaconf import OmegaConf
+from utils import upsert_dataframe_to_db
 
 
-def generate_csv_kma_buoy(date: str, id: int):
-    new_connection = "dbname={dbname} user={user} host={host} password={password} port={port}".format(
-        dbname=dbname, user=user, host=host_product, password=password, port=port
-    )
-
+def generate_csv_kma_buoy(cfg: OmegaConf, date: str, id: int):
     alchemyEngine = create_engine(
         "postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}".format(
-            dbname=dbname,
-            user=user,
-            host=host_product,
-            password=password,
-            port=port,
-            table_nm=table_name,
+            dbname=cfg.dbname,
+            user=cfg.user,
+            host=cfg.host,
+            password=cfg.password,
+            port=cfg.port,
+            table_nm=cfg.input_table_name,
         )
     )
     try:
-        conn = psycopg2.connect(new_connection)
-        cur = conn.cursor()
         dbConnection = alchemyEngine.connect()
     except:
         print(f"kma_buoy.py_db connection failed")
@@ -114,22 +110,22 @@ def generate_csv_kma_buoy(date: str, id: int):
             },
             inplace=True,
         )
-        df_result["source"] = "kma_buoy"
-        df_result["site"] = id
-        df_result = df_result[["timestamp", "source", "site", "ws", "ap", "wh"]]
+        df_result = df_result[["timestamp", "ws", "ap", "wh"]]
 
         df_result["timestamp"] = pd.to_datetime(df_result["timestamp"])
         df_result = df_result.set_index("timestamp")
-        df_result = df_result.resample(rule="H").last()
+        # df_result = df_result.resample(rule=cfg.granularity).last()
         df_result["ws"] = df_result["ws"].astype("float")
         df_result["ap"] = df_result["ap"].astype("float")
         df_result["wh"] = df_result["wh"].astype("float")
 
-        df_result["site"] = df_result["site"].fillna(id)
         df_result["ws"] = df_result["ws"].interpolate()
         df_result["ap"] = df_result["ap"].interpolate()
         df_result["wh"] = df_result["wh"].interpolate()
         df_result = df_result.reset_index().rename(columns={"index": "timestamp"})
+
+        if pd.isnull(df_result["timestamp"].values[-1]):
+            df_result = df_result.drop(len(df_result) - 1)
 
         if pd.to_datetime(df_result["timestamp"].values[0]).strftime("%H") == "23":
             df_result = df_result.drop(0)
@@ -175,7 +171,8 @@ def generate_csv_kma_buoy(date: str, id: int):
             )
         df_result.sort_values("timestamp", inplace=True)
         df_result = df_result.set_index("timestamp")
-        df_result = df_result.resample(rule="H").last()
+        df_result = df_result.resample(rule=cfg.granularity).last()
+        df_result = df_result.interpolate()
         df_result = df_result.reset_index().rename(columns={"index": "timestamp"})
         df_result["source"] = "kma_buoy"
         df_result["site"] = id
@@ -252,7 +249,7 @@ def generate_csv_kma_buoy(date: str, id: int):
             ignore_index=True,
         )
         df_result = df_result.set_index("timestamp")
-        df_result = df_result.resample(rule="H").last()
+        df_result = df_result.resample(rule=cfg.granularity).last()
         df_result = df_result.reset_index().rename(columns={"index": "timestamp"})
         df_result["site"] = id
         df_result["source"] = "kma_buoy"

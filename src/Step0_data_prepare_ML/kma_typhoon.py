@@ -13,35 +13,19 @@ warnings.simplefilter(action='ignore', category=FutureWarning) # FutureWarning �
 
 # from utils import logger
 # import logger
+from utils import upsert_dataframe_to_db
+from omegaconf import OmegaConf
 
 
-def generate_kma_typhoon(date: str):
 
-    user = 'cmk'
-    password = 'ust21'
-    host_product = 'localhost'
-    dbname = 'tWH'
-    port='5432'
-    table_name = 'twh_input'
-
-    new_connection = "dbname={dbname} user={user} host={host} password={password} port={port}".format(dbname=dbname,
-                                                                                                    user=user,
-                                                                                                    host=host_product,
-                                                                                                    password=password,
-                                                                                                    port=port) 
-    try:
-        conn=psycopg2.connect(new_connection)
-    except:
-        print(f"kma_typhoon.py_{date} db connection failed")
-        # logger(date,f"kma_typhoon.py_{date} db connection failed")
-        exit()
-    cur = conn.cursor() 
-    alchemyEngine = create_engine('postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}'.format(dbname=dbname,
-                                        user=user,
-                                        host=host_product,
-                                        password=password,
-                                        port=port,
-                                        table_nm = table_name))
+def generate_kma_typhoon(cfg:OmegaConf, date: str):
+    alchemyEngine = create_engine('postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}'.format(
+                                        dbname=cfg.dbname,
+                                        user=cfg.user,
+                                        host=cfg.host,
+                                        password=cfg.password,
+                                        port=cfg.port,
+                                        table_nm = cfg.input_table_name))
     dbConnection=alchemyEngine.connect()
 
     try:
@@ -65,7 +49,7 @@ def generate_kma_typhoon(date: str):
                 df_temp=pd.concat([df_temp,pd.DataFrame({'timestamp':[datetime.datetime.strptime(end_date+'000000','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
                 df_temp.sort_values('timestamp',inplace=True)
                 df_temp = df_temp.set_index('timestamp')
-                df_temp=df_temp.resample(rule='H').last()
+                df_temp=df_temp.resample(rule=cfg.granularity).last()
                 df_temp['source']='kma_typhoon'
                 df_temp['site']=station
                 df_temp['typhoon_ap_0']=0
@@ -161,7 +145,7 @@ def generate_kma_typhoon(date: str):
             
             df.sort_values('timestamp',inplace=True)
             # df =df.set_index('timestamp')
-            # df =df.resample(rule='H').last()
+            # df =df.resample(rule=cfg.granularity).last()
             # df['lat','lon','ps',]=df.interpolate()
             # df=df.reset_index().rename(columns={"index": "timestamp"})
             tot=pd.concat([tot,df],axis=0,ignore_index=True)
@@ -169,7 +153,6 @@ def generate_kma_typhoon(date: str):
                 if df.loc[i,'seq']==df.loc[i+2,'seq'] and df.loc[i,'ft']==0:
                     temp=df.loc[i,'timestamp']
             period.append([df.loc[0,'timestamp'],temp])
-        tot['source']='typhoon'
         tot.sort_values('timestamp',inplace=True)
         #period[-1][1]=tot.loc[len(tot)-1,'timestamp']
         # period.append([tot.loc[0,'timestamp'],df.loc[len(df)-1,'timestamp']])
@@ -197,17 +180,17 @@ def generate_kma_typhoon(date: str):
 
             kma_typhoon_0.sort_values('timestamp',inplace=True)
             kma_typhoon_0.drop_duplicates(['timestamp'], inplace=True, keep='first')
-            kma_typhoon_0.columns=['typhoon_ft', 'typhoon_seq', 'typhoon_tmd', 'timestamp', 'typhoon_lat', 'typhoon_lon', 'typhoon_ap', 'typhoon_ws','source']
+            kma_typhoon_0.columns=['typhoon_ft', 'typhoon_seq', 'typhoon_tmd', 'timestamp', 'typhoon_lat', 'typhoon_lon', 'typhoon_ap', 'typhoon_ws']
             kma_typhoon_0['timestamp']=kma_typhoon_0['timestamp']-datetime.timedelta(hours=0)
 
             kma_typhoon_1.sort_values('timestamp',inplace=True)
             kma_typhoon_1.drop_duplicates(['timestamp'], inplace=True, keep='first')
-            kma_typhoon_1.columns=['typhoon_ft', 'typhoon_seq', 'typhoon_tmd', 'timestamp', 'typhoon_lat', 'typhoon_lon', 'typhoon_ap', 'typhoon_ws','source']
+            kma_typhoon_1.columns=['typhoon_ft', 'typhoon_seq', 'typhoon_tmd', 'timestamp', 'typhoon_lat', 'typhoon_lon', 'typhoon_ap', 'typhoon_ws']
             kma_typhoon_1['timestamp']=kma_typhoon_1['timestamp']-datetime.timedelta(hours=12)
 
             kma_typhoon_2.sort_values('timestamp',inplace=True)
             kma_typhoon_2.drop_duplicates(['timestamp'], inplace=True, keep='first')
-            kma_typhoon_2.columns=['typhoon_ft', 'typhoon_seq', 'typhoon_tmd', 'timestamp', 'typhoon_lat', 'typhoon_lon', 'typhoon_ap', 'typhoon_ws','source']
+            kma_typhoon_2.columns=['typhoon_ft', 'typhoon_seq', 'typhoon_tmd', 'timestamp', 'typhoon_lat', 'typhoon_lon', 'typhoon_ap', 'typhoon_ws']
             kma_typhoon_2['timestamp']=kma_typhoon_2['timestamp']-datetime.timedelta(hours=24)
 
             kma_typhoon     =reduce(lambda left, right: pd.merge(left, right, on='timestamp'), [kma_typhoon_0, kma_typhoon_1, kma_typhoon_2])
@@ -216,10 +199,10 @@ def generate_kma_typhoon(date: str):
                                         'typhoon_lat':'typhoon_lat_2', 'typhoon_lon':'typhoon_lon_2','typhoon_ap':'typhoon_ap_2','typhoon_ws':'typhoon_ws_2'},inplace=True)
             kma_typhoon=kma_typhoon[['timestamp', 'typhoon_lat_0', 'typhoon_lon_0', 'typhoon_ap_0', 'typhoon_ws_0',
                                     'typhoon_lat_1', 'typhoon_lon_1', 'typhoon_ap_1', 'typhoon_ws_1', 
-                                    'typhoon_lat_2', 'typhoon_lon_2', 'typhoon_ap_2', 'typhoon_ws_2', 'source']]
+                                    'typhoon_lat_2', 'typhoon_lon_2', 'typhoon_ap_2', 'typhoon_ws_2']]
             kma_typhoon.sort_values('timestamp',inplace=True)
             kma_typhoon =kma_typhoon.set_index('timestamp')
-            kma_typhoon =kma_typhoon.resample(rule='H').last()
+            kma_typhoon =kma_typhoon.resample(rule=cfg.granularity).last()
 
             kma_typhoon['typhoon_ap_0']=(1050-kma_typhoon['typhoon_ap_0'])*(1+np.exp(-(np.sqrt((kma_typhoon['typhoon_lat_0']-_lat)**2+(kma_typhoon['typhoon_lon_0']-_lon)**2))/20)) 
             kma_typhoon['typhoon_ap_1']=(1050-kma_typhoon['typhoon_ap_1'])*(1+np.exp(-(np.sqrt((kma_typhoon['typhoon_lat_1']-_lat)**2+(kma_typhoon['typhoon_lon_1']-_lon)**2))/20)) 
@@ -239,21 +222,18 @@ def generate_kma_typhoon(date: str):
                 temp_df = pd.DataFrame({'timestamp':[f'{year}-01-01 00:00:00']})
                 temp_df['timestamp']=pd.to_datetime(temp_df['timestamp'])
                 kma_typhoon =pd.concat([kma_typhoon,temp_df],axis=0,ignore_index=True)
+
             if str(kma_typhoon.iloc[-1].values.tolist()[0])!=f'{year}-12-31 23:00:00':
                 temp_df = pd.DataFrame({'timestamp':[f'{year}-12-31 23:00:00']})
                 temp_df['timestamp']=pd.to_datetime(temp_df['timestamp'])
                 kma_typhoon =pd.concat([kma_typhoon,temp_df],axis=0,ignore_index=True)
+
             temp_df=pd.DataFrame({'timestamp':[f'{str(int(year)+1)}-01-01 00:00:00']})
             temp_df['timestamp']=pd.to_datetime(temp_df['timestamp'])
             kma_typhoon =pd.concat([kma_typhoon,temp_df],axis=0,ignore_index=True)
             
-            kma_typhoon.sort_values('timestamp',inplace=True)
-            kma_typhoon =kma_typhoon.set_index('timestamp')
-            kma_typhoon =kma_typhoon.resample(rule='H').last()
-
             kma_typhoon['source']='kma_typhoon'
             kma_typhoon['site']=station
-            kma_typhoon=kma_typhoon.reset_index().rename(columns={"index": "timestamp"})
             kma_typhoon=kma_typhoon[['timestamp', 'typhoon_ap_0', 'typhoon_ap_1', 'typhoon_ap_2', 'typhoon_ws_0', 'typhoon_ws_1', 'typhoon_ws_2', 'source','site']]
             kma_typhoon.rename(columns={'typhoon_ap_1':'typhoon_ap_12', 'typhoon_ap_2':'typhoon_ap_24', 'typhoon_ws_1':'typhoon_ws_12', 'typhoon_ws_2':'typhoon_ws_24'},inplace=True)
 
@@ -269,7 +249,6 @@ def generate_kma_typhoon(date: str):
             input_df=pd.DataFrame()
             input_df['timestamp']=target['timestamp']
             input_df['source']=target['source']+'_ap_0'
-
             
             if station == 'incheon':
                 input_df['obs_post_id']='DT_0001'
@@ -321,7 +300,7 @@ def generate_kma_typhoon(date: str):
         print("태풍정보: 오류 발생으로 인한 더미데이터 삽입")
 
         for pid in ['DT_0001', 'DT_0014', 'DT_0024']:
-            input_df['timestamp']=pd.date_range(start_date,end_date,freq='H')
+            input_df['timestamp']=pd.date_range(start_date,end_date,freq=cfg.granularity)
             input_df['item_code']='typhoon_ap_0'
             input_df['obs_post_id']=pid
             input_df['value']=0
@@ -329,7 +308,7 @@ def generate_kma_typhoon(date: str):
             upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
             # print(input_df)
             
-            input_df['timestamp']=pd.date_range(start_date,end_date,freq='H')
+            input_df['timestamp']=pd.date_range(start_date,end_date,freq=cfg.granularity)
             input_df['item_code']='typhoon_ap_12'
             input_df['obs_post_id']=pid
             input_df['value']=0
@@ -337,7 +316,7 @@ def generate_kma_typhoon(date: str):
             upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
             # print(input_df)
             
-            input_df['timestamp']=pd.date_range(start_date,end_date,freq='H')
+            input_df['timestamp']=pd.date_range(start_date,end_date,freq=cfg.granularity)
             input_df['item_code']='typhoon_ap_24'
             input_df['obs_post_id']=pid
             input_df['value']=0
@@ -345,7 +324,7 @@ def generate_kma_typhoon(date: str):
             upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
             # print(input_df)
             
-            input_df['timestamp']=pd.date_range(start_date,end_date,freq='H')
+            input_df['timestamp']=pd.date_range(start_date,end_date,freq=cfg.granularity)
             input_df['item_code']='typhoon_ws_0'
             input_df['obs_post_id']=pid
             input_df['value']=0
@@ -353,7 +332,7 @@ def generate_kma_typhoon(date: str):
             upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
             # print(input_df)
             
-            input_df['timestamp']=pd.date_range(start_date,end_date,freq='H')
+            input_df['timestamp']=pd.date_range(start_date,end_date,freq=cfg.granularity)
             input_df['item_code']='typhoon_ws_12'
             input_df['obs_post_id']=pid
             input_df['value']=0
@@ -361,7 +340,7 @@ def generate_kma_typhoon(date: str):
             upsert_dataframe_to_db(input_df, "twh_input", dbConnection)
             # print(input_df)
 
-            input_df['timestamp']=pd.date_range(start_date,end_date,freq='H')
+            input_df['timestamp']=pd.date_range(start_date,end_date,freq=cfg.granularity)
             input_df['item_code']='typhoon_ws_24'
             input_df['obs_post_id']=pid
             input_df['value']=0

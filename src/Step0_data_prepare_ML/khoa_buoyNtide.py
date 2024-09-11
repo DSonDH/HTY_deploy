@@ -8,37 +8,33 @@ import pandas as pd
 
 # from utils import logger
 # import logger
-from sqlalchemy import create_engine, text, REAL, insert, Table, MetaData
-
+from omegaconf import OmegaConf
+from sqlalchemy import create_engine
+from utils import upsert_dataframe_to_db
 
 table_name1 = "twh_input"
 
-def generate_csv_khoa_buoyNtide(date: str):
-
-    new_connection1 = "dbname={dbname} user={user} host={host} password={password} port={port}".format(
-        dbname=dbname, user=user, host=host_product, password=password, port=port
-    )
-
+def generate_csv_khoa_buoyNtide(cfg: OmegaConf, date: str):
     alchemyEngine1 = create_engine(
         "postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}".format(
-            dbname=dbname,
-            user=user,
-            host=host_product,
-            password=password,
-            port=port,
+            dbname=cfg.dbname,
+            user=cfg.user,
+            host=cfg.host,
+            password=cfg.password,
+            port=cfg.port,
             table_nm=table_name1,
         )
     )
 
     try:
-        conn1 = psycopg2.connect(new_connection1)
         dbConnection1 = alchemyEngine1.connect()
         # cur1 = conn1.cursor()
     except:
         print("khoa_buoyNtide.py_db connection failed")
         # logger(date, f"khoa_buoyNtide.py_db connection failed")
         exit()
-
+    # TODO: FIXME: 1~2 일치 무식하게 넣지말고 진짜 원하는 범위에 해당하는 시간만 뽑아서 넣자
+    # granularity가 작아질수록 db과부하걸릴거같음. 이런 최적화는 미리미리 해놓는게 좋을거같다.
     tomorrow = datetime.datetime.strptime(date, "%Y%m%d") + datetime.timedelta(days=1)
     tomorrow = datetime.datetime.strftime(tomorrow, "%Y%m%d")
     tomorrow2 = datetime.datetime.strptime(date, "%Y%m%d") + datetime.timedelta(days=2)
@@ -75,25 +71,24 @@ def generate_csv_khoa_buoyNtide(date: str):
                 wh_tomorrow = np.nan
         except KeyError:
             wh_tomorrow = np.nan
-        drop_index = []
-        for i in range(len(oWH)):
-            if oWH["record_time"].iloc[i][-2:] != "00":
-                drop_index.append(i)
-            oWH["record_time"].iloc[i] = oWH["record_time"].iloc[i] + ":00"
-        oWH.drop(drop_index, inplace=True)
+        # sampling 간격은 나중에 맞추려고 주석처리함
+        # drop_index = []
+        # for i in range(len(oWH)):
+        #     if oWH["record_time"].iloc[i][-2:] != "00":
+        #         drop_index.append(i)
+        #     oWH["record_time"].iloc[i] = oWH["record_time"].iloc[i] + ":00"
+        # oWH.drop(drop_index, inplace=True)
         oWH.rename(columns={"record_time": "timestamp"}, inplace=True)
         oWH.rename(columns={"wave_height": "khoa_wh"}, inplace=True)
-        oWH["source"] = "2"
-        oWH["site"] = site
-        oWH = oWH[["timestamp", "source", "site", "khoa_wh"]]
+        oWH = oWH[["timestamp", "khoa_wh"]]
         oWH["timestamp"] = pd.to_datetime(oWH["timestamp"])
         oWH.reset_index(inplace=True, drop=True)
         oWH = oWH.set_index("timestamp")
-        oWH = oWH.resample(rule="H").last()
+        # sampling 간격은 나중에 맞추려고 주석처리함
+        # oWH = oWH.resample(rule=cfg.granularity).last()
         # oWH=oWH.reset_index().rename(columns={"index": "timestamp"})
 
         oWH["khoa_wh"] = oWH["khoa_wh"].astype("float")
-        oWH["site"] = oWH["site"].fillna(site)
         oWH["khoa_wh"] = oWH["khoa_wh"].interpolate()
         oWH = oWH.reset_index().rename(columns={"index": "timestamp"})
 
@@ -138,11 +133,11 @@ def generate_csv_khoa_buoyNtide(date: str):
             )
         oWH.sort_values("timestamp", inplace=True)
         oWH = oWH.set_index("timestamp")
-        oWH = oWH.resample(rule="H").last()
+
+        oWH = oWH.resample(rule=cfg.granularity).last()
+        oWH = oWH.interpolate(method="linear")
         oWH = oWH.reset_index().rename(columns={"index": "timestamp"})
 
-        oWH["khoa_ap"] = np.NaN
-        oWH["khoa_ws"] = np.NaN
         oWH["source"] = "khoa_wh"
         oWH["site"] = site
         # if oWH['khoa_wh'].isna().sum()>0:
@@ -202,13 +197,11 @@ def generate_csv_khoa_buoyNtide(date: str):
             ignore_index=True,
         )
         oWH = oWH.set_index("timestamp")
-        oWH = oWH.resample(rule="H").last()
+        oWH = oWH.resample(rule=cfg.granularity).last()
         oWH = oWH.reset_index().rename(columns={"index": "timestamp"})
         oWH["site"] = site
         oWH["source"] = "khoa_wh"
         oWH["khoa_wh"] = -99
-        oWH["khoa_ap"] = np.NaN
-        oWH["khoa_ws"] = np.NaN
 
         input_oWH = pd.DataFrame()
         input_oWH["timestamp"] = oWH["timestamp"]
@@ -234,17 +227,14 @@ def generate_csv_khoa_buoyNtide(date: str):
         tWS.drop(drop_index, inplace=True)
         tWS.rename(columns={"record_time": "timestamp"}, inplace=True)
         tWS.rename(columns={"wind_speed": "khoa_ws"}, inplace=True)
-        tWS["source"] = "2"
-        tWS["site"] = site
-        tWS = tWS[["timestamp", "source", "site", "khoa_ws"]]
+        tWS = tWS[["timestamp", "khoa_ws"]]
         tWS["timestamp"] = pd.to_datetime(tWS["timestamp"])
         tWS.reset_index(inplace=True, drop=True)
-        tWS = tWS.set_index("timestamp")
-        tWS = tWS.resample(rule="H").last()
-        tWS = tWS.reset_index().rename(columns={"index": "timestamp"})
+        # tWS = tWS.set_index("timestamp")
+        # tWS = tWS.resample(rule=cfg.granularity).last()
+        # tWS = tWS.reset_index().rename(columns={"index": "timestamp"})
         tWS["khoa_ws"] = tWS["khoa_ws"].astype("float")
-        tWS["site"] = tWS["site"].fillna(site)
-        tWS["khoa_ws"] = tWS["khoa_ws"].interpolate()
+        # tWS["khoa_ws"] = tWS["khoa_ws"].interpolate()
 
         # if tWS.loc[len(tWS)-1,['timestamp']].values[0].strftime('%H') == '00':
         #     tWS=tWS.drop(len(tWS)-1)
@@ -286,7 +276,8 @@ def generate_csv_khoa_buoyNtide(date: str):
             )
         tWS.sort_values("timestamp", inplace=True)
         tWS = tWS.set_index("timestamp")
-        tWS = tWS.resample(rule="H").last()
+        tWS = tWS.resample(rule=cfg.granularity).last()
+        tWS = tWS.interpolate(method="linear")
         tWS = tWS.reset_index().rename(columns={"index": "timestamp"})
         tWS["khoa_ap"] = np.NaN
         tWS["khoa_wh"] = np.NaN
@@ -342,13 +333,11 @@ def generate_csv_khoa_buoyNtide(date: str):
             ignore_index=True,
         )
         tWS = tWS.set_index("timestamp")
-        tWS = tWS.resample(rule="H").last()
+        tWS = tWS.resample(rule=cfg.granularity).last()
         tWS = tWS.reset_index().rename(columns={"index": "timestamp"})
         tWS["site"] = site
         tWS["source"] = "khoa_ws"
         tWS["khoa_ws"] = -99
-        tWS["khoa_ap"] = np.NaN
-        tWS["khoa_wh"] = np.NaN
 
         input_tWS = pd.DataFrame()
         input_tWS["timestamp"] = tWS["timestamp"]
@@ -372,19 +361,12 @@ def generate_csv_khoa_buoyNtide(date: str):
         tAP.drop(drop_index, inplace=True)
         tAP.rename(columns={"record_time": "timestamp"}, inplace=True)
         tAP.rename(columns={"air_pres": "khoa_ap"}, inplace=True)
-        tAP["source"] = "2"
-        tAP["site"] = site
-        tAP = tAP[["timestamp", "source", "site", "khoa_ap"]]
+        tAP = tAP[["timestamp", "khoa_ap"]]
         tAP["timestamp"] = pd.to_datetime(tAP["timestamp"])
         tAP.reset_index(inplace=True, drop=True)
         tAP.sort_values("timestamp", inplace=True)
-        tAP = tAP.set_index("timestamp")
-        tAP = tAP.resample(rule="H").last()
-        tAP = tAP.reset_index().rename(columns={"index": "timestamp"})
 
         tAP["khoa_ap"] = tAP["khoa_ap"].astype("float")
-        tAP["site"] = tAP["site"].fillna(site)
-        tAP["khoa_ap"] = tAP["khoa_ap"].interpolate()
         # if tAP.loc[len(tAP)-1,['timestamp']].values[0].strftime('%H') == '00':
         #     tAP=tAP.drop(len(tAP)-1)
         # if tAP.loc[0,['timestamp']].values[0].strftime('%H') == '00':
@@ -425,7 +407,8 @@ def generate_csv_khoa_buoyNtide(date: str):
             )
         tAP.sort_values("timestamp", inplace=True)
         tAP = tAP.set_index("timestamp")
-        tAP = tAP.resample(rule="H").last()
+        tAP = tAP.resample(rule=cfg.granularity).last()
+        tAP = tAP.interpolate(method="linear")
         tAP = tAP.reset_index().rename(columns={"index": "timestamp"})
         tAP["khoa_ws"] = np.NaN
         tAP["khoa_wh"] = np.NaN
@@ -481,7 +464,7 @@ def generate_csv_khoa_buoyNtide(date: str):
             ignore_index=True,
         )
         tAP = tAP.set_index("timestamp")
-        tAP = tAP.resample(rule="H").last()
+        tAP = tAP.resample(rule=cfg.granularity).last()
         tAP = tAP.reset_index().rename(columns={"index": "timestamp"})
         tAP["site"] = site
         tAP["source"] = "khoa_ap"
@@ -521,16 +504,13 @@ def generate_csv_khoa_buoyNtide(date: str):
             tide.sort_values("timestamp", inplace=True)
             tide = tide.set_index("timestamp")
             tide["khoa_tide"] = tide["khoa_tide"].astype("float")
-            tide = tide.resample(rule="H").last()
+            tide = tide.resample(rule=cfg.granularity).last()
             tide["khoa_tide"] = tide["khoa_tide"].interpolate()
             tide = tide.reset_index().rename(columns={"index": "timestamp"})
 
             tide["timestamp"] = pd.to_datetime(tide["timestamp"])
 
-            tide["source"] = "1"
-            tide["site"] = code
-            tide["site"] = tide["site"].fillna(code)
-            tide = tide[["timestamp", "source", "site", "khoa_tide"]]
+            tide = tide[["timestamp", "khoa_tide"]]
 
             # print(tide)
             # if tide.loc[len(tide)-1,['timestamp']].values[0].strftime('%H') == '00':
@@ -573,7 +553,8 @@ def generate_csv_khoa_buoyNtide(date: str):
                 )
             tide.sort_values("timestamp", inplace=True)
             tide = tide.set_index("timestamp")
-            tide = tide.resample(rule="H").last()
+            tide = tide.resample(rule=cfg.granularity).last()
+            tide = tide.interpolate(method="linear")
 
             tide = tide.reset_index().rename(columns={"index": "timestamp"})
             if tide["khoa_tide"].isna().sum() > 0:
@@ -633,7 +614,7 @@ def generate_csv_khoa_buoyNtide(date: str):
                 ignore_index=True,
             )
             tide = tide.set_index("timestamp")
-            tide = tide.resample(rule="H").last()
+            tide = tide.resample(rule=cfg.granularity).last()
             tide = tide.reset_index().rename(columns={"index": "timestamp"})
             tide["source"] = "khoa_tide"
             tide["site"] = code
@@ -668,29 +649,25 @@ def generate_csv_khoa_buoyNtide(date: str):
             tide_pre = tide_pre.drop_duplicates(
                 ["tide_level", "record_time"], ignore_index=True
             )
-            drop_index = []
-            for i in range(len(tide_pre)):
-                if tide_pre["record_time"].iloc[i][-5:-3] != "00":
-                    drop_index.append(i)
-            tide_pre.drop(drop_index, inplace=True)
+            # sampling 간격은 나중에 맞추려고 주석처리함
+            # drop_index = []
+            # for i in range(len(tide_pre)):
+            #     if tide_pre["record_time"].iloc[i][-5:-3] != "00":
+            #         drop_index.append(i)
+            # tide_pre.drop(drop_index, inplace=True)
             tide_pre.rename(columns={"record_time": "timestamp"}, inplace=True)
             tide_pre.rename(columns={"tide_level": "khoa_tide_astro"}, inplace=True)
-            tide_pre["source"] = "1"
-            tide_pre["site"] = code
-            tide_pre = tide_pre[["timestamp", "source", "site", "khoa_tide_astro"]]
+            tide_pre = tide_pre[["timestamp", "khoa_tide_astro"]]
             tide_pre.reset_index(inplace=True, drop=True)
 
             tide_pre["timestamp"] = pd.to_datetime(tide_pre["timestamp"])
             tide_pre = tide_pre.set_index("timestamp")
             tide_pre["khoa_tide_astro"] = tide_pre["khoa_tide_astro"].astype("float")
             tide_pre["khoa_tide_astro"] = (
-                tide_pre["khoa_tide_astro"].resample(rule="H").mean()
+                tide_pre["khoa_tide_astro"].resample(rule=cfg.granularity).mean()
             )
             tide_pre = tide_pre.reset_index().rename(columns={"index": "timestamp"})
 
-            tide_pre["khoa_tide_astro"] = tide_pre["khoa_tide_astro"].astype("float")
-
-            tide_pre["site"] = tide_pre["site"].fillna(code)
             tide_pre["khoa_tide_astro"] = tide_pre["khoa_tide_astro"].interpolate()
 
             # if tide_pre.loc[0,['timestamp']].values[0].strftime('%H') == '00':
@@ -734,7 +711,7 @@ def generate_csv_khoa_buoyNtide(date: str):
                 )
             tide_pre.sort_values("timestamp", inplace=True)
             tide_pre = tide_pre.set_index("timestamp")
-            tide_pre = tide_pre.resample(rule="H").last()
+            tide_pre = tide_pre.resample(rule=cfg.granularity).last()
             tide_pre = tide_pre.reset_index().rename(columns={"index": "timestamp"})
             if tide_pre["khoa_tide_astro"].isna().sum() > 0:
                 tide_pre["khoa_tide_astro"] = tide_pre["khoa_tide_astro"].fillna(-99)
@@ -793,7 +770,7 @@ def generate_csv_khoa_buoyNtide(date: str):
                 ignore_index=True,
             )
             tide_pre = tide_pre.set_index("timestamp")
-            tide_pre = tide_pre.resample(rule="H").last()
+            tide_pre = tide_pre.resample(rule=cfg.granularity).last()
             tide_pre = tide_pre.reset_index().rename(columns={"index": "timestamp"})
             tide_pre["source"] = "khoa_tide_astro"
             tide_pre["site"] = code

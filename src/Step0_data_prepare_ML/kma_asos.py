@@ -27,37 +27,24 @@ from datetime import datetime, timedelta
 warnings.simplefilter(action='ignore', category=FutureWarning) # FutureWarning 제거
 
 from sqlalchemy import create_engine, text, REAL
+from omegaconf import OmegaConf
+from utils import upsert_dataframe_to_db
 
 
-def generate_csv_kma_asos(date_start:str, id:int):
-    user = 'cmk'
-    password = 'ust21'
-    host_product = 'localhost'
-    dbname = 'tWH'
-    port='5432'
-    table_name = 'twh_input'
-
-    new_connection = "dbname={dbname} user={user} host={host} password={password} port={port}".format(dbname=dbname,
-                                                                                                    user=user,
-                                                                                                    host=host_product,
-                                                                                                    password=password,
-                                                                                                    port=port) 
-    alchemyEngine = create_engine('postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}'.format(dbname=dbname,
-                                        user=user,
-                                        host=host_product,
-                                        password=password,
-                                        port=port,
-                                        table_nm = table_name))
+def generate_csv_kma_asos(cfg: OmegaConf, date_start:str, id:int):
+    alchemyEngine = create_engine('postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}'.format(
+                                        dbname=cfg.dbname,
+                                        user=cfg.user,
+                                        host=cfg.host,
+                                        password=cfg.password,
+                                        port=cfg.port,
+                                        table_nm = cfg.input_table_name))
     try:
-        conn=psycopg2.connect(new_connection)
-        cur = conn.cursor()
         dbConnection=alchemyEngine.connect()
     except:
         print(f"kma_asos.py_db connection failed")
         # logger(date_start,f"kma_asos.py_db connection failed")
         exit()
-     
-    
     
     #서비스키
     service_key = 'JXrtTyHMTAC67U8hzGwASA' #6SpYfhh7Ta-qWH4Yew2v4g,  wsbZx5nlQ9SG2ceZ5fPU0g,  TrZt_XjXSwi2bf141wsICw,  JXrtTyHMTAC67U8hzGwASA
@@ -102,39 +89,34 @@ def generate_csv_kma_asos(date_start:str, id:int):
         # logger(date_start,f"kma_asos.py_{id} {date_start} api 호출 에러")
         df = pd.DataFrame({'YYMMDDHHMI':[datetime.strptime(start_date, "%Y%m%d%H%M"), datetime.strptime(end_date, "%Y%m%d%H%M")]})
         df.set_index('YYMMDDHHMI',inplace=True)
-        df=df.resample(rule='H').last()
+        df=df.resample(rule=cfg.granularity).last()
         df['STN']=id
         df['RN']=-99
         df=df.reset_index().rename(columns={"index": "YYMMDDHHMI"})
-    df['source']='4'
-    df.rename(columns={'STN':'site'},inplace=True)
     df['YYMMDDHHMI'] = pd.to_datetime(df['YYMMDDHHMI'])
     df.rename(columns={'YYMMDDHHMI':'timestamp'},inplace=True)
     if id=='112' or id=='245' or id == '162':
         df.rename(columns={'RN':'rain2'},inplace=True)
-        df=df[['timestamp','source','site','rain2']]
-        df['timestamp'] = pd.to_datetime(df['timestamp'])
-        df = df.set_index('timestamp')
-        df=df.resample(rule='H').last()
+        df=df[['timestamp','rain2']]
         df['rain2']=df['rain2'].astype('float')
-        df['rain2']=df['rain2'].interpolate()
-        df=df.reset_index().rename(columns={"index": "timestamp"})
     else:
         df.rename(columns={'RN':'rain1'},inplace=True)
-        df=df[['timestamp','source','site','rain1']]
-        df['timestamp'] = pd.to_datetime(df['timestamp'])
-        df = df.set_index('timestamp')
-        df=df.resample(rule='H').last()
+        df=df[['timestamp','rain1']]
         df['rain1']=df['rain1'].astype('float')
-        df['rain1']=df['rain1'].interpolate()
-        df=df.reset_index().rename(columns={"index": "timestamp"})
+    df['timestamp'] = pd.to_datetime(df['timestamp'])
+    df = df.set_index('timestamp')
+    df=df.resample(rule=cfg.granularity).last()
+    df=df.interpolate()
+    df=df.reset_index().rename(columns={"index": "timestamp"})
+
     if df.loc[0,['timestamp']].values[0].strftime('%H')!='01':
         df=pd.concat([df,pd.DataFrame({'timestamp':[datetime.strptime(start_date+'00','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+
     if df.loc[len(df)-1,['timestamp']].values[0].strftime('%H')!='00':
         df=pd.concat([df,pd.DataFrame({'timestamp':[datetime.strptime(end_date+'00','%Y%m%d%H%M%S')]})],axis=0,ignore_index=True)
+
     df.sort_values('timestamp',inplace=True)
     df = df.set_index('timestamp')
-    df=df.resample(rule='H').last()
     df.rename(columns={'rain1':'asos_rain1'},inplace=True)
     df.rename(columns={'rain2':'asos_rain2'},inplace=True)
     df=df.reset_index().rename(columns={"index": "timestamp"})

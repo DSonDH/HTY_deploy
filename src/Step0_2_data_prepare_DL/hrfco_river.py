@@ -56,7 +56,7 @@ def generate_csv_hrfco_river_DL(
                 # logger(log_date,f'hrfco_river.py_{date} 데이터 일부 결측')
                 df["river"].replace(" ", -99, inplace=True)
             df["river"] = df["river"].astype("float")
-            df["river"] = df["river"].interpolate()
+            # df["river"] = df["river"].interpolate()  # -99로 채우고나서 보간하는게 이상함
         except:
             print(f"Error @ hrfco_river.py_{river_code}")
             # logger(log_date,f'hrfco_river.py_{date} 데이터 전체 결측')

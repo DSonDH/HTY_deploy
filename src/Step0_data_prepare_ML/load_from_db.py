@@ -25,12 +25,15 @@ import os
 import pathlib
 
 
-def load_features(date:str, station:str):
+def load_features(cfg:OmegaConf, station:str):
     pgdb = psycopg2.connect(database='tWH',
                             user='cmk',
                             password='ust21',
                             host='localhost',
                             port=5432)
+    
+    date = cfg.str_date_ymdh
+    
     #인천
     if station == 'incheon':
         kma_asos    =pd.read_sql("select timestamp, value from twh_input where source='kma_asos' and obs_post_id='201'",pgdb)
@@ -325,6 +328,11 @@ def load_features(date:str, station:str):
 
     index = df.index[datetime.datetime.strptime(date, '%Y%m%d%H') == df['timestamp']].values[0]
     
+    if 'T' in cfg.granularity:
+        timeDelta = datetime.timedelta(minutes=int(cfg.granularity[:-1]) * 6)
+    else:
+        raise ValueError('Invalid granularity')
+
     if station == 'incheon':
         result_0 = df.loc[index-6,['timestamp', 'ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1']]
         result_1 = df.loc[index-5,['ws1', 'ap1', 'wh1', 'ws2', 'ap2', 'wh2', 'rain1', 'solar1', 'rain2', 'solar2','river1']]
@@ -345,7 +353,7 @@ def load_features(date:str, station:str):
         result  =pd.concat([result_0, result_1, result_2, result_3, result_4, result_5, result_6, result_residual, result_typhoon])
         result=pd.DataFrame(result).transpose()
         result.columns=["timestamp",	"ws-buoyKMA1_lag06",	"ap-buoyKMA1_lag06",	"wh-buoyKMA1_lag06",	"ws-buoyKMA2_lag06",	"ap-buoyKMA2_lag06",	"wh-buoyKMA2_lag06",	"rain1_lag06",	"solarRadiation1_lag06",	"rain2_lag06",	"solarRadiation2_lag06",	"riverHeight_lag06",	"ws-buoyKMA1_lag05",	"ap-buoyKMA1_lag05",	"wh-buoyKMA1_lag05",	"ws-buoyKMA2_lag05",	"ap-buoyKMA2_lag05",	"wh-buoyKMA2_lag05",	"rain1_lag05",	"solarRadiation1_lag05",	"rain2_lag05",	"solarRadiation2_lag05",	"riverHeight_lag05",	"ws-buoyKMA1_lag04",	"ap-buoyKMA1_lag04",	"wh-buoyKMA1_lag04",	"ws-buoyKMA2_lag04",	"ap-buoyKMA2_lag04",	"wh-buoyKMA2_lag04",	"rain1_lag04",	"solarRadiation1_lag04",	"rain2_lag04",	"solarRadiation2_lag04",	"riverHeight_lag04",	"ws-buoyKMA1_lag03",	"ap-buoyKMA1_lag03",	"wh-buoyKMA1_lag03",	"ws-buoyKMA2_lag03",	"ap-buoyKMA2_lag03",	"wh-buoyKMA2_lag03",	"rain1_lag03",	"solarRadiation1_lag03",	"rain2_lag03",	"solarRadiation2_lag03",	"riverHeight_lag03",	"ws-buoyKMA1_lag02",	"ap-buoyKMA1_lag02",	"wh-buoyKMA1_lag02",	"ws-buoyKMA2_lag02",	"ap-buoyKMA2_lag02",	"wh-buoyKMA2_lag02",	"rain1_lag02",	"solarRadiation1_lag02",	"rain2_lag02",	"solarRadiation2_lag02",	"riverHeight_lag02",	"ws-buoyKMA1_lag01",	"ap-buoyKMA1_lag01",	"wh-buoyKMA1_lag01",	"ws-buoyKMA2_lag01",	"ap-buoyKMA2_lag01",	"wh-buoyKMA2_lag01",	"rain1_lag01",	"solarRadiation1_lag01",	"rain2_lag01",	"solarRadiation2_lag01",	"riverHeight_lag01",	"ws-buoyKMA1_lag00",	"ap-buoyKMA1_lag00",	"wh-buoyKMA1_lag00",	"ws-buoyKMA2_lag00",	"ap-buoyKMA2_lag00",	"wh-buoyKMA2_lag00",	"rain1_lag00",	"solarRadiation1_lag00",	"rain2_lag00",	"solarRadiation2_lag00",	"riverHeight_lag00",	"residual_lag06",	"residual_lag05",	"residual_lag04",	"residual_lag03",	"residual_lag02",	"residual_lag01",   "residual_lag00",	"typhoonAP-00",	"typhoonAP-12",	"typhoonAP-24",	"typhoonWS-00",	"typhoonWS-12",	"typhoonWS-24"]
-        result['timestamp']=result['timestamp']+datetime.timedelta(hours=6)
+        result['timestamp']=result['timestamp'] + timeDelta
         result=result.set_index('timestamp')
         return result
     elif station == 'janghang':
@@ -368,7 +376,7 @@ def load_features(date:str, station:str):
         result  =pd.concat([result_0, result_1, result_2, result_3, result_4, result_5, result_6, result_residual, result_typhoon])
         result=pd.DataFrame(result).transpose()
         result.columns=["timestamp",	"ws-buoyKMA1_lag06",	"ap-buoyKMA1_lag06",	"wh-buoyKMA1_lag06",	"ws-buoyKMA2_lag06",	"ap-buoyKMA2_lag06",	"wh-buoyKMA2_lag06",	"rain1_lag06",	"solarRadiation1_lag06",	"rain2_lag06",	"solarRadiation2_lag06",	"riverHeight1_lag06",	"riverHeight2_lag06",	"ws-buoyKMA1_lag05",	"ap-buoyKMA1_lag05",	"wh-buoyKMA1_lag05",	"ws-buoyKMA2_lag05",	"ap-buoyKMA2_lag05",	"wh-buoyKMA2_lag05",	"rain1_lag05",	"solarRadiation1_lag05",	"rain2_lag05",	"solarRadiation2_lag05",	"riverHeight1_lag05",	"riverHeight2_lag05",	"ws-buoyKMA1_lag04",	"ap-buoyKMA1_lag04",	"wh-buoyKMA1_lag04",	"ws-buoyKMA2_lag04",	"ap-buoyKMA2_lag04",	"wh-buoyKMA2_lag04",	"rain1_lag04",	"solarRadiation1_lag04",	"rain2_lag04",	"solarRadiation2_lag04",	"riverHeight1_lag04",	"riverHeight2_lag04",	"ws-buoyKMA1_lag03",	"ap-buoyKMA1_lag03",	"wh-buoyKMA1_lag03",	"ws-buoyKMA2_lag03",	"ap-buoyKMA2_lag03",	"wh-buoyKMA2_lag03",	"rain1_lag03",	"solarRadiation1_lag03",	"rain2_lag03",	"solarRadiation2_lag03",	"riverHeight1_lag03",	"riverHeight2_lag03",	"ws-buoyKMA1_lag02",	"ap-buoyKMA1_lag02",	"wh-buoyKMA1_lag02",	"ws-buoyKMA2_lag02",	"ap-buoyKMA2_lag02",	"wh-buoyKMA2_lag02",	"rain1_lag02",	"solarRadiation1_lag02",	"rain2_lag02",	"solarRadiation2_lag02",	"riverHeight1_lag02",	"riverHeight2_lag02",	"ws-buoyKMA1_lag01",	"ap-buoyKMA1_lag01",	"wh-buoyKMA1_lag01",	"ws-buoyKMA2_lag01",	"ap-buoyKMA2_lag01",	"wh-buoyKMA2_lag01",	"rain1_lag01",	"solarRadiation1_lag01",	"rain2_lag01",	"solarRadiation2_lag01",	"riverHeight1_lag01",	"riverHeight2_lag01",	"ws-buoyKMA1_lag00",	"ap-buoyKMA1_lag00",	"wh-buoyKMA1_lag00",	"ws-buoyKMA2_lag00",	"ap-buoyKMA2_lag00",	"wh-buoyKMA2_lag00",	"rain1_lag00",	"solarRadiation1_lag00",	"rain2_lag00",	"solarRadiation2_lag00",	"riverHeight1_lag00",	"riverHeight2_lag00",	"residual_lag06",	"residual_lag05",	"residual_lag04",	"residual_lag03",	"residual_lag02",	"residual_lag01",   "residual_lag00",	"typhoonAP-00",	"typhoonAP-12",	"typhoonAP-24",	"typhoonWS-00",	"typhoonWS-12",	"typhoonWS-24"]
-        result['timestamp']=result['timestamp']+datetime.timedelta(hours=6)
+        result['timestamp']=result['timestamp'] + timeDelta
         result=result.set_index('timestamp')
         return result
     elif station == 'tongyeong':
@@ -391,23 +399,33 @@ def load_features(date:str, station:str):
         result  =pd.concat([result_0, result_1, result_2, result_3, result_4, result_5, result_6, result_residual, result_typhoon])
         result=pd.DataFrame(result).transpose()
         result.columns=["timestamp",	"ws-buoyKMA1_lag06",	"ap-buoyKMA1_lag06",	"wh-buoyKMA1_lag06",	"ws-buoyKMA2_lag06",	"ap-buoyKMA2_lag06",	"wh-buoyKMA2_lag06",	"rain1_lag06",	"solarRadiation1_lag06",	"rain2_lag06",	"solarRadiation2_lag06",	"ap-buoyKHOA_lag06",	"wh-buoyKHOA_lag06",	"ws-buoyKHOA_lag06",	"riverHeight_lag06",	"ws-buoyKMA1_lag05",	"ap-buoyKMA1_lag05",	"wh-buoyKMA1_lag05",	"ws-buoyKMA2_lag05",	"ap-buoyKMA2_lag05",	"wh-buoyKMA2_lag05",	"rain1_lag05",	"solarRadiation1_lag05",	"rain2_lag05",	"solarRadiation2_lag05",	"ap-buoyKHOA_lag05",	"wh-buoyKHOA_lag05",	"ws-buoyKHOA_lag05",	"riverHeight_lag05",	"ws-buoyKMA1_lag04",	"ap-buoyKMA1_lag04",	"wh-buoyKMA1_lag04",	"ws-buoyKMA2_lag04",	"ap-buoyKMA2_lag04",	"wh-buoyKMA2_lag04",	"rain1_lag04",	"solarRadiation1_lag04",	"rain2_lag04",	"solarRadiation2_lag04",	"ap-buoyKHOA_lag04",	"wh-buoyKHOA_lag04",	"ws-buoyKHOA_lag04",	"riverHeight_lag04",	"ws-buoyKMA1_lag03",	"ap-buoyKMA1_lag03",	"wh-buoyKMA1_lag03",	"ws-buoyKMA2_lag03",	"ap-buoyKMA2_lag03",	"wh-buoyKMA2_lag03",	"rain1_lag03",	"solarRadiation1_lag03",	"rain2_lag03",	"solarRadiation2_lag03",	"ap-buoyKHOA_lag03",	"wh-buoyKHOA_lag03",	"ws-buoyKHOA_lag03",	"riverHeight_lag03",	"ws-buoyKMA1_lag02",	"ap-buoyKMA1_lag02",	"wh-buoyKMA1_lag02",	"ws-buoyKMA2_lag02",	"ap-buoyKMA2_lag02",	"wh-buoyKMA2_lag02",	"rain1_lag02",	"solarRadiation1_lag02",	"rain2_lag02",	"solarRadiation2_lag02",	"ap-buoyKHOA_lag02",	"wh-buoyKHOA_lag02",	"ws-buoyKHOA_lag02",	"riverHeight_lag02",	"ws-buoyKMA1_lag01",	"ap-buoyKMA1_lag01",	"wh-buoyKMA1_lag01",	"ws-buoyKMA2_lag01",	"ap-buoyKMA2_lag01",	"wh-buoyKMA2_lag01",	"rain1_lag01",	"solarRadiation1_lag01",	"rain2_lag01",	"solarRadiation2_lag01",	"ap-buoyKHOA_lag01",	"wh-buoyKHOA_lag01",	"ws-buoyKHOA_lag01",	"riverHeight_lag01",	"ws-buoyKMA1_lag00",	"ap-buoyKMA1_lag00",	"wh-buoyKMA1_lag00",	"ws-buoyKMA2_lag00",	"ap-buoyKMA2_lag00",	"wh-buoyKMA2_lag00",	"rain1_lag00",	"solarRadiation1_lag00",	"rain2_lag00",	"solarRadiation2_lag00",	"ap-buoyKHOA_lag00",	"wh-buoyKHOA_lag00",	"ws-buoyKHOA_lag00",	"riverHeight_lag00",	"residual_lag06",	"residual_lag05",	"residual_lag04",	"residual_lag03",	"residual_lag02",	"residual_lag01",   "residual_lag00",	"typhoonAP-00",	"typhoonAP-12",	"typhoonAP-24",	"typhoonWS-00",	"typhoonWS-12",	"typhoonWS-24"]
-        result['timestamp']=result['timestamp']+datetime.timedelta(hours=6)
+        result['timestamp']=result['timestamp'] + timeDelta
         result=result.set_index('timestamp')
         return result
 
 cur_dir=pathlib.Path(os.path.abspath('.'))
 
 
-def load_astro(date, station):
+def load_astro(cfg: OmegaConf, station):
     pgdb = psycopg2.connect(database='tWH',
                             user='cmk',
                             password='ust21',
                             host='localhost',
                             port=5432)
-    start_date=datetime.datetime.strptime(date,'%Y%m%d%H')-datetime.timedelta(hours=6)
+    
+    date = cfg.str_date_ymdh
+
+    if 'T' in cfg.granularity:
+        timeDelta = datetime.timedelta(minutes=int(cfg.granularity[:-1]) * 6)
+        timeDelta_pred = datetime.timedelta(minutes=int(cfg.granularity[:-1]) * 24)
+    else:
+        raise ValueError('Invalid granularity')
+
+    start_date=datetime.datetime.strptime(date,'%Y%m%d%H') - timeDelta
     start_date=datetime.datetime.strftime(start_date,'%Y-%m-%d %H:%M:%S')
-    end_date=datetime.datetime.strptime(date,'%Y%m%d%H')+datetime.timedelta(days=1)
+    end_date=datetime.datetime.strptime(date,'%Y%m%d%H') + timeDelta_pred
     end_date=datetime.datetime.strftime(end_date,'%Y-%m-%d %H:%M:%S')
+    
     #인천
     if station == 'incheon':
         astro=pd.read_sql("select timestamp, value from twh_input where source='khoa_tide_astro' and obs_post_id='DT_0001'",pgdb)
@@ -448,7 +466,7 @@ def load_from_db_ML(cfg: OmegaConf):
 
     sts = ["incheon", "tongyeong", "janghang"]
     for st in sts:
-        result = load_features(f"{date_today}", st)
+        result = load_features(cfg, st)
         # print(result)
         # print(r)
         
@@ -456,7 +474,7 @@ def load_from_db_ML(cfg: OmegaConf):
         with open(f"{cur_dir}/save/meta/{date_today}/{st}.pkl", "wb") as f:
             pickle.dump(result, f)
         # result.to_csv(f"temp_{st}.csv")
-        r_astro = load_astro(f"{date_today}", st)
+        r_astro = load_astro(cfg, st)
 
         # with open(f'{cur_dir.parent}/save/meta/{date[:8]}/astro_{st}.pkl', 'wb') as f:
         with open(f"{cur_dir}/save/meta/{date_today}/astro_{st}.pkl", "wb") as f:

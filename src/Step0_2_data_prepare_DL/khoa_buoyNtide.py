@@ -13,11 +13,11 @@ def generate_csv_khoa_buoyNtide_DL(
 ):
     service_keys = cfg.service_keys["khoa_buoyNtide"]
     """
-    조사원 조위관측소
+    조사원 조위관측소 (1분 간격)
     인천 DT_0001 >> tideObs
     장항 DT_0024 >> tideObs
     통영 DT_0014 >> tideObs
-    조사원 해양관측부이
+    조사원 해양관측부이 (10분 간격)
     통영 KG_0025 >> tidalBuWind, tidalBuAirPres, obsWaveHight
     # FIXME: 가정: 1 station에서 1개 target만 수집
     """

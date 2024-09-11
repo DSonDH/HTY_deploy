@@ -99,11 +99,15 @@ def main(cfg: OmegaConf) -> None:
 
     else:
         # 전날 input, output table 초기화
-        drop_table1_ML()  # input table 초기화
-        drop_table2_ML()  # output table 초기화
+        if cfg.remove_input_table:
+            drop_table1_ML()  # input table 초기화
+
+        if cfg.remove_output_table:
+            drop_table2_ML()  # output table 초기화
 
         # api, 수치모델 자료 --> input table
-        generate_all_data_ML(cfg)
+        if cfg.do_api_download:
+            generate_all_data_ML(cfg)
 
         # make model input from db
         load_from_db_ML(cfg)
@@ -265,6 +269,11 @@ if __name__ == "__main__":
     cfg.root_dir = root_dir
 
     times_to_process = []
+
+    cfg.pred_horizon = (
+        cfg.pred_horizon["ML"] if not cfg.run_DL else cfg.pred_horizon["DL"]
+    )
+
     if cfg.is_fieldWork:
         # 현재시간 직접 구하기
         current_time = datetime.datetime.today()
@@ -290,14 +299,17 @@ if __name__ == "__main__":
                 exit()
 
             if isinstance(cfg.toi, str) and "range" in cfg.toi:
+                assert len(cfg.toi.split(",")) == 3, "start, end, interval로 나눠야함"
+                assert len(cfg.toi.split()) == 1, "blank가 있으면 안됨!"
+
                 # decode range into list
                 start_time = pd.to_datetime(
-                    cfg.toi.split(",")[0][-10:], format="%Y%m%d%H"
+                    cfg.toi.split(",")[0].split("(")[1], format="%Y%m%d%H%M"
                 )
-                end_time = pd.to_datetime(cfg.toi.split(",")[1][:10], format="%Y%m%d%H")
-                times_decoded = pd.date_range(
-                    start_time, end_time, freq="D"
-                )  # FIXME: D가아니라 H가 될수도 있나?
+                end_time = pd.to_datetime(cfg.toi.split(",")[1], format="%Y%m%d%H%M")
+                interval = cfg.toi.split(",")[2][:-1]
+                times_decoded = pd.date_range(start_time, end_time, freq=interval)
+
                 for time in times_decoded:
                     times_to_process.append(time.strftime("%Y%m%d%H"))
 
@@ -311,6 +323,7 @@ if __name__ == "__main__":
         # date_now_hh_str = date_now_hh.strftime("%Y%m%d%H")
         current_time = pd.to_datetime(current_time_str, format="%Y%m%d%H")
         date_1before = current_time - pd.Timedelta(1, unit="D")
+        # 아무리 분단위라도,데이터 수집 시점은 1일단위로 하는게 맞는거 같음.
 
         if cfg.run_DL:
             dates_lagging = []

@@ -71,28 +71,27 @@ def generate_all_data_ML(cfg: OmegaConf) -> None:
     date_past = cfg.str_yesterday
     date = cfg.str_date_ymd
 
-    err_lst = []
     # date='20231111'
     buoy_codes = ["22101", "22108", "22102", "22104", "22103"]
     rain_codes = ["201", "112", "243", "245", "294", "162"]
 
     # logger(date, f'실행시각: {datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}')
 
-    generate_csv_khoa_buoyNtide(date_past)
+    generate_csv_khoa_buoyNtide(cfg, date_past)
     for buoy_code in buoy_codes:
-        generate_csv_kma_buoy(date_past, buoy_code)
+        generate_csv_kma_buoy(cfg, date_past, buoy_code)
     for rain_code in rain_codes:
-        generate_csv_kma_asos(date_past, rain_code)
-    generate_csv_hrfco_river(date_past)
-    generate_kma_typhoon(date_past)
+        generate_csv_kma_asos(cfg, date_past, rain_code)
+    generate_csv_hrfco_river(cfg, date_past)
+    generate_kma_typhoon(cfg, date_past)
 
-    generate_csv_khoa_buoyNtide(date)
+    generate_csv_khoa_buoyNtide(cfg, date)
     for buoy_code in buoy_codes:
-        generate_csv_kma_buoy(date, buoy_code)
+        generate_csv_kma_buoy(cfg, date, buoy_code)
     for rain_code in rain_codes:
-        generate_csv_kma_asos(date, rain_code)
-    generate_csv_hrfco_river(date)
-    generate_kma_typhoon(date)
+        generate_csv_kma_asos(cfg, date, rain_code)
+    generate_csv_hrfco_river(cfg, date)
+    generate_kma_typhoon(cfg, date)
 
 
 if __name__ == "__main__":

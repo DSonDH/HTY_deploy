@@ -340,9 +340,19 @@ def run_step1_allPort_ML(cfg_base: OmegaConf) -> None:
 
         # 날짜 설정
         now = cfg.str_date_ymdh
-        tomorrow = datetime.datetime.strptime(now, "%Y%m%d%H") + datetime.timedelta(
-            days=1
-        )
+
+        # 분단위 정보가 필요하니깐, main에서 str_date_ymdhM도 설정해야함
+        # 매분 업데이트하고싶어도 api업데이트주기가 못따라와서 20분마다 업데이트해야함
+        # 20분의 기준은 24분예측보다는 빨리 업데이트해야지 빈 시간이 없기 때문임.
+        # 이는 48분 72분 예측을 안해서 생기는 제약.
+        if 'T' in cfg.granularity:
+            timeDelta = datetime.timedelta(minutes=int(cfg.granularity[:-1]) * 24)
+        elif 'H' in cfg.granularity:
+            timeDelta = datetime.timedelta(hours=int(cfg.granularity[:-1]) * 24)
+        else:
+            raise ValueError("granularity must be 'T' or 'H'")
+        
+        tomorrow = datetime.datetime.strptime(now, "%Y%m%d%H") + timeDelta
         tomorrow = datetime.datetime.strftime(tomorrow, "%Y%m%d%H")
 
         # dummy data of TWH, SHAP
