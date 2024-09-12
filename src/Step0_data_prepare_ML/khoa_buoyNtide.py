@@ -33,13 +33,16 @@ def generate_csv_khoa_buoyNtide(cfg: OmegaConf, date: str):
         print("khoa_buoyNtide.py_db connection failed")
         # logger(date, f"khoa_buoyNtide.py_db connection failed")
         exit()
-    # TODO: FIXME: 1~2 일치 무식하게 넣지말고 진짜 원하는 범위에 해당하는 시간만 뽑아서 넣자
-    # granularity가 작아질수록 db과부하걸릴거같음. 이런 최적화는 미리미리 해놓는게 좋을거같다.
+    # TODO: FIXME: 며칠 씩 넣어야하는지 정해야함. 
+    # ML에서는 대충 하드코딩하는거에서 마무리했고, 
+    # DL에서 버그없이 돌아간다는 보장이 생기면 (여러 케이스 디버그)
+    # 거기서 granularity에 맞게 돌아가게 하자.
+    # granularity가 작아질수록 db과부하걸릴거같음. 이런 db사용법과 최적화는 어떻게 하는지?
     tomorrow = datetime.datetime.strptime(date, "%Y%m%d") + datetime.timedelta(days=1)
     tomorrow = datetime.datetime.strftime(tomorrow, "%Y%m%d")
     tomorrow2 = datetime.datetime.strptime(date, "%Y%m%d") + datetime.timedelta(days=2)
     tomorrow2 = datetime.datetime.strftime(tomorrow2, "%Y%m%d")
-
+    
     service_key = "xNAVVwgQvVuKaZv/VRqZOA=="  # 기존
     # service_key='wldhxng34hkddbsgm81lwldhxng34hkddbsgm81l==' # 샘플
     service_key2 = "yn27qEyxKmWdl1zO7rt5eA=="  # 새로만든것

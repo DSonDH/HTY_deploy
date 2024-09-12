@@ -329,7 +329,7 @@ def load_features(cfg:OmegaConf, station:str):
     index = df.index[datetime.datetime.strptime(date, '%Y%m%d%H') == df['timestamp']].values[0]
     
     if 'T' in cfg.granularity:
-        timeDelta = datetime.timedelta(minutes=int(cfg.granularity[:-1]) * 6)
+        timeDelta = datetime.timedelta(minutes=int(cfg.granularity[:-1]) * 6)  # ML모델 입력 lagging은 6이라고 하드코딩
     else:
         raise ValueError('Invalid granularity')
 
@@ -454,7 +454,7 @@ def load_astro(cfg: OmegaConf, station):
         
 
 def load_from_db_ML(cfg: OmegaConf):
-    date_today = cfg.str_date_ymdh
+    date_today = cfg.str_date_ymdhm
 
     meta_path = (
         str(pathlib.Path(os.path.abspath("."))) + f"/save/meta/{date_today}"

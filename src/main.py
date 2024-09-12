@@ -129,22 +129,28 @@ def main(cfg: OmegaConf) -> None:
 
     for st in cfg.stations:
         post_id = cfg.data_resources[st]["tide_station"]
-        datetime = pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H")
+        datetime = pd.to_datetime(cfg.str_date_ymdhm, format="%Y%m%d%H%M")
+
+        if cfg.run_DL:
+            pred_horizontal = cfg.deeplearning_predHorizontal_date
+            lagging_points = cfg.deeplearning_lagging_date * 24  # FIXME:
+        else:
+            pred_horizontal = 1
+            lagging_points = 6
+
         idx_time_future = pd.date_range(
             datetime,
-            periods=(24 * cfg.deeplearning_predHorizontal_date + 1),
-            freq="H",
+            periods=(24 * pred_horizontal + 1),  # FIXME 24 hardcoding
+            freq=cfg.granularity,
             inclusive="right",
         )
 
-        datetime_past = datetime - pd.Timedelta(
-            cfg.deeplearning_predHorizontal_date, unit="D"
-        )
+        datetime_past = datetime - pd.Timedelta(cfg.granularity) * lagging_points
         idx_time_past = pd.date_range(
             datetime_past,
-            periods=(24 * cfg.deeplearning_predHorizontal_date + 1),
-            freq="H",
-            inclusive="right",
+            periods=(lagging_points + 1),  # to include the current time
+            freq=cfg.granularity,
+            inclusive="both",
         )
 
         # SELECT * FROM public.twh_outputs WHERE obs_post_id='DT_0001' AND item_code='TWH'
@@ -152,7 +158,8 @@ def main(cfg: OmegaConf) -> None:
 
         # 과거 실측조위
         tide_obs = get_value_from_db(pgdb, "twh_input", "source='khoa_tide'", post_id)
-        tide_obs.loc[idx_time_past].drop_duplicates()  # 과거~현재 자료
+        tide_obs = tide_obs.loc[idx_time_past].drop_duplicates()  # 과거~현재 자료
+
         tide_obs = tide_obs.loc[~tide_obs.index.duplicated(keep="last")]
         # !!! keep last해야지 마지막에 제대로 수정한 값을 가져올 수 있음
 
@@ -201,7 +208,7 @@ def main(cfg: OmegaConf) -> None:
             df_origin = df_output.copy(deep=True)
             df_origin.tide_AI = df_origin.tide_AI.round(0)
             df_origin.tide_AI = df_origin.tide_AI.astype(pd.Int32Dtype())
-            save_path = f"save/output/{cfg.str_date_ymdh}"
+            save_path = f"save/output/{cfg.str_date_ymdhm}"
 
         if not os.path.exists(save_path):
             os.makedirs(save_path)
@@ -277,7 +284,7 @@ if __name__ == "__main__":
     if cfg.is_fieldWork:
         # 현재시간 직접 구하기
         current_time = datetime.datetime.today()
-        current_time_str = datetime.datetime.strftime(current_time, "%Y%m%d%H")
+        current_time_str = datetime.datetime.strftime(current_time, "%Y%m%d%H%M")
         times_to_process.append(current_time_str)
         cfg.stations = cfg.station_list["fieldWork"]
     else:
@@ -288,10 +295,10 @@ if __name__ == "__main__":
         if len(sys.argv) == 2:
             current_time_str = sys.argv[1]
             try:
-                current_time_str = current_time_str[:10]
+                current_time_str = current_time_str[:12]
                 times_to_process.append(current_time_str)
             except:
-                print("시간이 yyyymmddHH 형식이 아닌 것 같습니다")
+                print("시간이 yyyymmddHHMM 형식이 아닌 것 같습니다")
                 exit()
         else:
             if cfg.toi is None:
@@ -311,37 +318,37 @@ if __name__ == "__main__":
                 times_decoded = pd.date_range(start_time, end_time, freq=interval)
 
                 for time in times_decoded:
-                    times_to_process.append(time.strftime("%Y%m%d%H"))
+                    times_to_process.append(time.strftime("%Y%m%d%H%M"))
 
             else:
                 times_to_process.append(str(cfg.toi))
 
     for current_time_str in times_to_process:
         print(f"\nProcessing for : {current_time_str}")
-        # date_now_hh = pd.Timedelta(24, unit="H") + pd.Timestamp(date_yesterday[:-2])
-        # date_now_hh = pd.Timedelta(1, unit="D") + datetime.datetime.strptime(date_yesterday, "%Y%m%d%H")
-        # date_now_hh_str = date_now_hh.strftime("%Y%m%d%H")
-        current_time = pd.to_datetime(current_time_str, format="%Y%m%d%H")
-        date_1before = current_time - pd.Timedelta(1, unit="D")
+
+        current_time = pd.to_datetime(current_time_str, format="%Y%m%d%H%M")
         # 아무리 분단위라도,데이터 수집 시점은 1일단위로 하는게 맞는거 같음.
+        # FIXME: 그렇게되면, 데이터수집 기준시간이랑, 모델 예측기준 시간이랑의 괴리가 생김
+        # 따라서 변수를 따로 세팅해야함
 
         if cfg.run_DL:
             dates_lagging = []
             for i in range(1, cfg.deeplearning_lagging_date + 1):
                 _date = current_time - pd.Timedelta(i, unit="D")
-                dates_lagging.append(_date.strftime("%Y%m%d%H"))
+                dates_lagging.append(_date.strftime("%Y%m%d%H%M"))
             cfg.dates_lagging = dates_lagging
 
             dates_pred = []
-            for j in range(1, cfg.deeplearning_predHorizontal_date + 1):
+            for j in range(1, pred_horizontal + 1):
                 _date = current_time + pd.Timedelta(j, unit="D")
-                dates_pred.append(_date.strftime("%Y%m%d%H"))
+                dates_pred.append(_date.strftime("%Y%m%d%H%M"))
             cfg.dates_pred = dates_pred
 
         date_yesterday = current_time - pd.Timedelta(1, unit="D")
-        cfg.str_yesterday = date_1before.strftime("%Y%m%d")
-        cfg.str_date_ymd = current_time_str[:-2]
-        cfg.str_date_ymdh = current_time_str
+        cfg.str_yesterday = date_yesterday.strftime("%Y%m%d%H%M")
+        cfg.str_date_ymd = current_time_str[:-4]
+        cfg.str_date_ymdh = current_time_str[:-2]
+        cfg.str_date_ymdhm = current_time_str
 
         main(cfg)
 

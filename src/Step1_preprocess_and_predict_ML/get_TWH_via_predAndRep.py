@@ -30,7 +30,7 @@ def reproduce_using_prediction_readingLog_ML(cfg: Union[DictConfig, OmegaConf]) 
     cfg.exp_name = "predict_deploy"
     cfg.is_timeseries_forecast = True
     cfg.do_diff_input = True
-    X_origin = joblib.load(f"{cfg.meta_path}/{cfg.str_date_ymdh}/{cfg.station}.pkl")
+    X_origin = joblib.load(f"{cfg.meta_path}/{cfg.str_date_ymdhm}/{cfg.station}.pkl")
 
     if (X_origin == -99.0).any().sum() > 0:
         print("There are missing values in the input data!")
@@ -51,7 +51,7 @@ def reproduce_using_prediction_readingLog_ML(cfg: Union[DictConfig, OmegaConf]) 
         if feature == "residual":
             sites = ["allSite"]
             if len(sites) == 0:
-                logger(cfg.str_date_ymdh, "residual data do not exist!")
+                logger(cfg.str_date_ymdhm, "residual data do not exist!")
 
         elif feature == "riverHeight":
             sites = [
@@ -60,7 +60,7 @@ def reproduce_using_prediction_readingLog_ML(cfg: Union[DictConfig, OmegaConf]) 
                 if f"{cfg.station}" in item and feature in item
             ]
             if len(sites) == 0 and cfg.station == "janghang":
-                logger(cfg.str_date_ymdh, "riverHeight data do not exist!")
+                logger(cfg.str_date_ymdhm, "riverHeight data do not exist!")
 
         else:
             # buoyKMA 또는 buoyKHOA
@@ -81,7 +81,7 @@ def reproduce_using_prediction_readingLog_ML(cfg: Union[DictConfig, OmegaConf]) 
                 elif "solar" in feature:
                     pass
                 else:
-                    logger(cfg.str_date_ymdh, f"Data {feature} do not exist!")
+                    logger(cfg.str_date_ymdhm, f"Data {feature} do not exist!")
 
         for idx_site, site in enumerate(sites):
             if cfg.station == "tongyeong" and "KHOA" in col:
@@ -131,13 +131,13 @@ def reproduce_using_prediction_readingLog_ML(cfg: Union[DictConfig, OmegaConf]) 
             X_predict_dict.update({f"{cfg.station}_{site}_{feature}": oneFeat_oneSite})
             if len(oneFeat_oneSite.columns) != 31:
                 logger(
-                    cfg.str_date_ymdh,
+                    cfg.str_date_ymdhm,
                     "input or inference time has missing informations!",
                 )
 
     joblib.dump(
         X_predict_dict,
-        f"{cfg.meta_path}/{cfg.str_date_ymdh}/{cfg.station}_24Hpred.pkl",
+        f"{cfg.meta_path}/{cfg.str_date_ymdhm}/{cfg.station}_24Hpred.pkl",
     )
 
     print("24H prediction result merging start!")
@@ -150,7 +150,7 @@ def reproduce_using_prediction_readingLog_ML(cfg: Union[DictConfig, OmegaConf]) 
     cfg.pred_feature = "residual"
     cfg.pred_hour = 0
 
-    X_origin = joblib.load(f"{cfg.meta_path}/{cfg.str_date_ymdh}/{cfg.station}.pkl")
+    X_origin = joblib.load(f"{cfg.meta_path}/{cfg.str_date_ymdhm}/{cfg.station}.pkl")
 
     # 실제 reproduce 전처리 과정 중 하나 : 불필요한 입력 자료 제거
     column_select = []
@@ -262,7 +262,7 @@ def reproduce_using_prediction_readingLog_ML(cfg: Union[DictConfig, OmegaConf]) 
         # 해일고 예측 모델은 residual_lag00 없애야 함
         X_reproduce_tmp.drop(columns=["residual_lag00"], inplace=True)
         if X_reproduce_tmp.isna().any(axis=1).sum() != 0:
-            logger(cfg.str_date_ymdh, "nan was generated from mysterious source")
+            logger(cfg.str_date_ymdhm, "nan was generated from mysterious source")
 
         # metric calculation
         # 미래의 재현성능이니까, 현재의 재현정답을 shift시킨다.
@@ -280,7 +280,7 @@ def reproduce_using_prediction_readingLog_ML(cfg: Union[DictConfig, OmegaConf]) 
         df_residual[f"residual_infer{pred_idx + 1:02d}"] = infer_step4
 
     df_astro = joblib.load(
-        f"{cfg.root_dir}/HTY_deploy/save/meta/{cfg.str_date_ymdh}/astro_{cfg.station}.pkl"
+        f"{cfg.root_dir}/HTY_deploy/save/meta/{cfg.str_date_ymdhm}/astro_{cfg.station}.pkl"
     )
     df_astro_val = df_astro.iloc[7:]["value"]
 
@@ -296,7 +296,7 @@ def reproduce_using_prediction_readingLog_ML(cfg: Union[DictConfig, OmegaConf]) 
     # save
     df_TWH.reset_index(inplace=True)
     df_TWH.to_csv(
-        f"{cfg.root_dir}/HTY_deploy/save/meta/{cfg.str_date_ymdh}/{cfg.station}_24pred_TWH.csv"
+        f"{cfg.root_dir}/HTY_deploy/save/meta/{cfg.str_date_ymdhm}/{cfg.station}_24pred_TWH.csv"
     )
 
 
@@ -339,32 +339,25 @@ def run_step1_allPort_ML(cfg_base: OmegaConf) -> None:
             logger("20240122", "main.py -> output DB connection failed!")
 
         # 날짜 설정
-        now = cfg.str_date_ymdh
+        now = cfg.str_date_ymdhm
 
         # 분단위 정보가 필요하니깐, main에서 str_date_ymdhM도 설정해야함
-        # 매분 업데이트하고싶어도 api업데이트주기가 못따라와서 20분마다 업데이트해야함
-        # 20분의 기준은 24분예측보다는 빨리 업데이트해야지 빈 시간이 없기 때문임.
-        # 이는 48분 72분 예측을 안해서 생기는 제약.
-        if 'T' in cfg.granularity:
+        # 매분 업데이트하고싶어도 api업데이트주기가 못따라와서 10분 / 20분마다 업데이트해야함
+        # granularity에 따른, ML모델이 48분 72분 예측을 안해서 생기는 제약.
+        if "T" in cfg.granularity:
             timeDelta = datetime.timedelta(minutes=int(cfg.granularity[:-1]) * 24)
-        elif 'H' in cfg.granularity:
+        elif "H" in cfg.granularity:
             timeDelta = datetime.timedelta(hours=int(cfg.granularity[:-1]) * 24)
         else:
             raise ValueError("granularity must be 'T' or 'H'")
-        
-        tomorrow = datetime.datetime.strptime(now, "%Y%m%d%H") + timeDelta
-        tomorrow = datetime.datetime.strftime(tomorrow, "%Y%m%d%H")
+
+        tomorrow = datetime.datetime.strptime(now, "%Y%m%d%H%M") + timeDelta
+        tomorrow = datetime.datetime.strftime(tomorrow, "%Y%m%d%H%M")
 
         # dummy data of TWH, SHAP
-        index = pd.date_range(
-            f"{now[:-2]} {now[8:]}0000",
-            f"{tomorrow[:-2]} {tomorrow[8:]}0000",
-            freq="1H",
-        )
-        index = index[:-1]
-        index = index + pd.Timedelta(hours=1)
+        index = pd.date_range(now, tomorrow, freq=cfg.granularity, inclusive="right")
         twh_path = f"{pathlib.Path(os.path.abspath('.'))}/save/meta/{now}/{station}_24pred_TWH.csv"
-        # twh_path = f"{cfg.root_dir}/HTY_deploy/save/meta/{cfg.str_date_ymdh}/{cfg.station}_24pred_TWH.csv"
+        # twh_path = f"{cfg.root_dir}/HTY_deploy/save/meta/{cfg.str_date_ymdhm}/{cfg.station}_24pred_TWH.csv"
 
         twh_fromAI = pd.read_csv(twh_path, index_col="timestamp")
         twh_fromAI.drop(columns=["Unnamed: 0"], inplace=True)

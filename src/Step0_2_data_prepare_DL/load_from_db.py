@@ -282,7 +282,7 @@ def load_features_DL(
 def load_from_db_DL(cfg: OmegaConf):
     cur_dir = pathlib.Path(os.path.abspath("."))
     meta_path = (
-        str(pathlib.Path(os.path.abspath("."))) + f"/save/meta/{cfg.str_date_ymdh}"
+        str(pathlib.Path(os.path.abspath("."))) + f"/save/meta/{cfg.str_date_ymdhm}"
     )
 
     if os.path.isdir(meta_path) == False:
@@ -299,11 +299,11 @@ def load_from_db_DL(cfg: OmegaConf):
     for st in cfg.stations:
         result, astro_future = load_features_DL(cfg, st, pgdb)
 
-        with open(f"{cur_dir}/save/meta/{cfg.str_date_ymdh}/{st}_dl.pkl", "wb") as f:
+        with open(f"{cur_dir}/save/meta/{cfg.str_date_ymdhm}/{st}_dl.pkl", "wb") as f:
             pickle.dump(result, f)
 
         with open(
-            f"{cur_dir}/save/meta/{cfg.str_date_ymdh}/astro_{st}_dl.pkl", "wb"
+            f"{cur_dir}/save/meta/{cfg.str_date_ymdhm}/astro_{st}_dl.pkl", "wb"
         ) as f:
             pickle.dump(astro_future, f)
 

@@ -68,8 +68,10 @@ def drop_table2_ML():
 
 
 def generate_all_data_ML(cfg: OmegaConf) -> None:
-    date_past = cfg.str_yesterday
-    date = cfg.str_date_ymd
+    assert len(cfg.str_yesterday) >= 8, "cfg.str_yesterday is not valid"
+    
+    date_past = cfg.str_yesterday[:8]
+    date = cfg.str_date_ymd[:8]
 
     # date='20231111'
     buoy_codes = ["22101", "22108", "22102", "22104", "22103"]

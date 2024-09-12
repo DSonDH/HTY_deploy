@@ -435,7 +435,7 @@ def load_astro(date, station):
         
 
 def load_from_db(cfg: OmegaConf):
-    date_today = cfg.str_date_ymdh
+    date_today = cfg.str_date_ymdhm
     # try:
     meta_path = (
         str(pathlib.Path(os.path.abspath("."))) + f"/save/meta/{date_today}"
