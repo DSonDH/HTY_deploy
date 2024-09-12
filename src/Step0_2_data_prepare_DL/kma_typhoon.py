@@ -222,11 +222,15 @@ def generate_kma_typhoon_DL(
         df_oneSt = kma_typhn.resample(rule="H") # .last()
 
         # 태풍별로 보간
-        # (TODO: 나중에 거리가 멀면 영향력 0로 넣을건데) 
-        # FIXME: 영향력이 살아남은 태풍이 여러개 있다면, 어떻게 고칠지? 
-        # TODO: 가장 심플한거는 단순 영향력 덧셈
-        # 이는 모델학습할 때도 고민안햇던 문제임
-        # TODO:FIXME: 즉, 기존 태풍에 의한 영향력이 있다면 해당 시간에서 새로운 태풍에 의한 영향력을 더하기
+        # (TODO: 나중에 거리가 멀면  (800km 이상) 영향력 0로 넣을건데) 
+        #  초대형 태풍의 강풍반경(풍속 15m/s 이상의 반경)이 800이므로
+        # FIXME: 태풍이름별로 따로 뽑고, 해당 태풍의 거리에 따라서 영향력 있는지 판단하고
+        # 영향력 있는게 곂치면 일단 영향력 단순 합하기
+        # 그러면 인천에서는 아무 태풍영향 없는데, 장항 통영에서는 신호 잡히는걸로 나오게 됨.
+        # 이렇게 학습하는게 좋을듯
+        ㄴㅇ
+        ㅁㄴㅇㄻ
+        ㄴㅇㄹ
         for typhn_name, start, end in typhoon_start_end:
             if end not in df_oneSt.index:
                 # end is out of df_oneStation.index range

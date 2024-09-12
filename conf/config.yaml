@@ -5,7 +5,7 @@ is_fieldWork: false  # FIXME: 내부적으로 결과 뽑으려면 false로 설�
 run_DL: false  # FIXME:
 # toi: 2024082712 # 2024081600  # FIXME:
 # toi: range(202408150000,202408230000, 1D) # FIXME:
-toi: range(202408150000,202408230000,10T) # FIXME:
+toi: range(202408200000,202408230000,10T) # FIXME:
 
 do_api_download: true  # FIXME: toi설정한 기간 자료 받았고, db table삭제를 안했으면 false로 설정
 remove_input_table: false  # FIXME: bug log추적을위해서 안지우는게 좋을듯

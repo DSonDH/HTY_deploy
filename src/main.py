@@ -177,10 +177,10 @@ def main(cfg: OmegaConf) -> None:
         tide_astro = tide_astro.loc[~tide_astro.index.duplicated(keep="last")]
         tide_astro.rename(columns={"value": "tide_astro"}, inplace=True)
 
-        df_output = pd.DataFrame()
-        df_output["tide_obs"] = tide_obs["value"]
-        df_output = pd.concat([df_output, tide_AI], axis=1)
-        df_output = pd.concat([df_output, tide_astro], axis=1)
+        df_new = pd.DataFrame()
+        df_new["tide_obs"] = tide_obs["value"]
+        df_new = pd.concat([df_new, tide_AI], axis=1)
+        df_new = pd.concat([df_new, tide_astro], axis=1)
 
         if not os.path.exists(f"save/output"):
             os.makedirs(f"save/output")
@@ -191,21 +191,21 @@ def main(cfg: OmegaConf) -> None:
                 df_origin = pd.read_csv(f"save/output/{st}.csv", index_col="timestamp")
                 df_origin.index = pd.to_datetime(df_origin.index)
 
-                for idx in df_output.index:
+                for idx in df_new.index:
                     if idx in df_origin.index:
-                        for col in df_output.columns:
-                            if not pd.isna(df_output.loc[idx, col]):
-                                df_origin.loc[idx, col] = df_output.loc[idx, col]
+                        for col in df_new.columns:
+                            if not pd.isna(df_new.loc[idx, col]):
+                                df_origin.loc[idx, col] = df_new.loc[idx, col]
                     else:
-                        df_origin.loc[idx] = df_output.loc[idx]
+                        df_origin.loc[idx] = df_new.loc[idx]
             else:
-                df_origin = df_output.copy(deep=True)
+                df_origin = df_new.copy(deep=True)
 
             df_origin.tide_AI = df_origin.tide_AI.round(1)
             save_path = f"save/output"
 
         else:
-            df_origin = df_output.copy(deep=True)
+            df_origin = df_new.copy(deep=True)
             df_origin.tide_AI = df_origin.tide_AI.round(0)
             df_origin.tide_AI = df_origin.tide_AI.astype(pd.Int32Dtype())
             save_path = f"save/output/{cfg.str_date_ymdhm}"
