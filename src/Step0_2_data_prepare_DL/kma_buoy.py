@@ -27,18 +27,22 @@ def generate_csv_kma_buoy_DL(
         if station in cfg.stations:
             kma_buoys.extend(cfg.data_resources[station]["kma_buoy"])
     kma_buoys = list(set(kma_buoys))  # 중복제거
-
+    cfg.str_date_ymdhm
     start_date = pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H%M") - timedelta(
         days=1
     )  # 00시가 포함되기도 안되기도 해서 그냥 그 전날까지 뽑음
+
+    # 이것도 궂이 시간, 분은 0000으로 때려야하는 이유가 있는지...
+    # 그냥 내가 원하는 시,분을 지정하면 어떻게 바뀌는지 테스트 해봐야할듯
+
     start_date = start_date.strftime("%Y%m%d")
     end_date = cfg.dates_pred[0][:-2]
     service_key = cfg.service_keys["kma"][0]
 
     indices_mustHave = pd.date_range(
-        start=pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H"),
-        end=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H"),
-        freq="H",
+        start=pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H%M"),
+        end=pd.to_datetime(cfg.str_date_ymdhm, format="%Y%m%d%H%M"),
+        freq=cfg.granularity,
     )
     for buoy_code in kma_buoys:
         url = f"https://apihub.kma.go.kr/api/typ01/url/kma_buoy2.php?tm1={start_date}0000&tm2={end_date}0000&stn={buoy_code}&help=0&authKey={service_key}"
@@ -62,12 +66,12 @@ def generate_csv_kma_buoy_DL(
                 inplace=True,
             )
             df_result = df_result.set_index("timestamp")
-            df_result = df_result.resample(rule="H").last()
             df_result = df_result.astype("float")
             df_result.sort_index(inplace=True)
             for item in cfg.kma_buoy_features:
                 df_result[item] = df_result[item].interpolate()
                 df_result.rename(columns={item: f"kma_{item}"}, inplace=True)
+            df_result = df_result.resample(rule=cfg.granularity).last()
 
             if df_result.isnull().values.any():
                 print(f"kma_buoy.py_{buoy_code} 일부 결측")
@@ -78,9 +82,9 @@ def generate_csv_kma_buoy_DL(
             print(f"KeyError @ khoa_buoyNtide.py {station} wave height api")
             indices = pd.date_range(
                 # hour는 없어야함
-                start=pd.to_datetime(start_date, format="%Y%m%d"),
-                end=pd.to_datetime(end_date, format="%Y%m%d%H"),
-                freq="H",
+                start=pd.to_datetime(start_date, format="%Y%m%d%H%M"),
+                end=pd.to_datetime(end_date, format="%Y%m%d%H%M"),
+                freq=cfg.granularity,
             )
             df_result = pd.DataFrame(index=indices)
 

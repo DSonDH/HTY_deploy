@@ -75,7 +75,7 @@ def read_kma_buoy(
         kma_buoy_replaced["value"],
     )
     kma_buoy_replaced.drop(labels="value", axis=1, inplace=True)
-    
+
     kma_buoy_replaced.sort_values("timestamp", inplace=True)
     return kma_buoy_replaced
 
@@ -111,7 +111,7 @@ def read_khoa_buoy(
         khoa_buoy_replaced["value"],
     )
     khoa_buoy_replaced.drop(labels="value", axis=1, inplace=True)
-    
+
     khoa_buoy_replaced.sort_values("timestamp", inplace=True)
     return khoa_buoy_replaced
 
@@ -128,7 +128,7 @@ def read_typhoon(pgdb: psycopg2.extensions.connection, station: str) -> pd.DataF
             dfs.append(df_tmp)
 
     kma_typhoon = reduce(lambda left, right: pd.merge(left, right, on="timestamp"), dfs)
-    
+
     kma_typhoon.sort_values("timestamp", inplace=True)
     return kma_typhoon
 
@@ -139,7 +139,7 @@ def read_river(pgdb: psycopg2.extensions.connection, station: str) -> pd.DataFra
         pgdb,
     )
     river.columns = ["timestamp", "river"]
-    
+
     river.sort_values("timestamp", inplace=True)
     return river
 
@@ -160,9 +160,9 @@ def load_features_DL(
     dict_features = cfg.data_resources[station]
     ds_tr = joblib.load(f"models/DL/{station}/data_providers_cv1.h5")["dataset_tr"]
     indices_mustHave_future = pd.date_range(
-        start=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H"),
-        end=pd.to_datetime(cfg.dates_pred[-1], format="%Y%m%d%H"),
-        freq="H",
+        start=pd.to_datetime(cfg.str_date_ymdhm, format="%Y%m%d%H%M"),
+        end=pd.to_datetime(cfg.dates_pred[-1], format="%Y%m%d%H%M"),
+        freq=cfg.granularity,
         inclusive="right",
     )
 
@@ -229,9 +229,9 @@ def load_features_DL(
 
     # 시간 선택하기
     indices = pd.date_range(
-        start=pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H"),
-        end=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H"),
-        freq="H",
+        start=pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H%M"),
+        end=pd.to_datetime(cfg.str_date_ymdhm, format="%Y%m%d%H%M"),
+        freq=cfg.granularity,
     )
     df_merged = df_merged[df_merged.timestamp.isin(indices)]
 

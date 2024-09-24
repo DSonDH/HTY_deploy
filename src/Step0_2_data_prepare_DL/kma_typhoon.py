@@ -7,14 +7,17 @@ import pandas as pd
 from functools import reduce
 from omegaconf import OmegaConf
 from utils import upsert_dataframe_to_db
+from utils_preprocess import calc_typhoon_dist_in_kilometer
 
 
-def dist(val1_1, val1_2, val2_1, val2_2):
-    return np.sqrt((val1_1 - val1_2) ** 2 + (val2_1 - val2_2) ** 2)
+def dist(typhn_lat, site_lat, typhn_lon, site_lon):
+    typhoon_dist = calc_typhoon_dist_in_kilometer((site_lat, site_lon), typhn_lat, typhn_lon)
+    typhoon_dist[typhoon_dist >= 800] = np.inf
+    return typhoon_dist
 
 
-def _val(val1_1, val1_2, val2_1, val2_2):
-    return 1 + np.exp(-dist(val1_1, val1_2, val2_1, val2_2) / 20)
+def _val(typhn_lat, site_lat, typhn_lon, site_lon):
+    return 1 + np.exp(-dist(typhn_lat, site_lat, typhn_lon, site_lon) / 20)
 
 
 def error_handling(cfg: OmegaConf, start_date:str, end_date:str, station: str, dbConnection: sqlalchemy.engine.base.Connection):
@@ -22,7 +25,7 @@ def error_handling(cfg: OmegaConf, start_date:str, end_date:str, station: str, d
     indices = pd.date_range(
         start=pd.to_datetime(start_date, format="%Y%m%d%H%M"),
         end=pd.to_datetime(end_date, format="%Y%m%d%H%M"),
-        freq="H",
+        freq=cfg.granularity
     )
     df_out = pd.DataFrame(index=indices)
     for t in [0, 12, 24]:
@@ -51,16 +54,16 @@ def generate_kma_typhoon_DL(
     그말은 현업화 할 때 실시간 관측자료보다는 태풍예보치에 더 의존하게 된다는 뜻.
     """
     year = cfg.str_date_ymdh[:4]
-    start_date = cfg.dates_lagging[-1] + "00"  # 왜 1시간부터 불렀지?
-    end_date = cfg.str_date_ymdh + "00"
+    start_date = cfg.dates_lagging[-1]  # 왜 1시간부터 불렀지?
+    end_date = cfg.str_date_ymdhm
     service_key = cfg.service_keys["kma"][0]
     url = f"https://apihub.kma.go.kr/api/typ01/url/typ_lst.php?YY={year}&disp=0&help=0&authKey={service_key}"
     flag = "success"
 
     indices_mustHave = pd.date_range(
-        start=pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H"),
-        end=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H"),
-        freq="H",
+        start=pd.to_datetime(start_date, format="%Y%m%d%H%M"),
+        end=pd.to_datetime(end_date, format="%Y%m%d%H%M"),
+        freq=cfg.granularity
     )
     content = requests.get(url, timeout=60)
     if content.status_code == 200:
@@ -123,6 +126,31 @@ def generate_kma_typhoon_DL(
             content = response.text
             text = content.split("\n")[2:-2]
             df_tmp = pd.DataFrame(text)[0].str.split(expand=True)
+
+            # 임시로 학습용 태풍 뽑는 코드
+            # if typhn_name == "KHANUN":
+            #     df_tmp_dummy = df_tmp[[0,1, 2,4, 5, 6,7,8, 9, 10, 11,12]]
+            #     df_tmp_dummy.columns = [
+            #         "분석예측",
+            #         "년도",
+            #         "태풍번호",
+            #         "예측간격",
+            #         "분석시간",
+            #         "예측시간",
+            #         "위도",
+            #         "경도",
+            #         "진행방향(16방위)",
+            #         "진향속도",
+            #         "중심기압",
+            #         "최대풍속",
+            #     ]
+            #     df_tmp_dummy["분석시간"] = pd.to_datetime(df_tmp_dummy["분석시간"])
+            #     df_tmp_dummy["예측시간"] = pd.to_datetime(df_tmp_dummy["예측시간"])
+            #     df_tmp_dummy.to_csv("2023_KHANUN.csv", index=False)
+
+
+
+
             df_tmp = df_tmp[cfg.typhoon_col_typ_data]
             df_tmp.columns = [
                 "ft",
@@ -218,31 +246,44 @@ def generate_kma_typhoon_DL(
                 )
             )
         
-        # 여기서 hourly로 resample해도 상관없을듯
-        df_oneSt = kma_typhn.resample(rule="H") # .last()
-
         # 태풍별로 보간
-        # (TODO: 나중에 거리가 멀면  (800km 이상) 영향력 0로 넣을건데) 
-        #  초대형 태풍의 강풍반경(풍속 15m/s 이상의 반경)이 800이므로
-        # FIXME: 태풍이름별로 따로 뽑고, 해당 태풍의 거리에 따라서 영향력 있는지 판단하고
-        # 영향력 있는게 곂치면 일단 영향력 단순 합하기
-        # 그러면 인천에서는 아무 태풍영향 없는데, 장항 통영에서는 신호 잡히는걸로 나오게 됨.
-        # 이렇게 학습하는게 좋을듯
-        ㄴㅇ
-        ㅁㄴㅇㄻ
-        ㄴㅇㄹ
+        # 거리가 멀면  (800km 이상) 거리 무한대로해서 영향력 1로 곱하게 함
+        # TODO: 아예 거리멀면 무리하도록 마스킹하는건 ... ? 그래도 바람은 쎄지고 
+        # 파도도 멀리서 밀려오느깐 살리는게 ...?
+        # 초대형 태풍의 강풍반경(풍속 15m/s 이상의 반경)이 800이므로
+        # 여러 태풍이 동시간에 있으면 영향력 더함. 거리 800km 만들었으니 어느정도 유효할듯
+        typhns = []
         for typhn_name, start, end in typhoon_start_end:
-            if end not in df_oneSt.index:
+            df_oneSt_oneTyphn = df_oneSt[df_oneSt.typhn_name == typhn_name]
+            if len(df_oneSt_oneTyphn) == 0:
+                continue
+
+            if end not in df_oneSt_oneTyphn.index:
                 # end is out of df_oneStation.index range
-                end = df_oneSt.index[
-                    (df_oneSt.index < end) & (df_oneSt.index >= start)
+                end = df_oneSt_oneTyphn.index[
+                    (df_oneSt_oneTyphn.index < end) & (df_oneSt_oneTyphn.index >= start)
                 ][-1]
 
-            idx_start = df_oneSt.index.get_loc(start)
-            idx_end = df_oneSt.index.get_loc(end)
-            df_oneSt.iloc[idx_start : idx_end + 1].interpolate(inplace=True)
+            if start not in df_oneSt_oneTyphn.index:
+                # start is out of df_oneStation.index range
+                start = df_oneSt_oneTyphn.index[
+                    (df_oneSt_oneTyphn.index > start) & (df_oneSt_oneTyphn.index <= end)
+                ][0]
 
-        df_oneSt = df_oneSt[
+            idx_start = df_oneSt_oneTyphn.index.get_loc(start)
+            idx_end = df_oneSt_oneTyphn.index.get_loc(end)
+
+            df_oneSt_oneTyphn.iloc[idx_start : idx_end + 1].interpolate(inplace=True)
+            typhns.append(df_oneSt_oneTyphn)
+        
+        # Concatenate typhns and handle duplicates by summing values element-wise
+        groupby = pd.concat(typhns).groupby(level=0)
+        df_oneSt_interpolated = groupby.sum()
+        df_oneSt_interpolated["typhn_name"] = groupby['typhn_name'].apply(lambda x: '_'.join(x))
+        # lat, lon까지 합쳐져서 물리적으로 이상하긴 함.
+        # 하지만 밑에서 쓰는 정보만 추출해서 아직은 괜찮음.
+
+        df_oneSt_interpolated = df_oneSt_interpolated[
             [
                 "typhn_ap_0",
                 "typhn_ap_12",
@@ -250,13 +291,13 @@ def generate_kma_typhoon_DL(
                 "typhn_ws_0",
                 "typhn_ws_12",
                 "typhn_ws_24",
-            ]  # FIXME: hard coding
+            ]  # FIXME hard coding
         ]
 
         indices = pd.date_range(
             start=pd.to_datetime(start_date, format="%Y%m%d%H%M"),
             end=pd.to_datetime(end_date, format="%Y%m%d%H%M"),
-            freq="H",
+            freq=cfg.granularity,
         )
         df_oneSt_out = pd.DataFrame(index=indices)
 
@@ -268,11 +309,11 @@ def generate_kma_typhoon_DL(
         df_oneSt_out.sort_index(inplace=True)  # 추가했으니 다시 정렬
 
         # 구한 정보들을 저장해야하는 시간대에 맞게 수정
-        intersect = df_oneSt_out.index.intersection(df_oneSt.index)
-        df_oneSt_out.loc[intersect, df_oneSt.columns] = df_oneSt.loc[intersect]
+        intersect = df_oneSt_out.index.intersection(df_oneSt_interpolated.index)
+        df_oneSt_out.loc[intersect, df_oneSt_interpolated.columns] = df_oneSt_interpolated.loc[intersect]
         df_oneSt_out.fillna(0, inplace=True)
 
-        for t in [0, 12, 24]:  # FIXME: hard coding
+        for t in [0, 12, 24]:  # FIXME hard coding
             for ft in ["ap", "ws"]:
                 df_oneSt_out_tmp = df_oneSt_out[f"typhn_{ft}_{t}"]
                 df_oneSt_out_tmp = df_oneSt_out_tmp.reset_index()

@@ -84,7 +84,7 @@ def pipeline_preprocess_ML(
     feat_mask_res = abs(feat_res.diff(axis=1)) > 1
     for i, bool in enumerate(feat_mask_res.values[0]):
         if bool and i > 0:
-            feat_res[i] = feat_res[i - 1]
+            feat_res.iloc[0, i] = feat_res.iloc[0, i - 1]
     X[feat_res.columns] = feat_res
 
     # ws 6시간 평균처리: 현업화에서는 이미 처리된걸 받기로 약속했으니 여기서 할거 없음

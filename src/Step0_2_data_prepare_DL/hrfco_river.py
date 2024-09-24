@@ -25,14 +25,14 @@ def generate_csv_hrfco_river_DL(
             river_codes.extend(cfg.data_resources[station]["river"])
     river_codes = list(set(river_codes))
 
-    start_date = cfg.dates_lagging[-1] + "00"
-    end_date = cfg.str_date_ymdh + "00"
+    start_date = cfg.dates_lagging[-1]
+    end_date = cfg.str_date_ymdhm
     service_key = cfg.service_keys["river"][0]
 
     indices_mustHave = pd.date_range(
-        start=pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H"),
-        end=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H"),
-        freq="H",
+        start=pd.to_datetime(start_date, format="%Y%m%d%H%M"),
+        end=pd.to_datetime(end_date, format="%Y%m%d%H%M"),
+        freq=cfg.granularity,
     )
 
     for river_code in river_codes:
@@ -49,7 +49,7 @@ def generate_csv_hrfco_river_DL(
             df.rename(columns={"수위": "river"}, inplace=True)
             df.set_index("timestamp", inplace=True)
             df.sort_index(inplace=True)
-            df = df.resample(rule="H").last()
+            df = df.resample(rule=cfg.granularity).last()
 
             if (df["river"] == " ").any():
                 print(f"hrfco_river.py {river_code} 데이터 일부 결측")
@@ -63,7 +63,7 @@ def generate_csv_hrfco_river_DL(
             indices = pd.date_range(
                 start=pd.to_datetime(start_date, format="%Y%m%d%H%M"),
                 end=pd.to_datetime(end_date, format="%Y%m%d%H%M"),
-                freq="H",
+                freq=cfg.granularity,
             )
             df = pd.DataFrame(index=indices)
             df["river"] = -99

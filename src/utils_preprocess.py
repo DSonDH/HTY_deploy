@@ -1290,6 +1290,25 @@ class Custom_kfold_CV:
             yield idices_train, idices_valid, indices_test
 
 
+def calc_typhoon_dist_in_kilometer(
+    site_latlon: tuple, typhoon_lat: pd.Series, typhoon_lon: pd.Series
+) -> list:
+    """calculate distance between typhoon and observation site
+    : WGS84 좌표계 사용해서 거리 계산, km단위로 반환
+    """
+    # dist = np.sqrt((latlon[0] - lat) ** 2 + (latlon[1] - lon) ** 2)
+    from pyproj import Geod
+
+    geod = Geod(ellps="WGS84")
+
+    lat_site = [site_latlon[0]] * len(typhoon_lat)
+    lon_site = [site_latlon[1]] * len(typhoon_lon)
+
+    _, _, distance = geod.inv(lon_site, lat_site, typhoon_lon, typhoon_lat)
+
+    return distance / 1000
+
+
 def calc_typhoon_dist(latlon: tuple, lat: pd.Series, lon: pd.Series) -> list:
     dist = np.sqrt((latlon[0] - lat) ** 2 + (latlon[1] - lon) ** 2)
     return dist

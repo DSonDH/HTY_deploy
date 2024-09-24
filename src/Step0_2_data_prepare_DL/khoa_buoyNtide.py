@@ -36,24 +36,25 @@ def generate_csv_khoa_buoyNtide_DL(
     # api로 에러없이 자료 받았지만 시간이 비어있는 경우가 있었음
     # 아래 두 변수는 빈 시간체크하려는 변수. TODO: 다른 이유로 시간이 비어있었을지도?
     indices_mustHave = pd.date_range(
-        start=pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H"),
-        end=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H"),
+        start=pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H%M"),
+        end=pd.to_datetime(cfg.str_date_ymdhm, format="%Y%m%d%H%M"),
         freq="H",
     )
     indices_mustHave_future = pd.date_range(
-        start=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H"),
-        end=pd.to_datetime(cfg.dates_pred[-1], format="%Y%m%d%H"),
+        start=pd.to_datetime(cfg.str_date_ymdhm, format="%Y%m%d%H%M"),
+        end=pd.to_datetime(cfg.dates_pred[-1], format="%Y%m%d%H%M"),
         freq="H",
         inclusive="right",
     )
 
     # 다음날 00시 포함하려면 lagging 기간 + 1일(오늘)것 해야함.
     # 과거자료 비는게 있어서
-    days = sorted(cfg.dates_lagging + [cfg.str_date_ymdh])
+    days = sorted(cfg.dates_lagging + [cfg.str_date_ymdhm])
 
     for station, target in zip(stations, targets):
         # 한 지점에서 여러 날 수집
-        urls = [f"{prefix}{target}&Date={day[:-2]}&ResultType=json" for day in days]
+        # 일단위로 입력해야함.
+        urls = [f"{prefix}{target}&Date={day[:-4]}&ResultType=json" for day in days]
         oWHs = []
         for url in urls:
             response = requests.get(url, timeout=30)
@@ -61,23 +62,23 @@ def generate_csv_khoa_buoyNtide_DL(
 
             try:
                 oWH = pd.DataFrame(content["result"]["data"])
-                drop_index = []
-                for i in range(len(oWH)):
-                    # 10분간격 아닌 자료 제거
-                    if oWH["record_time"].iloc[i][-2:] != "00":
-                        drop_index.append(i)
-                    # 초 추가
-                    oWH["record_time"].iloc[i] = oWH["record_time"].iloc[i] + ":00"
-                oWH.drop(drop_index, inplace=True)
+                # drop_index = []
+                # for i in range(len(oWH)):
+                #     # 10분간격 아닌 자료 제거
+                #     if oWH["record_time"].iloc[i][-2:] != "00":
+                #         drop_index.append(i)
+                #     # 초 추가
+                #     oWH["record_time"].iloc[i] = oWH["record_time"].iloc[i] + ":00"
+                # oWH.drop(drop_index, inplace=True)
                 oWH.rename(columns={"record_time": "timestamp"}, inplace=True)
                 oWH.rename(columns={"wave_height": "khoa_wh"}, inplace=True)
                 oWH = oWH[["timestamp", "khoa_wh"]]
                 oWH["timestamp"] = pd.to_datetime(oWH["timestamp"])
                 oWH = oWH.set_index("timestamp")
                 oWH.sort_index(inplace=True)
-                oWH = oWH.resample(rule="H").last()
                 oWH["khoa_wh"] = oWH["khoa_wh"].astype("float")
                 oWH["khoa_wh"] = oWH["khoa_wh"].interpolate()
+                oWH = oWH.resample(rule=cfg.granularity).last()
             except (
                 KeyError
             ):  # except KeyError:라고 하면 어디서 KeyError가 발생했는지 알 수 없음
@@ -85,9 +86,9 @@ def generate_csv_khoa_buoyNtide_DL(
                 print(f"KeyError @ khoa_buoyNtide.py {station} wave height api")
                 indices = pd.date_range(
                     # hour는 없어야함
-                    start=pd.to_datetime(days[0][:-2], format="%Y%m%d"),
-                    end=pd.to_datetime(days[-1], format="%Y%m%d%H"),
-                    freq="H",
+                    start=pd.to_datetime(days[0][:-2], format="%Y%m%d%H"),
+                    end=pd.to_datetime(days[-1][:-2], format="%Y%m%d%H"),
+                    freq=cfg.granularity,
                 )
                 oWH = pd.DataFrame(index=indices)
                 oWH["khoa_wh"] = -99
@@ -99,7 +100,7 @@ def generate_csv_khoa_buoyNtide_DL(
         oWH.sort_index(inplace=True)
 
         # drop future times
-        to_drop = oWH.index > pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H")
+        to_drop = oWH.index > pd.to_datetime(cfg.str_date_ymdhm, format="%Y%m%d%H%M")
         oWH = oWH.drop(oWH[to_drop].index)
         oWH.rename(columns={"khoa_wh": "value"}, inplace=True)
 
@@ -129,7 +130,7 @@ def generate_csv_khoa_buoyNtide_DL(
     prefix = f"http://www.khoa.go.kr/api/oceangrid/tidalBuWind/search.do?ServiceKey={service_keys[0]}&ObsCode="
     for station, target in zip(stations, targets):
         # 한 지점에서 여러 날 수집
-        urls = [f"{prefix}{target}&Date={day[:-2]}&ResultType=json" for day in days]
+        urls = [f"{prefix}{target}&Date={day[:-4]}&ResultType=json" for day in days]
         tWSs = []
         for url in urls:
             response = requests.get(url, timeout=30)
@@ -138,27 +139,27 @@ def generate_csv_khoa_buoyNtide_DL(
             try:
                 tWS = pd.DataFrame(content["result"]["data"])
                 drop_index = []  # 정시 자료만 추출. 평균내고 그런거 안함
-                for i in range(len(tWS)):
-                    if tWS["record_time"].iloc[i][-5:-3] != "00":
-                        drop_index.append(i)
+                # for i in range(len(tWS)):
+                #     if tWS["record_time"].iloc[i][-5:-3] != "00":
+                #         drop_index.append(i)
                 tWS.drop("wind_dir", axis=1, inplace=True)
-                tWS.drop(drop_index, inplace=True)
+                # tWS.drop(drop_index, inplace=True)
                 tWS.rename(columns={"record_time": "timestamp"}, inplace=True)
                 tWS.rename(columns={"wind_speed": "khoa_ws"}, inplace=True)
                 tWS = tWS[["timestamp", "khoa_ws"]]
                 tWS["timestamp"] = pd.to_datetime(tWS["timestamp"])
                 tWS = tWS.set_index("timestamp")
                 tWS.sort_index(inplace=True)
-                tWS = tWS.resample(rule="H").last()
                 tWS["khoa_ws"] = tWS["khoa_ws"].astype("float")
                 tWS["khoa_ws"] = tWS["khoa_ws"].interpolate()
+                tWS = tWS.resample(rule=cfg.granularity).last()
             except KeyError:
                 print(f"KeyError @ khoa_buoyNtide.py {station} wind speed api")
                 indices = pd.date_range(
                     # hour는 없어야함
-                    start=pd.to_datetime(days[0][:-2], format="%Y%m%d"),
-                    end=pd.to_datetime(days[-1], format="%Y%m%d%H"),
-                    freq="H",
+                    start=pd.to_datetime(days[0][:-2], format="%Y%m%d%H"),
+                    end=pd.to_datetime(days[-1][:-2], format="%Y%m%d%H"),
+                    freq=cfg.granularity,
                 )
                 tWS = pd.DataFrame(index=indices)
                 tWS["khoa_ws"] = -99
@@ -170,7 +171,7 @@ def generate_csv_khoa_buoyNtide_DL(
         tWS.sort_index(inplace=True)
 
         # drop future times
-        to_drop = tWS.index > pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H")
+        to_drop = tWS.index > pd.to_datetime(cfg.str_date_ymdhm, format="%Y%m%d%H%M")
         tWS = tWS.drop(tWS[to_drop].index)
         tWS.rename(columns={"khoa_ws": "value"}, inplace=True)
 
@@ -200,7 +201,7 @@ def generate_csv_khoa_buoyNtide_DL(
     prefix = f"http://www.khoa.go.kr/api/oceangrid/tidalBuAirPres/search.do?ServiceKey={service_keys[0]}&ObsCode="
     for station, target in zip(stations, targets):
         # 한 지점에서 여러 날 수집
-        urls = [f"{prefix}{target}&Date={day[:-2]}&ResultType=json" for day in days]
+        urls = [f"{prefix}{target}&Date={day[:-4]}&ResultType=json" for day in days]
         tAPs = []
         for url in urls:
             response = requests.get(url, timeout=30)
@@ -208,29 +209,29 @@ def generate_csv_khoa_buoyNtide_DL(
 
             try:
                 tAP = pd.DataFrame(content["result"]["data"])
-                drop_index = []  # 정시 자료만 추출. 평균내고 그런거 안함
-                for i in range(len(tAP)):
-                    if tAP["record_time"].iloc[i][-5:-3] != "00":
-                        drop_index.append(i)
-                tAP.drop(drop_index, inplace=True)
+                # drop_index = []  # 정시 자료만 추출. 평균내고 그런거 안함
+                # for i in range(len(tAP)):
+                #     if tAP["record_time"].iloc[i][-5:-3] != "00":
+                #         drop_index.append(i)
+                # tAP.drop(drop_index, inplace=True)
                 tAP.rename(columns={"record_time": "timestamp"}, inplace=True)
                 tAP.rename(columns={"air_pres": "khoa_ap"}, inplace=True)
                 tAP = tAP[["timestamp", "khoa_ap"]]
                 tAP["timestamp"] = pd.to_datetime(tAP["timestamp"])
                 tAP = tAP.set_index("timestamp")
                 tAP.sort_index(inplace=True)
-                tAP = tAP.resample(rule="H").last()
                 tAP["khoa_ap"] = tAP["khoa_ap"].astype("float")
                 tAP["khoa_ap"] = tAP["khoa_ap"].interpolate()
+                tAP = tAP.resample(rule=cfg.granularity).last()
             except KeyError:
                 print(
                     f"KeyError @ khoa_buoyNtide.py {station} atmospheric pressure api"
                 )
                 indices = pd.date_range(
                     # hour는 없어야함
-                    start=pd.to_datetime(days[0][:-2], format="%Y%m%d"),
-                    end=pd.to_datetime(days[-1], format="%Y%m%d%H"),
-                    freq="H",
+                    start=pd.to_datetime(days[0][:-2], format="%Y%m%d%H"),
+                    end=pd.to_datetime(days[-1][:-2], format="%Y%m%d%H"),
+                    freq=cfg.granularity,
                 )
                 tAP = pd.DataFrame(index=indices)
                 tAP["khoa_ap"] = -99
@@ -242,7 +243,7 @@ def generate_csv_khoa_buoyNtide_DL(
         tAP.sort_index(inplace=True)
 
         # drop future times
-        to_drop = tAP.index > pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H")
+        to_drop = tAP.index > pd.to_datetime(cfg.str_date_ymdhm, format="%Y%m%d%H%M")
         tAP = tAP.drop(tAP[to_drop].index)
         tAP.rename(columns={"khoa_ap": "value"}, inplace=True)
 
@@ -283,12 +284,9 @@ def generate_csv_khoa_buoyNtide_DL(
     ]
     # 가정: 1 station에서 1개 target만 수집
 
-    # 다음날 00시 포함하려면 lagging 기간 + 1일(오늘)것 해야함.
-    days = sorted(cfg.dates_lagging + [cfg.str_date_ymdh])
-
     for station, target in zip(stations, targets):
         # 한 지점에서 여러 날 수집
-        urls = [f"{prefix}{target}&Date={day[:-2]}&ResultType=json" for day in days]
+        urls = [f"{prefix}{target}&Date={day[:-4]}&ResultType=json" for day in days]
         tides = []
         for url in urls:
             response = requests.get(url, timeout=30)
@@ -296,23 +294,23 @@ def generate_csv_khoa_buoyNtide_DL(
 
             try:
                 tide = pd.DataFrame(content["result"]["data"])
-                drop_index = []
-                for i in range(len(tide)):
-                    # 10분간격 아닌 자료 제거
-                    if tide["record_time"].iloc[i][-2:] != "00":
-                        drop_index.append(i)
-                tide.drop(drop_index, inplace=True)
+                # drop_index = []
+                # for i in range(len(tide)):
+                #     # 10분간격 아닌 자료 제거
+                #     if tide["record_time"].iloc[i][-2:] != "00":
+                #         drop_index.append(i)
+                # tide.drop(drop_index, inplace=True)
                 tide.rename(columns={"record_time": "timestamp"}, inplace=True)
                 tide.rename(columns={"tide_level": "khoa_tide"}, inplace=True)
                 tide = tide[["timestamp", "khoa_tide"]]
                 tide["timestamp"] = pd.to_datetime(tide["timestamp"])
                 tide = tide.set_index("timestamp")
                 tide.sort_index(inplace=True)
-                tide = tide.resample(
-                    rule="H"
-                ).last()  # FIXME 1시간 중에서 가장 늦은 59분걸 택하는 이유는?
                 tide["khoa_tide"] = tide["khoa_tide"].astype("float")
                 tide["khoa_tide"] = tide["khoa_tide"].interpolate()
+                tide = tide.resample(
+                    rule=cfg.granularity
+                ).last()  # FIXME 1시간 중에서 가장 늦은 59분걸 택하는 이유는?
             except (
                 KeyError
             ):  # except KeyError:라고 하면 어디서 KeyError가 발생했는지 알 수 없음
@@ -320,9 +318,9 @@ def generate_csv_khoa_buoyNtide_DL(
                 print(f"KeyError @ khoa_buoyNtide.py {station} tide api")
                 indices = pd.date_range(
                     # hour는 없어야함
-                    start=pd.to_datetime(days[0][:-2], format="%Y%m%d"),
-                    end=pd.to_datetime(days[-1], format="%Y%m%d%H"),
-                    freq="H",
+                    start=pd.to_datetime(days[0][:-2], format="%Y%m%d%H"),
+                    end=pd.to_datetime(days[-1][:-2], format="%Y%m%d%H"),
+                    freq=cfg.granularity,
                 )
                 tide = pd.DataFrame(index=indices)
                 tide["khoa_tide"] = -99
@@ -334,7 +332,7 @@ def generate_csv_khoa_buoyNtide_DL(
         tide.sort_index(inplace=True)
 
         # drop future times
-        to_drop = tide.index > pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H")
+        to_drop = tide.index > pd.to_datetime(cfg.str_date_ymdhm, format="%Y%m%d%H%M")
         tide = tide.drop(tide[to_drop].index)
         tide.rename(columns={"khoa_tide": "value"}, inplace=True)
 
@@ -374,10 +372,10 @@ def generate_csv_khoa_buoyNtide_DL(
 
     # 다음날 00시 포함하려면 lagging 기간 + 1일(오늘)것 해야함.
     # 예측조위는 미래것도 가져와야함
-    days = sorted(cfg.dates_lagging + [cfg.str_date_ymdh] + cfg.dates_pred)
+    days = sorted(cfg.dates_lagging + [cfg.str_date_ymdhm] + cfg.dates_pred)
     for station, target in zip(stations, targets):
         # 한 지점에서 여러 날 수집
-        urls = [f"{prefix}{target}&Date={day[:-2]}&ResultType=json" for day in days]
+        urls = [f"{prefix}{target}&Date={day[:-4]}&ResultType=json" for day in days]
         tide_pres = []
         for url in urls:
             response = requests.get(url, timeout=30)
@@ -385,23 +383,23 @@ def generate_csv_khoa_buoyNtide_DL(
 
             try:
                 tide_pre = pd.DataFrame(content["result"]["data"])
-                drop_index = []
-                for i in range(len(tide_pre)):
-                    # 10분간격 아닌 자료 제거
-                    if tide_pre["record_time"].iloc[i][-2:] != "00":
-                        drop_index.append(i)
-                tide_pre.drop(drop_index, inplace=True)
+                # drop_index = []
+                # for i in range(len(tide_pre)):
+                #     # 10분간격 아닌 자료 제거
+                #     if tide_pre["record_time"].iloc[i][-2:] != "00":
+                #         drop_index.append(i)
+                # tide_pre.drop(drop_index, inplace=True)
                 tide_pre.rename(columns={"record_time": "timestamp"}, inplace=True)
                 tide_pre.rename(columns={"tide_level": "khoa_tide_astro"}, inplace=True)
                 tide_pre = tide_pre[["timestamp", "khoa_tide_astro"]]
                 tide_pre["timestamp"] = pd.to_datetime(tide_pre["timestamp"])
                 tide_pre = tide_pre.set_index("timestamp")
                 tide_pre.sort_index(inplace=True)
-                tide_pre = tide_pre.resample(rule="H").last()
                 tide_pre["khoa_tide_astro"] = tide_pre["khoa_tide_astro"].astype(
                     "float"
                 )
                 tide_pre["khoa_tide_astro"] = tide_pre["khoa_tide_astro"].interpolate()
+                tide_pre = tide_pre.resample(rule=cfg.granularity).last()
             except (
                 KeyError
             ):  # except KeyError:라고 하면 어디서 KeyError가 발생했는지 알 수 없음
@@ -409,9 +407,9 @@ def generate_csv_khoa_buoyNtide_DL(
                 print(f"KeyError @ khoa_buoyNtide.py {station} tide_pre api")
                 indices = pd.date_range(
                     # hour는 없어야함
-                    start=pd.to_datetime(days[0][:-2], format="%Y%m%d"),
-                    end=pd.to_datetime(days[-1], format="%Y%m%d%H"),
-                    freq="H",
+                    start=pd.to_datetime(days[0][:-2], format="%Y%m%d%H"),
+                    end=pd.to_datetime(days[-1][:-2], format="%Y%m%d%H"),
+                    freq=cfg.granularity,
                 )
                 tide_pre = pd.DataFrame(index=indices)
                 tide_pre["khoa_tide_astro"] = -99
@@ -423,7 +421,7 @@ def generate_csv_khoa_buoyNtide_DL(
         tide_pre.sort_index(inplace=True)
 
         # 예측조위는 가장 나중 예측시점보다 더 미래를 drop!
-        to_drop = tide_pre.index > pd.to_datetime(days[-1], format="%Y%m%d%H")
+        to_drop = tide_pre.index > pd.to_datetime(days[-1], format="%Y%m%d%H%M")
         tide_pre = tide_pre.drop(tide_pre[to_drop].index)
         tide_pre.rename(columns={"khoa_tide_astro": "value"}, inplace=True)
 

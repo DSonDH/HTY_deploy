@@ -31,14 +31,14 @@ def generate_csv_kma_asos_DL(
             rain_codes.extend(cfg.data_resources[station]["kma_asos"])
     rain_codes = list(set(rain_codes))  # 중복제거
 
-    start_date = cfg.dates_lagging[-1] + "00"  # 왜 1시간부터 불렀지?
-    end_date = cfg.str_date_ymdh + "00"
+    start_date = cfg.dates_lagging[-1]  # 왜 1시간부터 불렀지?
+    end_date = cfg.str_date_ymdhm
     service_key = cfg.service_keys["kma"][0]
 
     indices_mustHave = pd.date_range(
-        start=pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H"),
-        end=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H"),
-        freq="H",
+        start=pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H%M"),
+        end=pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H%M"),
+        freq=cfg.granularity,
     )
     for rain_code in rain_codes:
         url = f"https://apihub.kma.go.kr/api/typ01/url/kma_sfctm3.php?tm1={start_date}&tm2={end_date}&stn={rain_code}&disp=0&help=0&authKey={service_key}"
@@ -66,19 +66,19 @@ def generate_csv_kma_asos_DL(
             indices = pd.date_range(
                 start=pd.to_datetime(start_date, format="%Y%m%d%H%M"),
                 end=pd.to_datetime(end_date, format="%Y%m%d%H%M"),
-                freq="H",
+                freq=cfg.granularity,
             )
             df = pd.DataFrame(index=indices)
             df["STN"] = rain_code
             df["RN"] = -99
 
         df.rename(columns={"STN": "obs_post_id"}, inplace=True)
-        df = df.resample(rule="H").last()
         df["RN"] = df["RN"].astype("float")
         df["RN"] = df["RN"].interpolate()
+        df = df.resample(rule=cfg.granularity).last()
 
         # drop 현재시간 보다 미래의 데이터
-        to_drop = df.index > pd.to_datetime(cfg.str_date_ymdh, format="%Y%m%d%H")
+        to_drop = df.index > pd.to_datetime(cfg.str_date_ymdhm, format="%Y%m%d%H%M")
         df = df.drop(df[to_drop].index)
 
         # 예외처리: 비어서 들어오는시간 0로 채우기

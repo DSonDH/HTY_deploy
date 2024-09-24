@@ -12,7 +12,7 @@ from Step0_2_data_prepare_DL.load_from_db import load_from_db_DL
 
 from Step1_preprocess_and_predict_ML.get_TWH_via_predAndRep import run_step1_allPort_ML
 from Step1_2_preprocess_and_predict_DL.get_TWH_DL import run_step1_allPort_DL
-from Step2_calcSHAP_DL.pipeline_SHAP import shap_to_db_DL
+from Step2_2_calcSHAP_DL.pipeline_SHAP import shap_to_db_DL
 from sqlalchemy import create_engine, text, REAL
 
 import datetime
@@ -89,6 +89,7 @@ def main(cfg: OmegaConf) -> None:
           있어서 그런건지, api request를 안해서 그런건지 알 방법이 지금은없음. 
           별도로 request history를 남겨서 log.txt같이 저장을 할 것인가?
         """
+
         load_from_db_DL(cfg)
 
         # get TWH prediction results from Step1
@@ -338,6 +339,7 @@ if __name__ == "__main__":
                 dates_lagging.append(_date.strftime("%Y%m%d%H%M"))
             cfg.dates_lagging = dates_lagging
 
+            pred_horizontal = cfg.deeplearning_predHorizontal_date
             dates_pred = []
             for j in range(1, pred_horizontal + 1):
                 _date = current_time + pd.Timedelta(j, unit="D")
