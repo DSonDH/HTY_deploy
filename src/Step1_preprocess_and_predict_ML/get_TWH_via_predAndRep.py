@@ -282,7 +282,10 @@ def reproduce_using_prediction_readingLog_ML(cfg: Union[DictConfig, OmegaConf]) 
     df_astro = joblib.load(
         f"{cfg.root_dir}/HTY_deploy/save/meta/{cfg.str_date_ymdhm}/astro_{cfg.station}.pkl"
     )
-    df_astro_val = df_astro.iloc[7:]["value"]
+    if len(df_astro) == 26:
+        df_astro_val = df_astro.iloc[2:]["value"]
+    else:
+        df_astro_val = df_astro.iloc[7:]["value"]
 
     # 예측 천문조값 합쳐야 함 !!
     df_TWH = df_residual.copy()

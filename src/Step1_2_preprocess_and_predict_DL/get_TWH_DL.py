@@ -45,7 +45,7 @@ def run_step1_allPort_DL(
     # Analyze test results for each site
     for station in cfg.stations:
         ds_tr = joblib.load(f"models/DL/{station}/data_providers_cv1.h5")["dataset_tr"]
-        df_x = joblib.load(f"{cfg.meta_path}/{cfg.str_date_ymdh}/{station}_dl.pkl")
+        df_x = joblib.load(f"{cfg.meta_path}/{cfg.str_date_ymdhm}/{station}_dl.pkl")
         df_x.fillna(-0.0, inplace=True)
         cfg_model = OmegaConf.load(f"models/DL/{station}/used_params.yaml")
 
@@ -160,8 +160,7 @@ def run_step1_allPort_DL(
         with torch.no_grad():
             infer = model(torch.tensor(input_x).to(hparams["device"]))
 
-        print(f"date: {cfg.str_date_ymdh}, infer: {infer}")
-
+        # print(f"date: {cfg.str_date_ymdhm}, infer: {infer}")
 
         # 입력자료 원본 복원
         # selec feature of interest
@@ -171,7 +170,7 @@ def run_step1_allPort_DL(
         infer_residual = infer_rescaled[0, :, -1]
 
         # residual to tide value
-        df_astro = joblib.load(f"save/meta/{cfg.str_date_ymdh}/astro_{station}_dl.pkl")
+        df_astro = joblib.load(f"save/meta/{cfg.str_date_ymdhm}/astro_{station}_dl.pkl")
         assert len(infer_residual) == len(
             df_astro
         ), "infer_residual and df_astro length is different"
@@ -182,7 +181,7 @@ def run_step1_allPort_DL(
         # save
         df_TWH.reset_index(inplace=True)
         df_TWH.to_csv(
-            f"{cfg.root_dir}/HTY_deploy/save/meta/{cfg.str_date_ymdh}/{station}_24pred_TWH_dl.csv"
+            f"{cfg.root_dir}/HTY_deploy/save/meta/{cfg.str_date_ymdhm}/{station}_24pred_TWH_dl.csv"
         )
 
         obs_post_id = cfg.data_resources[station]["tide_station"]

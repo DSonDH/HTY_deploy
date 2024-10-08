@@ -32,7 +32,7 @@ def load_features(cfg:OmegaConf, station:str):
                             host='localhost',
                             port=5432)
     
-    date = cfg.str_date_ymdh
+    date = cfg.str_date_ymdhm
     
     #인천
     if station == 'incheon':
@@ -252,6 +252,7 @@ def load_features(cfg:OmegaConf, station:str):
                                                                                    kma_typhoon_ap_24])
     
     df     =reduce(lambda left, right: pd.merge(left, right, on='timestamp'), [kma_buoy, kma_buoy2, kma_asos, kma_asos2, residual, kma_typhoon])
+    df = df.drop_duplicates(subset='timestamp', keep='first')
     # print(df)
 
     if station == 'incheon': 
@@ -326,10 +327,12 @@ def load_features(cfg:OmegaConf, station:str):
     df.fillna(method='bfill',inplace=True)
     # print(df)
 
-    index = df.index[datetime.datetime.strptime(date, '%Y%m%d%H') == df['timestamp']].values[0]
+    index = df.index[datetime.datetime.strptime(date, '%Y%m%d%H%M') == df['timestamp']].values[0]
     
     if 'T' in cfg.granularity:
         timeDelta = datetime.timedelta(minutes=int(cfg.granularity[:-1]) * 6)  # ML모델 입력 lagging은 6이라고 하드코딩
+    elif 'H' in cfg.granularity:
+        timeDelta = datetime.timedelta(hours=int(cfg.granularity[:-1]) * 6)
     else:
         raise ValueError('Invalid granularity')
 
@@ -413,17 +416,20 @@ def load_astro(cfg: OmegaConf, station):
                             host='localhost',
                             port=5432)
     
-    date = cfg.str_date_ymdh
+    date = cfg.str_date_ymdhm
 
     if 'T' in cfg.granularity:
         timeDelta = datetime.timedelta(minutes=int(cfg.granularity[:-1]) * 6)
         timeDelta_pred = datetime.timedelta(minutes=int(cfg.granularity[:-1]) * 24)
+    elif 'H' in cfg.granularity:
+        timeDelta = datetime.timedelta(hours=int(cfg.granularity[:-1]) * 6)
+        timeDelta_pred = datetime.timedelta(hours=int(cfg.granularity[:-1]) * 24)
     else:
         raise ValueError('Invalid granularity')
 
-    start_date=datetime.datetime.strptime(date,'%Y%m%d%H') - timeDelta
+    start_date=datetime.datetime.strptime(date,'%Y%m%d%H%M') - timeDelta
     start_date=datetime.datetime.strftime(start_date,'%Y-%m-%d %H:%M:%S')
-    end_date=datetime.datetime.strptime(date,'%Y%m%d%H') + timeDelta_pred
+    end_date=datetime.datetime.strptime(date,'%Y%m%d%H%M') + timeDelta_pred
     end_date=datetime.datetime.strftime(end_date,'%Y-%m-%d %H:%M:%S')
     
     #인천

@@ -203,8 +203,8 @@ def main(cfg: OmegaConf) -> None:
                 df_origin = df_new.copy(deep=True)
 
             df_origin.tide_AI = df_origin.tide_AI.round(1)
+            df_origin.tide_astro = df_origin.tide_astro.round(1)
             save_path = f"save/output"
-
         else:
             df_origin = df_new.copy(deep=True)
             df_origin.tide_AI = df_origin.tide_AI.round(0)
