@@ -66,7 +66,6 @@ class series_decomp(nn.Module):
     """
     Series decomposition block
     """
-
     def __init__(self, kernel_size):
         super(series_decomp, self).__init__()
         self.moving_avg = moving_avg(kernel_size, stride=1)

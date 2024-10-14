@@ -234,6 +234,8 @@ def load_features_DL(
         freq=cfg.granularity,
     )
     df_merged = df_merged[df_merged.timestamp.isin(indices)]
+    
+    # FIXME: db에 시간이 중복이면 그걸 처리하는 방법추가? 그냥 마지막꺼 선택하는게 최선인지?
 
     assert len(df_merged) == len(indices), "there is missing timestamp!!!"
     # for i, item in enumerate(items_input_all):

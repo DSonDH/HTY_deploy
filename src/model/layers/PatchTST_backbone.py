@@ -53,11 +53,10 @@ class PatchTST_backbone(nn.Module):
         is_clsfPretrain: bool = False,
         num_class: int = 0,
         mask_ratio_or_None: Union[float, None] = 0.3,
+        fill_missing_modal: bool = False,
         **kwargs,
     ):
-
         super().__init__()
-
         # RevIn
         self.revin = revin
         if self.revin:
@@ -71,6 +70,11 @@ class PatchTST_backbone(nn.Module):
         if padding_patch == "end":  # can be modified to general case
             self.padding_patch_layer = nn.ReplicationPad1d((0, stride))
             patch_num += 1
+
+        if fill_missing_modal:
+            self.fill_missing_modal = True
+        else:
+            self.fill_missing_modal = False
 
         # Backbone
         self.backbone = TSTiEncoder(
@@ -121,7 +125,7 @@ class PatchTST_backbone(nn.Module):
                 abstract_nvars=abstract_nvars,
             )
 
-    def forward(self, z):  # z: [bs x nvars x seq_len]
+    def forward(self, z, accessory: dict = None):  # z: [bs x nvars x seq_len]
         # norm
         if self.revin:
             z = z.permute(0, 2, 1)
@@ -148,6 +152,18 @@ class PatchTST_backbone(nn.Module):
         z = self.backbone(z)  # z: [bs x nvars x d_model x patch_num]
         if self.is_clsfPretrain:
             z = z.reshape(z.shape[0], -1)  # z: [bs x nvars * d_model * patch_num]
+
+        # TODO:FIXME: 가장 단순한 missing modal 채우는 방법
+        # batchsize별로 for loop 돌게되서 느려질거같음...
+        # 전부 다 결측인 경우는 이 방법으로는 대체할 수 없음.
+        if self.fill_missing_modal:
+            for i in range(z.shape[0]):
+                is_paired = accessory["pairs"][i]
+                num_paired = is_paired.sum()
+                if num_paired < self.n_vars and num_paired > 0:
+                    dummy = torch.mean(z[i, is_paired, ...], dim=0, keepdim=False)
+                    z[i, ~is_paired, ...] = dummy
+        
         z = self.head(z)
         # SSL이면 z: [bs x patch_num x nvars x patch_len]
         # SSL이 아니면 z: [bs x nvars x target_window]
@@ -365,7 +381,6 @@ class TSTiEncoder(nn.Module):  # i means channel-independent
         )
 
     def forward(self, x) -> Tensor:  # x: [bs x nvars x patch_len x patch_num]
-
         n_vars = x.shape[1]
         # Input encoding
         x = x.permute(0, 1, 3, 2)  # x: [bs x nvars x patch_num x patch_len]
@@ -374,6 +389,8 @@ class TSTiEncoder(nn.Module):  # i means channel-independent
         u = torch.reshape(
             x, (x.shape[0] * x.shape[1], x.shape[2], x.shape[3])
         )  # u: [bs * nvars x patch_num x d_model]
+
+        # add positional encoding and then dropout
         u = self.dropout(u + self.W_pos)  # u: [bs * nvars x patch_num x d_model]
 
         # Encoder

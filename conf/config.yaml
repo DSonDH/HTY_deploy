@@ -2,15 +2,16 @@
 # model 관련 설정, tuning 범위 설정 : 별도의 모델별 config에서 설정하고 나중에 합침.
 
 is_fieldWork: false  # FIXME: 내부적으로 결과 뽑으려면 false로 설정
-run_DL: false  # FIXME:
+run_DL: true  # FIXME:
+run_DL_MM: true  # FIXME:
 # toi: 202409300000 # 2024081600
 toi: range(202409010000,202409300000,1D) # FIXME:
 # toi: range(202408202200,202408230000,1H) # FIXME:
 
 
 do_api_download: true  # FIXME: toi설정한 기간 자료 받았고, db table삭제를 안했으면 false로 설정
-remove_input_table: false  # FIXME: bug log추적을위해서 안지우는게 좋을듯
-remove_output_table: false  # FIXME: bug log추적을위해서 안지우는게 좋을듯
+remove_input_table: true  # FIXME: bug log추적을위해서 안지우는게 좋을듯
+remove_output_table: true  # FIXME: bug log추적을위해서 안지우는게 좋을듯
 
 station_list:  # FIXME:
   fieldWork: [incheon]

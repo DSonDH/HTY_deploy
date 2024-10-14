@@ -76,6 +76,8 @@ class Model(nn.Module):
         else:
             self.is_clsfPretrain = False
 
+        fill_missing_modal = configs.fill_missing_modal
+
         # model
         self.decomposition = decomposition
         if self.decomposition:
@@ -116,6 +118,7 @@ class Model(nn.Module):
                 is_clsfPretrain=self.is_clsfPretrain,
                 num_class=num_class,
                 mask_ratio_or_None=mask_ratio_or_None,
+                fill_missing_modal=fill_missing_modal,
                 **kwargs
             )
             self.model_res = PatchTST_backbone(
@@ -155,6 +158,7 @@ class Model(nn.Module):
                 is_clsfPretrain=self.is_clsfPretrain,
                 num_class=num_class,
                 mask_ratio_or_None=mask_ratio_or_None,
+                fill_missing_modal=fill_missing_modal,
                 **kwargs
             )
         else:
@@ -195,10 +199,11 @@ class Model(nn.Module):
                 is_clsfPretrain=self.is_clsfPretrain,
                 num_class=num_class,
                 mask_ratio_or_None=mask_ratio_or_None,
+                fill_missing_modal=fill_missing_modal,
                 **kwargs
             )
 
-    def forward(self, x):  # x: [Batch, Input length, Channel]
+    def forward(self, x, accessory: dict = None):  # x: [Batch, Input length, Channel]
 
         if self.decomposition:
             res_init, trend_init = self.decomp_module(x)
@@ -210,8 +215,9 @@ class Model(nn.Module):
             x = res + trend
             x = x.permute(0, 2, 1)  # x: [Batch, Input length, Channel]
         else:
-            x = x.permute(0, 2, 1)  # x: [Batch, Channel, Input length]
-            x = self.model(x)
+            # x: [Batch, Input length, Channel] -> [Batch, Channel, Input length]
+            x = x.permute(0, 2, 1)
+            x = self.model(x, accessory)
 
             if (
                 self.model.is_selfsupervised

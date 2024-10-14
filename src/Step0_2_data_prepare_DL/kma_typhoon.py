@@ -12,7 +12,7 @@ from utils_preprocess import calc_typhoon_dist_in_kilometer
 
 def dist(typhn_lat, site_lat, typhn_lon, site_lon):
     typhoon_dist = calc_typhoon_dist_in_kilometer((site_lat, site_lon), typhn_lat, typhn_lon)
-    typhoon_dist[typhoon_dist >= 800] = np.inf
+    typhoon_dist[typhoon_dist > 800] = np.inf
     return typhoon_dist
 
 
@@ -247,7 +247,7 @@ def generate_kma_typhoon_DL(
             )
         
         # 태풍별로 보간
-        # 거리가 멀면  (800km 이상) 거리 무한대로해서 영향력 1로 곱하게 함
+        # 거리가 멀면  (800km 초과) 거리 무한대로해서 영향력 1로 곱하게 함
         # TODO: 아예 거리멀면 무리하도록 마스킹하는건 ... ? 그래도 바람은 쎄지고 
         # 파도도 멀리서 밀려오느깐 살리는게 ...?
         # 초대형 태풍의 강풍반경(풍속 15m/s 이상의 반경)이 800이므로

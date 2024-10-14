@@ -44,10 +44,21 @@ def run_step1_allPort_DL(
 
     # Analyze test results for each site
     for station in cfg.stations:
-        ds_tr = joblib.load(f"models/DL/{station}/data_providers_cv1.h5")["dataset_tr"]
+        if cfg.run_DL_MM:
+            ds_tr = joblib.load(f"models/DL/{station}/MM/data_providers_cv1.h5")[
+                "dataset_tr"
+            ]
+        else:
+            ds_tr = joblib.load(f"models/DL/{station}/data_providers_cv1.h5")[
+                "dataset_tr"
+            ]
         df_x = joblib.load(f"{cfg.meta_path}/{cfg.str_date_ymdhm}/{station}_dl.pkl")
         df_x.fillna(-0.0, inplace=True)
-        cfg_model = OmegaConf.load(f"models/DL/{station}/used_params.yaml")
+
+        if cfg.run_DL_MM:
+            cfg_model = OmegaConf.load(f"models/DL/{station}/MM/used_params.yaml")
+        else:
+            cfg_model = OmegaConf.load(f"models/DL/{station}/used_params.yaml")
 
         # TODO check outlier by residual
 
@@ -62,17 +73,17 @@ def run_step1_allPort_DL(
 
         assert len(used_indices) == len(df_x.columns), "not all columns are used!"
 
-        # TODO: FIXME: ML모델은 0으로 바꾸면 성능 안좋아졌으나
+        # TODO: ML모델은 0으로 바꾸면 성능 안좋아졌으나
         # DL모델은 -99면 값이 미쳐날뜀. 그래서 적당히 out of range가 아니게 해줘야함
         # 즉 sample별 range가 맞도록 눈칫껏 값을 줘야하는거지.
-        # FIXME: DL모델로 결측 대체하는 방법이 생기면 해결되려나 ... ?
-        for col in df_x_dummy.columns:
-            if df_x_dummy[col].isna().sum() > 0:
-                if df_x_dummy[col].isna().sum() == len(df_x_dummy):
-                    mean = 0
-                else:
-                    mean = np.nanmean(df_x_dummy[col].values)
-                df_x_dummy[col] = df_x_dummy[col].fillna(mean)
+        if not cfg.run_DL_MM:
+            for col in df_x_dummy.columns:
+                if df_x_dummy[col].isna().sum() > 0:
+                    if df_x_dummy[col].isna().sum() == len(df_x_dummy):
+                        mean = 0
+                    else:
+                        mean = np.nanmean(df_x_dummy[col].values)
+                    df_x_dummy[col] = df_x_dummy[col].fillna(mean)
 
         df_x_dummy[:] = ds_tr.scaler.transform(df_x_dummy.values)
 
@@ -150,15 +161,30 @@ def run_step1_allPort_DL(
 
         # load model
         model = get_estimator(cfg_model, hparams)
-        model, lr, epoch = load_model(
-            model, f"models/DL/{station}/best_model_allSite.pt"
-        )
+
+        if cfg.run_DL_MM:
+            model, lr, epoch = load_model(
+                model, f"models/DL/{station}/MM/best_model_allSite.pt"
+            )
+        else:
+            model, lr, epoch = load_model(
+                model, f"models/DL/{station}/best_model_allSite.pt"
+            )
         model = model.to(hparams["device"])
 
         # inference
         model.eval()
         with torch.no_grad():
-            infer = model(torch.tensor(input_x).to(hparams["device"]))
+            if cfg.run_DL_MM:
+                pairs = ~np.isnan(input_x).any(axis=0)
+                input_x[:, ~pairs] = 0
+                accessories = {"pairs": pairs}
+            else:
+                accessories = None
+
+            infer = model(
+                torch.tensor(input_x).to(hparams["device"]), accessory=accessories
+            )
 
         # print(f"date: {cfg.str_date_ymdhm}, infer: {infer}")
 
