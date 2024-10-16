@@ -53,7 +53,6 @@ def run_step1_allPort_DL(
                 "dataset_tr"
             ]
         df_x = joblib.load(f"{cfg.meta_path}/{cfg.str_date_ymdhm}/{station}_dl.pkl")
-        df_x.fillna(-0.0, inplace=True)
 
         if cfg.run_DL_MM:
             cfg_model = OmegaConf.load(f"models/DL/{station}/MM/used_params.yaml")
@@ -76,15 +75,20 @@ def run_step1_allPort_DL(
         # TODO: ML모델은 0으로 바꾸면 성능 안좋아졌으나
         # DL모델은 -99면 값이 미쳐날뜀. 그래서 적당히 out of range가 아니게 해줘야함
         # 즉 sample별 range가 맞도록 눈칫껏 값을 줘야하는거지.
+        df_x_dummy_origin = df_x_dummy.copy(deep=True)
         if not cfg.run_DL_MM:
             for col in df_x_dummy.columns:
                 if df_x_dummy[col].isna().sum() > 0:
                     if df_x_dummy[col].isna().sum() == len(df_x_dummy):
-                        mean = 0
+                        mean = ds_tr.scaler.mean_[
+                            list(ds_tr.scaler.feature_names_in_).index(col)
+                        ]
+                        # 사실 0으로 채운다는건 말이 안되는 것임.
+                        # 기압이 0이라는건 전세계가 진공이 되어 멸망하는 시나리오임.
                     else:
                         mean = np.nanmean(df_x_dummy[col].values)
                     df_x_dummy[col] = df_x_dummy[col].fillna(mean)
-
+            df_x_dummy_unscaled = df_x_dummy.copy(deep=True)
         df_x_dummy[:] = ds_tr.scaler.transform(df_x_dummy.values)
 
         # scale한 뒤에 실제 쓰는것들 선택
@@ -193,7 +197,8 @@ def run_step1_allPort_DL(
         infer_dummy = torch.zeros((len(infer), cfg_model.pred_len, ds_tr.df.shape[1]))
         infer_dummy[0, :, used_indices] = infer
         infer_rescaled = ds_tr.inverse_transform(infer_dummy)[..., used_indices]
-        infer_residual = infer_rescaled[0, :, -1]
+
+        infer_residual = infer_rescaled[0, :, -1]  # B x T x C
 
         # residual to tide value
         df_astro = joblib.load(f"save/meta/{cfg.str_date_ymdhm}/astro_{station}_dl.pkl")

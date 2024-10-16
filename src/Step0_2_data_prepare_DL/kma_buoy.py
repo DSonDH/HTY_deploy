@@ -1,7 +1,7 @@
-import sys
 import requests
 import pandas as pd
 import sqlalchemy
+import numpy as np
 
 from utils import upsert_dataframe_to_db
 from datetime import datetime, timedelta
@@ -73,13 +73,21 @@ def generate_csv_kma_buoy_DL(
                 df_result.rename(columns={item: f"kma_{item}"}, inplace=True)
             df_result = df_result.resample(rule=cfg.granularity).last()
 
+            assert (
+                df_result == -np.inf
+            ).any().sum() == 0, (
+                "원래 -np.inf가 있으므로 아래 코드에서 nan을 -np.inf로 채우면 안됨"
+            )
+
             if df_result.isnull().values.any():
                 print(f"kma_buoy.py_{buoy_code} 일부 결측")
-                df_result = df_result.fillna(-99)
+                df_result = df_result.fillna(-np.inf)
+
         except:
             # except KeyError:라고 하면 어디서 KeyError가 발생했는지 알 수 없음
             # 다만, 경험에 의해서 dataframe에 원하는 키가 없으면 발생할 것임.
             print(f"KeyError @ khoa_buoyNtide.py {station} wave height api")
+            start_date = pd.to_datetime(cfg.dates_lagging[-1], format="%Y%m%d%H%M")
             indices = pd.date_range(
                 # hour는 없어야함
                 start=pd.to_datetime(start_date, format="%Y%m%d%H%M"),
@@ -89,13 +97,14 @@ def generate_csv_kma_buoy_DL(
             df_result = pd.DataFrame(index=indices)
 
             for item in cfg.kma_buoy_features:
-                df_result[f"kma_{item}"] = -99
+                df_result[f"kma_{item}"] = -np.inf
 
-        # 예외처리: 비어서 들어오는시간 -99로 채우기
+        # 예외처리: 비어서 들어오는시간 -np.inf로 채우기
         for idx in indices_mustHave:
             if idx not in df_result.index:
                 print("There was hidden missing time @ kma_buoy.py")
-                df_result.loc[idx] = -99
+                df_result.loc[idx] = -np.inf
+
         df_result.sort_index(inplace=True)  # 추가했으니 다시 정렬
 
         # 일괄 정리 후 db로 전송

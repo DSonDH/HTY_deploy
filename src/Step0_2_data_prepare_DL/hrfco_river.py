@@ -1,6 +1,7 @@
 import requests
 import sqlalchemy
 import pandas as pd
+import numpy as np
 
 # from utils import logger
 from omegaconf import OmegaConf
@@ -53,10 +54,10 @@ def generate_csv_hrfco_river_DL(
 
             if (df["river"] == " ").any():
                 print(f"hrfco_river.py {river_code} 데이터 일부 결측")
-                # logger(log_date,f'hrfco_river.py_{date} 데이터 일부 결측')
-                df["river"].replace(" ", -99, inplace=True)
+                df["river"].replace(" ", -np.inf, inplace=True)
+
             df["river"] = df["river"].astype("float")
-            # df["river"] = df["river"].interpolate()  # -99로 채우고나서 보간하는게 이상함
+            # df["river"] = df["river"].interpolate()  # -np.inf로 채우고나서 보간하는게 이상함
         except:
             print(f"Error @ hrfco_river.py_{river_code}")
             # logger(log_date,f'hrfco_river.py_{date} 데이터 전체 결측')
@@ -66,13 +67,14 @@ def generate_csv_hrfco_river_DL(
                 freq=cfg.granularity,
             )
             df = pd.DataFrame(index=indices)
-            df["river"] = -99
+            df["river"] = -np.inf
 
-        # 예외처리: 비어서 들어오는시간 -99로 채우기
+        # 예외처리: 비어서 들어오는시간 -np.inf로 채우기
         for idx in indices_mustHave:
             if idx not in df.index:
                 print("There was hidden missing time @ hrfco_river.py river")
-                df.loc[idx] = -99
+                df.loc[idx] = -np.inf
+
         df.sort_index(inplace=True)  # 추가했으니 다시 정렬
 
         df = df.reset_index().rename(columns={"index": "timestamp"})

@@ -16,7 +16,7 @@ def read_kma_asos(
     pgdb: psycopg2.extensions.connection, station: Union[int, str]
 ) -> pd.DataFrame:
     kma_asos = pd.read_sql(
-        f"select timestamp, value from twh_input where source='kma_asos' and obs_post_id='{station}'",
+        f"select timestamp, value from twh_input where source='kma_asos_rain' and obs_post_id='{station}'",
         pgdb,
     )
     kma_asos.columns = ["timestamp", "asos_rain"]
@@ -65,8 +65,8 @@ def read_kma_buoy(
         [kma_buoy, kma_buoy_NM],
     )
 
-    # 결측치 replace to nan
-    kma_buoy_replaced = kma_buoy_replaced.replace(-99, np.nan)
+    # # 결측치 replace to nan : 나중에 모든 자료 일괄처리 함
+    # kma_buoy_replaced = kma_buoy_replaced.replace(-np.inf, np.nan)
 
     # nan부분 수치모델로 대체
     kma_buoy_replaced["kma_buoy"] = np.where(
@@ -101,8 +101,8 @@ def read_khoa_buoy(
         [kma_buoy, kma_buoy_NM],
     )
 
-    # 결측치 replace to nan
-    khoa_buoy_replaced = khoa_buoy_replaced.replace(-99, np.nan)
+    # # 결측치 replace to nan : 나중에 모든 자료 일괄처리 함
+    # khoa_buoy_replaced = khoa_buoy_replaced.replace(-np.inf, np.nan)
 
     # nan부분 수치모델로 대체
     khoa_buoy_replaced["kma_buoy"] = np.where(
@@ -202,8 +202,9 @@ def load_features_DL(
                     items_input_all.append(kma_buoy_oneFt)
                     col_name_all.append(f"KMA-buoy-{target}-{ft}")
 
-        elif key == "kma_asos":
-            for asos in dict_features["kma_asos"]:
+        elif key == "kma_asos_rain":
+            # KMA_asos-245-rain에서 자료 끝에 2개가 안나옴. 왜그런지 디버깅 필요함.
+            for asos in dict_features["kma_asos_rain"]:
                 kma_asos = read_kma_asos(pgdb, asos)
                 items_input_all.append(kma_asos)
                 col_name_all.append(f"KMA-asos-{asos}-rain")
@@ -223,6 +224,7 @@ def load_features_DL(
     # columns rename
     for item, col_name in zip(items_input_all, col_name_all):
         item.columns = ["timestamp", col_name]
+
     df_merged = reduce(
         lambda left, right: pd.merge(left, right, on="timestamp"), items_input_all
     )
@@ -234,12 +236,15 @@ def load_features_DL(
         freq=cfg.granularity,
     )
     df_merged = df_merged[df_merged.timestamp.isin(indices)]
-    
+
     # FIXME: db에 시간이 중복이면 그걸 처리하는 방법추가? 그냥 마지막꺼 선택하는게 최선인지?
 
     assert len(df_merged) == len(indices), "there is missing timestamp!!!"
     # for i, item in enumerate(items_input_all):
     #     print(item, col_name_all[i])
+    # FIXME: convert -np.inf to nan
+    df_merged = df_merged.replace(-np.inf, np.nan)
+    astro_future = astro_future.replace(-np.inf, np.nan)
 
     # typhoon
     # 태풍은 기본으로 들어가니깐 하드코딩함. 조위관측소도 마찬가지긴 한데, 코드 구조상 위에 둠
@@ -259,7 +264,7 @@ def load_features_DL(
 
     # wind speed rolling mean 6 hours
     for col_wind in df_merged.filter(like="ws").columns:
-        df_merged[col_wind] = df_merged[col_wind].replace(-99, np.NaN)
+        df_merged[col_wind] = df_merged[col_wind].replace(-np.inf, np.NaN)
         df_merged[col_wind] = (
             df_merged[col_wind].rolling(window=6, min_periods=1).mean()
         )

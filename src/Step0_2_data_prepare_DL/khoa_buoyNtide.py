@@ -3,6 +3,7 @@ import json
 import requests
 import sqlalchemy
 import pandas as pd
+import numpy as np
 
 from utils import upsert_dataframe_to_db
 from omegaconf import OmegaConf
@@ -61,15 +62,9 @@ def generate_csv_khoa_buoyNtide_DL(
             content = json.loads(response.text)
 
             try:
+                # 예외상황: content["result"]가 'error': 'No search data' 인 경우
+
                 oWH = pd.DataFrame(content["result"]["data"])
-                # drop_index = []
-                # for i in range(len(oWH)):
-                #     # 10분간격 아닌 자료 제거
-                #     if oWH["record_time"].iloc[i][-2:] != "00":
-                #         drop_index.append(i)
-                #     # 초 추가
-                #     oWH["record_time"].iloc[i] = oWH["record_time"].iloc[i] + ":00"
-                # oWH.drop(drop_index, inplace=True)
                 oWH.rename(columns={"record_time": "timestamp"}, inplace=True)
                 oWH.rename(columns={"wave_height": "khoa_wh"}, inplace=True)
                 oWH = oWH[["timestamp", "khoa_wh"]]
@@ -79,11 +74,15 @@ def generate_csv_khoa_buoyNtide_DL(
                 oWH["khoa_wh"] = oWH["khoa_wh"].astype("float")
                 oWH["khoa_wh"] = oWH["khoa_wh"].interpolate()
                 oWH = oWH.resample(rule=cfg.granularity).last()
-            except (
-                KeyError
-            ):  # except KeyError:라고 하면 어디서 KeyError가 발생했는지 알 수 없음
-                # 다만, 경험에 의해서 dataframe에 원하는 키가 없으면 발생할 것임.
-                print(f"KeyError @ khoa_buoyNtide.py {station} wave height api")
+
+                if oWH["khoa_wh"].isna().any():
+                    oWH["khoa_wh"].fillna(-np.inf, inplace=True)
+                    print(f"khoa_buoyNtide.py_{station} wave height api 일부 결측")
+
+            except KeyError:
+                print(
+                    f"Error @ khoa_buoyNtide.py {station} wave height api : {content['result']}"
+                )
                 indices = pd.date_range(
                     # hour는 없어야함
                     start=pd.to_datetime(days[0][:-2], format="%Y%m%d%H"),
@@ -91,7 +90,7 @@ def generate_csv_khoa_buoyNtide_DL(
                     freq=cfg.granularity,
                 )
                 oWH = pd.DataFrame(index=indices)
-                oWH["khoa_wh"] = -99
+                oWH["khoa_wh"] = -np.inf
 
             oWHs.append(oWH)
 
@@ -104,18 +103,12 @@ def generate_csv_khoa_buoyNtide_DL(
         oWH = oWH.drop(oWH[to_drop].index)
         oWH.rename(columns={"khoa_wh": "value"}, inplace=True)
 
-        # 예외처리: 비어서 들어오는시간 -99로 채우기
+        # 예외처리: 비어서 들어오는시간 -np.inf로 채우기
         for idx in indices_mustHave:
             if idx not in oWH.index:
                 print("There was hidden missing time @ khoa_buoyNtide.py wh")
-                oWH.loc[idx] = -99
+                oWH.loc[idx] = -np.inf
         oWH.sort_index(inplace=True)  # 추가했으니 다시 정렬
-
-        # 다 합치고 난 뒤 체크
-        if oWH["value"].isna().any():
-            oWH["value"].fillna(-99, inplace=True)
-            print(f"khoa_buoyNtide.py_{station} wave height api 일부 결측")
-            # logger(date, f"khoa_buoyNtide.py_{site} wave height api 일부 결측")
 
         oWH["item_code"] = "khoa_wh"
         oWH["source"] = "khoa_wh"
@@ -138,12 +131,7 @@ def generate_csv_khoa_buoyNtide_DL(
 
             try:
                 tWS = pd.DataFrame(content["result"]["data"])
-                drop_index = []  # 정시 자료만 추출. 평균내고 그런거 안함
-                # for i in range(len(tWS)):
-                #     if tWS["record_time"].iloc[i][-5:-3] != "00":
-                #         drop_index.append(i)
                 tWS.drop("wind_dir", axis=1, inplace=True)
-                # tWS.drop(drop_index, inplace=True)
                 tWS.rename(columns={"record_time": "timestamp"}, inplace=True)
                 tWS.rename(columns={"wind_speed": "khoa_ws"}, inplace=True)
                 tWS = tWS[["timestamp", "khoa_ws"]]
@@ -153,8 +141,16 @@ def generate_csv_khoa_buoyNtide_DL(
                 tWS["khoa_ws"] = tWS["khoa_ws"].astype("float")
                 tWS["khoa_ws"] = tWS["khoa_ws"].interpolate()
                 tWS = tWS.resample(rule=cfg.granularity).last()
+
+                if tWS["khoa_ws"].isna().any():
+                    tWS["khoa_ws"].fillna(-np.inf, inplace=True)
+                    print(f"khoa_buoyNtide.py_{station} wind speed api 일부 결측")
+
             except KeyError:
-                print(f"KeyError @ khoa_buoyNtide.py {station} wind speed api")
+                print(
+                    f"Error @ khoa_buoyNtide.py {station} wind speed api : {content['result']}"
+                )
+
                 indices = pd.date_range(
                     # hour는 없어야함
                     start=pd.to_datetime(days[0][:-2], format="%Y%m%d%H"),
@@ -162,7 +158,7 @@ def generate_csv_khoa_buoyNtide_DL(
                     freq=cfg.granularity,
                 )
                 tWS = pd.DataFrame(index=indices)
-                tWS["khoa_ws"] = -99
+                tWS["khoa_ws"] = -np.inf
 
             tWSs.append(tWS)
 
@@ -175,18 +171,12 @@ def generate_csv_khoa_buoyNtide_DL(
         tWS = tWS.drop(tWS[to_drop].index)
         tWS.rename(columns={"khoa_ws": "value"}, inplace=True)
 
-        # 예외처리: 비어서 들어오는시간 -99로 채우기
+        # 예외처리: 비어서 들어오는시간 -np.inf로 채우기
         for idx in indices_mustHave:
             if idx not in tWS.index:
                 print("There was hidden missing time @ khoa_buoyNtide.py ws")
-                tWS.loc[idx] = -99
+                tWS.loc[idx] = -np.inf
         tWS.sort_index(inplace=True)  # 추가했으니 다시 정렬
-
-        # 다 합치고 난 뒤 체크
-        if tWS["value"].isna().any():
-            tWS["value"].fillna(-99, inplace=True)
-            print(f"khoa_buoyNtide.py_{station} wind speed api 일부 결측")
-            # logger(date, f"khoa_buoyNtide.py_{site} wind speed api 일부 결측")
 
         tWS["item_code"] = "khoa_ws"
         tWS["source"] = "khoa_ws"
@@ -197,7 +187,7 @@ def generate_csv_khoa_buoyNtide_DL(
         # save to db
         upsert_dataframe_to_db(tWS, cfg.input_table_name, dbConnection)
 
-    # tidalBuAirPres
+    # AP
     prefix = f"http://www.khoa.go.kr/api/oceangrid/tidalBuAirPres/search.do?ServiceKey={service_keys[0]}&ObsCode="
     for station, target in zip(stations, targets):
         # 한 지점에서 여러 날 수집
@@ -209,11 +199,6 @@ def generate_csv_khoa_buoyNtide_DL(
 
             try:
                 tAP = pd.DataFrame(content["result"]["data"])
-                # drop_index = []  # 정시 자료만 추출. 평균내고 그런거 안함
-                # for i in range(len(tAP)):
-                #     if tAP["record_time"].iloc[i][-5:-3] != "00":
-                #         drop_index.append(i)
-                # tAP.drop(drop_index, inplace=True)
                 tAP.rename(columns={"record_time": "timestamp"}, inplace=True)
                 tAP.rename(columns={"air_pres": "khoa_ap"}, inplace=True)
                 tAP = tAP[["timestamp", "khoa_ap"]]
@@ -223,10 +208,18 @@ def generate_csv_khoa_buoyNtide_DL(
                 tAP["khoa_ap"] = tAP["khoa_ap"].astype("float")
                 tAP["khoa_ap"] = tAP["khoa_ap"].interpolate()
                 tAP = tAP.resample(rule=cfg.granularity).last()
+
+                if tAP["khoa_ap"].isna().any():
+                    tAP["khoa_ap"].fillna(-np.inf, inplace=True)
+                    print(
+                        f"khoa_buoyNtide.py_{station} atmospheric pressure api 일부 결측"
+                    )
+
             except KeyError:
                 print(
-                    f"KeyError @ khoa_buoyNtide.py {station} atmospheric pressure api"
+                    f"Error @ khoa_buoyNtide.py {station} atmospheric pressure api: {content['result']}"
                 )
+
                 indices = pd.date_range(
                     # hour는 없어야함
                     start=pd.to_datetime(days[0][:-2], format="%Y%m%d%H"),
@@ -234,7 +227,7 @@ def generate_csv_khoa_buoyNtide_DL(
                     freq=cfg.granularity,
                 )
                 tAP = pd.DataFrame(index=indices)
-                tAP["khoa_ap"] = -99
+                tAP["khoa_ap"] = -np.inf
 
             tAPs.append(tAP)
 
@@ -247,18 +240,12 @@ def generate_csv_khoa_buoyNtide_DL(
         tAP = tAP.drop(tAP[to_drop].index)
         tAP.rename(columns={"khoa_ap": "value"}, inplace=True)
 
-        # 예외처리: 비어서 들어오는시간 -99로 채우기
+        # 예외처리: 비어서 들어오는시간 -np.inf로 채우기
         for idx in indices_mustHave:
             if idx not in tAP.index:
                 print("There was hidden missing time @ khoa_buoyNtide.py ap")
-                tAP.loc[idx] = -99
+                tAP.loc[idx] = -np.inf
         tAP.sort_index(inplace=True)  # 추가했으니 다시 정렬
-
-        # 다 합치고 난 뒤 체크
-        if tAP["value"].isna().any():
-            tAP["value"].fillna(-99, inplace=True)
-            print(f"khoa_buoyNtide.py_{station} atmospheric pressure api 일부 결측")
-            # logger(date, f"khoa_buoyNtide.py_{site} atmospheric pressure api 일부 결측")
 
         tAP["item_code"] = "khoa_ap"
         tAP["source"] = "khoa_ap"
@@ -294,12 +281,6 @@ def generate_csv_khoa_buoyNtide_DL(
 
             try:
                 tide = pd.DataFrame(content["result"]["data"])
-                # drop_index = []
-                # for i in range(len(tide)):
-                #     # 10분간격 아닌 자료 제거
-                #     if tide["record_time"].iloc[i][-2:] != "00":
-                #         drop_index.append(i)
-                # tide.drop(drop_index, inplace=True)
                 tide.rename(columns={"record_time": "timestamp"}, inplace=True)
                 tide.rename(columns={"tide_level": "khoa_tide"}, inplace=True)
                 tide = tide[["timestamp", "khoa_tide"]]
@@ -311,11 +292,16 @@ def generate_csv_khoa_buoyNtide_DL(
                 tide = tide.resample(
                     rule=cfg.granularity
                 ).last()  # FIXME 1시간 중에서 가장 늦은 59분걸 택하는 이유는?
-            except (
-                KeyError
-            ):  # except KeyError:라고 하면 어디서 KeyError가 발생했는지 알 수 없음
-                # 다만, 경험에 의해서 dataframe에 원하는 키가 없으면 발생할 것임.
-                print(f"KeyError @ khoa_buoyNtide.py {station} tide api")
+
+                if tide["khoa_tide"].isna().any():
+                    tide["khoa_tide"].fillna(-np.inf, inplace=True)
+                    print(f"khoa_buoyNtide.py_{station} tide api 일부 결측")
+
+            except KeyError:
+                print(
+                    f"Error @ khoa_buoyNtide.py {station} tide api: {content['result']}"
+                )
+
                 indices = pd.date_range(
                     # hour는 없어야함
                     start=pd.to_datetime(days[0][:-2], format="%Y%m%d%H"),
@@ -323,7 +309,7 @@ def generate_csv_khoa_buoyNtide_DL(
                     freq=cfg.granularity,
                 )
                 tide = pd.DataFrame(index=indices)
-                tide["khoa_tide"] = -99
+                tide["khoa_tide"] = -np.inf
 
             tides.append(tide)
 
@@ -336,18 +322,12 @@ def generate_csv_khoa_buoyNtide_DL(
         tide = tide.drop(tide[to_drop].index)
         tide.rename(columns={"khoa_tide": "value"}, inplace=True)
 
-        # 예외처리: 비어서 들어오는시간 -99로 채우기
+        # 예외처리: 비어서 들어오는시간 -np.inf로 채우기
         for idx in indices_mustHave:
             if idx not in tide.index:
                 print("There was hidden missing time @ khoa_buoyNtide.py tide")
-                tide.loc[idx] = -99
+                tide.loc[idx] = -np.inf
         tide.sort_index(inplace=True)  # 추가했으니 다시 정렬
-
-        # 다 합치고 난 뒤 체크
-        if tide["value"].isna().any():
-            tide["value"].fillna(-99, inplace=True)
-            print(f"khoa_buoyNtide.py_{station} tide api 일부 결측")
-            # logger(date, f"khoa_buoyNtide.py_{site} tide api 일부 결측")
 
         tide["item_code"] = "khoa_tide"
         tide["source"] = "khoa_tide"
@@ -383,12 +363,6 @@ def generate_csv_khoa_buoyNtide_DL(
 
             try:
                 tide_pre = pd.DataFrame(content["result"]["data"])
-                # drop_index = []
-                # for i in range(len(tide_pre)):
-                #     # 10분간격 아닌 자료 제거
-                #     if tide_pre["record_time"].iloc[i][-2:] != "00":
-                #         drop_index.append(i)
-                # tide_pre.drop(drop_index, inplace=True)
                 tide_pre.rename(columns={"record_time": "timestamp"}, inplace=True)
                 tide_pre.rename(columns={"tide_level": "khoa_tide_astro"}, inplace=True)
                 tide_pre = tide_pre[["timestamp", "khoa_tide_astro"]]
@@ -400,11 +374,15 @@ def generate_csv_khoa_buoyNtide_DL(
                 )
                 tide_pre["khoa_tide_astro"] = tide_pre["khoa_tide_astro"].interpolate()
                 tide_pre = tide_pre.resample(rule=cfg.granularity).last()
-            except (
-                KeyError
-            ):  # except KeyError:라고 하면 어디서 KeyError가 발생했는지 알 수 없음
-                # 다만, 경험에 의해서 dataframe에 원하는 키가 없으면 발생할 것임.
-                print(f"KeyError @ khoa_buoyNtide.py {station} tide_pre api")
+
+                if tide_pre["khoa_tide_astro"].isna().any():
+                    tide_pre["khoa_tide_astro"].fillna(-np.inf, inplace=True)
+                    print(f"khoa_buoyNtide.py_{station} tide_pre api 일부 결측")
+
+            except KeyError:
+                print(
+                    f"Error @ khoa_buoyNtide.py {station} tide_pre api: {content['result']}"
+                )
                 indices = pd.date_range(
                     # hour는 없어야함
                     start=pd.to_datetime(days[0][:-2], format="%Y%m%d%H"),
@@ -412,7 +390,7 @@ def generate_csv_khoa_buoyNtide_DL(
                     freq=cfg.granularity,
                 )
                 tide_pre = pd.DataFrame(index=indices)
-                tide_pre["khoa_tide_astro"] = -99
+                tide_pre["khoa_tide_astro"] = -np.inf
 
             tide_pres.append(tide_pre)
 
@@ -425,18 +403,12 @@ def generate_csv_khoa_buoyNtide_DL(
         tide_pre = tide_pre.drop(tide_pre[to_drop].index)
         tide_pre.rename(columns={"khoa_tide_astro": "value"}, inplace=True)
 
-        # 예외처리: 비어서 들어오는시간 -99로 채우기
+        # 예외처리: 비어서 들어오는시간 -np.inf로 채우기
         for idx in indices_mustHave_future:
             if idx not in tide_pre.index:
                 print("There was hidden missing time @ khoa_buoyNtide.py Astro")
-                tide_pre.loc[idx] = -99
+                tide_pre.loc[idx] = -np.inf
         tide_pre.sort_index(inplace=True)  # 추가했으니 다시 정렬
-
-        # 다 합치고 난 뒤 체크
-        if tide_pre["value"].isna().any():
-            tide_pre["value"].fillna(-99, inplace=True)
-            print(f"khoa_buoyNtide.py_{station} tide_pre api 일부 결측")
-            # logger(date, f"khoa_buoyNtide.py_{site} tide_pre api 일부 결측")
 
         tide_pre["item_code"] = "khoa_tide_astro"
         tide_pre["source"] = "khoa_tide_astro"
