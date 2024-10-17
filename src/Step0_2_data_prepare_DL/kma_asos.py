@@ -25,6 +25,7 @@ def generate_csv_kma_asos_DL(
     (https://data.kma.go.kr/data/grnd/selectAsosRltmList.do?pgmNo=36)
     강화(201), 인천(112), 부안(243), 정읍(245), 거제(294), 통영(162)
     """
+    err_log = []
     rain_codes = []
     for station in cfg.data_resources.keys():
         if station in cfg.stations:
@@ -100,7 +101,13 @@ def generate_csv_kma_asos_DL(
         df["obs_post_id"] = rain_code
 
         upsert_dataframe_to_db(df, cfg.input_table_name, dbConnection)
+
+        # record nan ratio for debugging
+        inf_ratio = (df["value"] == -np.inf).sum() / len(df)
+        err_log.append(f"khoa_asos_{rain_code}_rain : {inf_ratio :.2f}")
+
     print("kma_asos.py done")
+    return err_log
 
 
 if __name__ == "__main__":

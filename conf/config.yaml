@@ -5,8 +5,8 @@ is_fieldWork: false  # FIXME: 내부적으로 결과 뽑으려면 false로 설�
 run_DL: true  # FIXME:
 run_DL_MM: false  # FIXME:
 # toi: 202409300000 # 2024081600
-# toi: range(202408010000,202408310000,1D) # FIXME:
-toi: range(202409010000,202409300000,1D) # FIXME:
+toi: range(202407010000,202407310000,1D) # FIXME:
+# toi: range(202409010000,202409300000,1D) # FIXME:
 # toi: range(202408202200,202408230000,1H) # FIXME:
 
 

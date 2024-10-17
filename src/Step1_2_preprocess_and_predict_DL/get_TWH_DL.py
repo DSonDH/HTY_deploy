@@ -40,6 +40,7 @@ def run_step1_allPort_DL(
     DB에서 받은 자료로 전처리
     항별로 pred_infer결과 (총해수위 예측값 반환)
     """
+    err_log = []
     cfg.meta_path = f"{cfg.root_dir}/HTY_deploy/save/meta"
 
     # Analyze test results for each site
@@ -75,6 +76,8 @@ def run_step1_allPort_DL(
         # TODO: ML모델은 0으로 바꾸면 성능 안좋아졌으나
         # DL모델은 -99면 값이 미쳐날뜀. 그래서 적당히 out of range가 아니게 해줘야함
         # 즉 sample별 range가 맞도록 눈칫껏 값을 줘야하는거지.
+        # FIXME 나중에 linear보간 좀 하다가 안되는 것들은 scaler.mean_으로 채우도록
+        # 로직을 정교하게 바꿀 필요가 있음
         df_x_dummy_origin = df_x_dummy.copy(deep=True)
         if not cfg.run_DL_MM:
             for col in df_x_dummy.columns:
@@ -246,3 +249,5 @@ def run_step1_allPort_DL(
                 },
             )
         dbConnection.commit()
+
+    return err_log

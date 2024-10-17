@@ -63,10 +63,13 @@ def main(cfg: OmegaConf) -> None:
             # logger(date, f"khoa_buoyNtide.py_db connection failed")
             return
 
+        err_log = []
+
         # api, 수치모델 자료 --> input table
         if cfg.do_api_download:
             # 한 번 원하는 기간 db로 받으면 off시킴
-            generate_all_data_DL(cfg, dbConnection)
+            e_l = generate_all_data_DL(cfg, dbConnection)
+            err_log.extend(e_l)
 
         # make model input from db
         """설계노트 (240906)
@@ -90,13 +93,16 @@ def main(cfg: OmegaConf) -> None:
           별도로 request history를 남겨서 log.txt같이 저장을 할 것인가?
         """
 
-        load_from_db_DL(cfg)
+        e_l = load_from_db_DL(cfg)
+        err_log.extend(e_l)
 
         # get TWH prediction results from Step1
-        run_step1_allPort_DL(cfg, dbConnection)
-
+        e_l = run_step1_allPort_DL(cfg, dbConnection)
+        err_log.extend(e_l)
+        
         # get SHAP results from Step2 and save to the D
-        # shap_to_db(cfg, dbConnection)
+        # e_l = shap_to_db(cfg, dbConnection)
+        # err_log.extend(e_l)
 
     else:
         # 전날 input, output table 초기화
@@ -178,10 +184,14 @@ def main(cfg: OmegaConf) -> None:
         tide_astro = tide_astro.loc[~tide_astro.index.duplicated(keep="last")]
         tide_astro.rename(columns={"value": "tide_astro"}, inplace=True)
 
+        # TODO:FIXME: err_log column하나에 모아서 string으로 저장하기
+        err_log_str = "///".join(err_log)
+
         df_new = pd.DataFrame()
         df_new["tide_obs"] = tide_obs["value"]
         df_new = pd.concat([df_new, tide_AI], axis=1)
         df_new = pd.concat([df_new, tide_astro], axis=1)
+        df_new.loc[cfg.str_date_ymdhm, "err_log"] = err_log_str
 
         if not os.path.exists(f"save/output"):
             os.makedirs(f"save/output")

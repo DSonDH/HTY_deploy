@@ -40,7 +40,7 @@ def error_handling(cfg: OmegaConf, start_date:str, end_date:str, station: str, d
             df_out_tmp["source"] = f"typhn_{ft}_{t}"
             df_out_tmp["item_code"] = f"typhn_{ft}_{t}"
             upsert_dataframe_to_db(df_out_tmp, cfg.input_table_name, dbConnection)
-
+            
 
 def generate_kma_typhoon_DL(
     cfg: OmegaConf, dbConnection: sqlalchemy.engine.base.Connection
@@ -53,6 +53,7 @@ def generate_kma_typhoon_DL(
     오후 5시임에도 12시 자료가 api에 올라오지 않았음. 오래 기다려야하는듯.
     그말은 현업화 할 때 실시간 관측자료보다는 태풍예보치에 더 의존하게 된다는 뜻.
     """
+    err_log = []
     year = cfg.str_date_ymdh[:4]
     start_date = cfg.dates_lagging[-1]  # 왜 1시간부터 불렀지?
     end_date = cfg.str_date_ymdhm
@@ -331,7 +332,7 @@ def generate_kma_typhoon_DL(
                 )
         # end one station
     print("khoa_typhoon.py done")
-
+    return err_log
 
 if __name__ == "__main__":
     ...

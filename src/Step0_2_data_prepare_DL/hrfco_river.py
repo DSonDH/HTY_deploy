@@ -19,7 +19,7 @@ def generate_csv_hrfco_river_DL(
     수문현황정보_댐정보\수위편(2021)\4장_수위편\4.2_수위관측소일람표\4.2.1.수위일람표_환경부(2021).xls,
     4.2.2.수위관측소 일람표_한국수자원공사(2021)_수정.xls에서 강 ID확인 가능
     """
-
+    err_log = []
     river_codes = []
     for station in cfg.data_resources.keys():
         if station in cfg.stations:
@@ -84,7 +84,13 @@ def generate_csv_hrfco_river_DL(
         df["obs_post_id"] = river_code
 
         upsert_dataframe_to_db(df, "twh_input", dbConnection)
+
+        # record nan ratio for debugging
+        inf_ratio = (df["value"] == -np.inf).sum() / len(df)
+        err_log.append(f"hrfco_{river_code}_river : {inf_ratio :.2f}")
+
     print("hrfco_river.py done")
+    return err_log
 
 
 if __name__ == "__main__":

@@ -22,6 +22,7 @@ def generate_csv_kma_buoy_DL(
     https://data.kma.go.kr/data/sea/selectBuoyRltmList.do?pgmNo=52
     덕적도(22101), 외연도(22108), 칠발도(22102), 거제도(22104), 거문도(22103)
     """
+    err_log = []
     kma_buoys = []
     for station in cfg.data_resources.keys():
         if station in cfg.stations:
@@ -115,8 +116,15 @@ def generate_csv_kma_buoy_DL(
             df_tmp["obs_post_id"] = buoy_code
             df_tmp["item_code"] = f"kma_{item}"
             df_tmp["value"] = df_result[f"kma_{item}"].values
+
             upsert_dataframe_to_db(df_tmp, cfg.input_table_name, dbConnection)
+            
+            # record nan ratio for debugging
+            inf_ratio = (df_tmp['value'] == -np.inf).sum() / len(df_tmp)
+            err_log.append(f"kma_buoy_{buoy_code}_{item} : {inf_ratio :.2f}")
+    
     print("kma_buoy.py done")
+    return err_log
 
 
 if __name__ == "__main__":

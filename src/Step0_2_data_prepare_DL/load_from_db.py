@@ -242,6 +242,7 @@ def load_features_DL(
     assert len(df_merged) == len(indices), "there is missing timestamp!!!"
     # for i, item in enumerate(items_input_all):
     #     print(item, col_name_all[i])
+    
     # FIXME: convert -np.inf to nan
     df_merged = df_merged.replace(-np.inf, np.nan)
     astro_future = astro_future.replace(-np.inf, np.nan)
@@ -287,6 +288,7 @@ def load_features_DL(
 
 
 def load_from_db_DL(cfg: OmegaConf):
+    err_log = []
     cur_dir = pathlib.Path(os.path.abspath("."))
     meta_path = (
         str(pathlib.Path(os.path.abspath("."))) + f"/save/meta/{cfg.str_date_ymdhm}"
@@ -313,6 +315,8 @@ def load_from_db_DL(cfg: OmegaConf):
             f"{cur_dir}/save/meta/{cfg.str_date_ymdhm}/astro_{st}_dl.pkl", "wb"
         ) as f:
             pickle.dump(astro_future, f)
+
+    return err_log
 
 
 if __name__ == "__main__":

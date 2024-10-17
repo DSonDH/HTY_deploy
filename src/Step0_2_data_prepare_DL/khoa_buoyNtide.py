@@ -12,6 +12,7 @@ from omegaconf import OmegaConf
 def generate_csv_khoa_buoyNtide_DL(
     cfg: OmegaConf, dbConnection: sqlalchemy.engine.base.Connection
 ):
+    err_log = []
     service_keys = cfg.service_keys["khoa_buoyNtide"]
     """
     조사원 조위관측소 (1분 간격)
@@ -119,6 +120,12 @@ def generate_csv_khoa_buoyNtide_DL(
         # save to db
         upsert_dataframe_to_db(oWH, cfg.input_table_name, dbConnection)
 
+        # record nan ratio for debugging
+        inf_ratio = (oWH["value"] == -np.inf).sum() / len(oWH)
+        err_log.append(
+            f"khoa_buoy_{cfg.data_resources[station]['khoa_buoyNtide']}_wh : {inf_ratio :.2f}"
+        )
+
     # tidalBuWind
     prefix = f"http://www.khoa.go.kr/api/oceangrid/tidalBuWind/search.do?ServiceKey={service_keys[0]}&ObsCode="
     for station, target in zip(stations, targets):
@@ -186,6 +193,12 @@ def generate_csv_khoa_buoyNtide_DL(
 
         # save to db
         upsert_dataframe_to_db(tWS, cfg.input_table_name, dbConnection)
+
+        # record nan ratio for debugging
+        inf_ratio = (tWS["value"] == -np.inf).sum() / len(tWS)
+        err_log.append(
+            f"khoa_buoy_{cfg.data_resources[station]['khoa_buoyNtide']}_ws : {inf_ratio :.2f}"
+        )
 
     # AP
     prefix = f"http://www.khoa.go.kr/api/oceangrid/tidalBuAirPres/search.do?ServiceKey={service_keys[0]}&ObsCode="
@@ -255,6 +268,12 @@ def generate_csv_khoa_buoyNtide_DL(
 
         # save to db
         upsert_dataframe_to_db(tAP, cfg.input_table_name, dbConnection)
+
+        # record nan ratio for debugging
+        inf_ratio = (tAP["value"] == -np.inf).sum() / len(tAP)
+        err_log.append(
+            f"khoa_buoy_{cfg.data_resources[station]['khoa_buoyNtide']}_ap : {inf_ratio :.2f}"
+        )
 
     # buoy자료 수집 완료 ===============================================
     # tide observatory 자료 수집 시작 ==================================
@@ -338,6 +357,12 @@ def generate_csv_khoa_buoyNtide_DL(
         # save to db
         upsert_dataframe_to_db(tide, cfg.input_table_name, dbConnection)
 
+        # record nan ratio for debugging
+        inf_ratio = (tide["value"] == -np.inf).sum() / len(tide)
+        err_log.append(
+            f"khoa_buoy_{cfg.data_resources[station]['tide_station']}_tide : {inf_ratio :.2f}"
+        )
+
     # tideObsPre
     prefix = f"http://www.khoa.go.kr/api/oceangrid/tideObsPre/search.do?ServiceKey={service_keys[1]}&ObsCode="
     targets = [cfg.data_resources[site]["tide_station"] for site in cfg.stations]
@@ -419,7 +444,14 @@ def generate_csv_khoa_buoyNtide_DL(
         # save to db
         upsert_dataframe_to_db(tide_pre, cfg.input_table_name, dbConnection)
 
+        # record nan ratio for debugging
+        inf_ratio = (tide_pre["value"] == -np.inf).sum() / len(tide_pre)
+        err_log.append(
+            f"khoa_buoy_{cfg.data_resources[station]['tide_station']}_tidePre : {inf_ratio :.2f}"
+        )
+
     print("khoa_buoyNtide.py done")
+    return err_log
 
 
 if __name__ == "__main__":
