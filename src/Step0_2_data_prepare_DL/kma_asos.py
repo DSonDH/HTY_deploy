@@ -59,6 +59,10 @@ def generate_csv_kma_asos_DL(
             # 가정 : 시간간격이 일정해야함. 그렇지 않으면 시간워프해서 계산하는것.
             df["RN"] = df["RN"].diff()
             df["RN"][0] = first_RN_value
+
+            # 비가 음수값인건 말이 안되므로
+            df["RN"] = df["RN"].apply(lambda x: 0 if x < -0 else x)
+
             df["YYMMDDHHMI"] = pd.to_datetime(df["YYMMDDHHMI"])
             df = df.set_index("YYMMDDHHMI")
 

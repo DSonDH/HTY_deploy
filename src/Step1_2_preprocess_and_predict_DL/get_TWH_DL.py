@@ -78,7 +78,9 @@ def run_step1_allPort_DL(
         # 즉 sample별 range가 맞도록 눈칫껏 값을 줘야하는거지.
         # FIXME 나중에 linear보간 좀 하다가 안되는 것들은 scaler.mean_으로 채우도록
         # 로직을 정교하게 바꿀 필요가 있음
-        df_x_dummy_origin = df_x_dummy.copy(deep=True)
+        df_x_dummy_origin = df_x_dummy.copy(
+            deep=True
+        )  # FIXME: 또 어떤 값이 비상식적으로 들어오는지 예외처리 추가하기
         if not cfg.run_DL_MM:
             for col in df_x_dummy.columns:
                 if df_x_dummy[col].isna().sum() > 0:

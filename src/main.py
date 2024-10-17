@@ -99,7 +99,7 @@ def main(cfg: OmegaConf) -> None:
         # get TWH prediction results from Step1
         e_l = run_step1_allPort_DL(cfg, dbConnection)
         err_log.extend(e_l)
-        
+
         # get SHAP results from Step2 and save to the D
         # e_l = shap_to_db(cfg, dbConnection)
         # err_log.extend(e_l)
