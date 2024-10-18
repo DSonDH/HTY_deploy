@@ -336,9 +336,8 @@ def generate_csv_khoa_buoyNtide_DL(
         tide = tide[~tide.index.duplicated(keep="last")]
         tide.sort_index(inplace=True)
 
-        # drop future times
-        to_drop = tide.index > pd.to_datetime(cfg.str_date_ymdhm, format="%Y%m%d%H%M")
-        tide = tide.drop(tide[to_drop].index)
+        # 실측조위 기준시간 23시까지의 자료(미래일지도)도 db에 넣기 : 성능평가 시 사용
+        
         tide.rename(columns={"khoa_tide": "value"}, inplace=True)
 
         # 예외처리: 비어서 들어오는시간 -np.inf로 채우기

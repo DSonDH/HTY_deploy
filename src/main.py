@@ -147,15 +147,15 @@ def main(cfg: OmegaConf) -> None:
 
         idx_time_future = pd.date_range(
             datetime,
-            periods=(24 * pred_horizontal + 1),  # FIXME 24 hardcoding
+            periods=(24 * pred_horizontal + 1),  # FIXME: 24 hardcoding
             freq=cfg.granularity,
             inclusive="right",
         )
 
         datetime_past = datetime - pd.Timedelta(cfg.granularity) * lagging_points
-        idx_time_past = pd.date_range(
+        idx_time_past_24Hfuture = pd.date_range(
             datetime_past,
-            periods=(lagging_points + 1),  # to include the current time
+            cfg.dates_pred[0],
             freq=cfg.granularity,
             inclusive="both",
         )
@@ -163,9 +163,11 @@ def main(cfg: OmegaConf) -> None:
         # SELECT * FROM public.twh_outputs WHERE obs_post_id='DT_0001' AND item_code='TWH'
         # ORDER BY obs_post_id ASC, item_code ASC, "timestamp" ASC
 
-        # 과거 실측조위
+        # 실측조위
         tide_obs = get_value_from_db(pgdb, "twh_input", "source='khoa_tide'", post_id)
-        tide_obs = tide_obs.loc[idx_time_past].drop_duplicates()  # 과거~현재 자료
+        tide_obs = tide_obs.loc[
+            idx_time_past_24Hfuture
+        ].drop_duplicates()  # 과거~현재 자료
 
         tide_obs = tide_obs.loc[~tide_obs.index.duplicated(keep="last")]
         # !!! keep last해야지 마지막에 제대로 수정한 값을 가져올 수 있음
@@ -184,7 +186,6 @@ def main(cfg: OmegaConf) -> None:
         tide_astro = tide_astro.loc[~tide_astro.index.duplicated(keep="last")]
         tide_astro.rename(columns={"value": "tide_astro"}, inplace=True)
 
-        # TODO:FIXME: err_log column하나에 모아서 string으로 저장하기
         err_log_str = "///".join(err_log)
 
         df_new = pd.DataFrame()
@@ -363,9 +364,3 @@ if __name__ == "__main__":
         cfg.str_date_ymdhm = current_time_str
 
         main(cfg)
-
-    # TODO: db connection fail 예외처리
-    # data 받거나 올리거나 할 때 시간초과하면 에러나도록하고 예외처리하는 방법?
-    # 장성태 부사장님 지시: 작년 ML모델 입력자료를 시간이 아니라 분 / 10분단위로
-    # 넣어서 결과 뽑아보라고 함. 좀 더 시간 조밀하게 보고싶어함.
-    # 입력값으로 만들 수는 있으나, 모델이 학습한 패턴이랑 달라져서 잘 나올지는 의문.

@@ -183,6 +183,8 @@ def load_features_DL(
             khoa_tide, khoa_tide_astro = read_khoa_tide_and_astro(
                 pgdb, dict_features["tide_station"]
             )
+            khoa_tide = khoa_tide[khoa_tide.timestamp <= cfg.str_date_ymdhm]
+            
             residual = pd.merge(khoa_tide, khoa_tide_astro, on="timestamp")
             residual["residual"] = residual["khoa_tide"] - residual["khoa_tide_astro"]
             residual.drop(["khoa_tide", "khoa_tide_astro"], axis=1, inplace=True)
@@ -237,13 +239,11 @@ def load_features_DL(
     )
     df_merged = df_merged[df_merged.timestamp.isin(indices)]
 
-    # FIXME: db에 시간이 중복이면 그걸 처리하는 방법추가? 그냥 마지막꺼 선택하는게 최선인지?
-
     assert len(df_merged) == len(indices), "there is missing timestamp!!!"
     # for i, item in enumerate(items_input_all):
     #     print(item, col_name_all[i])
-    
-    # FIXME: convert -np.inf to nan
+
+    # convert -np.inf to nan
     df_merged = df_merged.replace(-np.inf, np.nan)
     astro_future = astro_future.replace(-np.inf, np.nan)
 
