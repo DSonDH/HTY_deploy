@@ -283,6 +283,13 @@ def main(cfg: OmegaConf) -> None:
 
 
 if __name__ == "__main__":
+
+    cvs = pd.read_csv("D:/2024/HTY/Data/최종데이터_신한솔/all/[조사원] 인천_조위관측소(DT_0001)_통합_2013_2023.csv", encoding="cp949")
+    cvs.to_csv("D:/2024/HTY/Data/최종데이터_신한솔/all/[조사원] 인천_조위관측소(DT_0001)_통합_2013_2023.csv", encoding="utf-8", index=False)
+    
+
+
+
     root_dir = pathlib.Path(os.path.abspath(".")).parent  # deploy path
     cfg = OmegaConf.load(f"{root_dir}/HTY_deploy/conf/config.yaml")
     cfg.root_dir = root_dir

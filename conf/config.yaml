@@ -4,10 +4,11 @@
 is_fieldWork: false  # FIXME: 내부적으로 결과 뽑으려면 false로 설정
 run_DL: true  # FIXME:
 run_DL_MM: false  # FIXME:
-toi: 202409300000
+# toi: 202409300000
 # toi: range(202407010000,202407310000,1D) # FIXME:
 # toi: range(202408010000,202408310000,1D) # FIXME:
 # toi: range(202409010000,202409300000,1D) # FIXME:
+toi: range(202410010000,202410210000,1D) # FIXME:
 
 
 do_api_download: true  # FIXME: toi설정한 기간 자료 받았고, db table삭제를 안했으면 false로 설정
@@ -91,7 +92,7 @@ data_resources:
   # oWH = oWH.interpolate(method="linear")
 
 
-  incheon: 
+  Incheon: 
     # 조위관측소: 1분간격, 해양관측부이: 10분간격
     # 해양기상부이: 30분 간격
     # 종관기상관측소: 1시간 간격
@@ -101,13 +102,13 @@ data_resources:
     kma_buoy: [22101, 22108]  # 덕적도, 외연도
     kma_asos_rain: [201, 112]  # 강화, 인천
     river: []
-  janghang:
+  Janghang:
     khoa_buoyNtide: []
     tide_station: DT_0024  # 장항
     kma_buoy: [22108, 22102]  # 외연도, 칠발도
     kma_asos_rain: [243, 245]  # 부안, 정읍
     river: [3014670, 3012662]  # 서천군(옥포리)-3014670 청양군(백제보상)-3012662
-  tongyeong:
+  Tongyeong:
     khoa_buoyNtide: [KG_0025]
     tide_station: DT_0014  # 통영
     kma_buoy: [22103, 22104]  # 거문도, 거제도
@@ -130,9 +131,9 @@ typhoon_columns: [
 typhoon_col_typ_data: [0, 3, 4, 6, 7, 8, 11, 12]
 
 lat_lon:
-  incheon: [37.451, 126.592]
-  janghang: [36.006, 126.687] 
-  tongyeong: [34.827, 128.434]
+  Incheon: [37.451, 126.592]
+  Janghang: [36.006, 126.687] 
+  Tongyeong: [34.827, 128.434]
 
 numerical_model:
   ws: wrf
