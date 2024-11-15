@@ -45,20 +45,18 @@ def run_step1_allPort_DL(
 
     # Analyze test results for each site
     for station in cfg.stations:
-        if cfg.run_DL_MM:
-            ds_tr = joblib.load(f"models/DL/{station}/MM/data_providers_cv1.h5")[
-                "dataset_tr"
-            ]
-        else:
-            ds_tr = joblib.load(f"models/DL/{station}/data_providers_cv1.h5")[
-                "dataset_tr"
-            ]
+        # if cfg.fill_missing_modal:
+        #     ds_tr = joblib.load(f"models/DL/{station}/MM/data_providers_cv1.h5")[
+        #         "dataset_tr"
+        #     ]
+        # else:
+        ds_tr = joblib.load(f"models/DL/{station}/data_providers_cv1.h5")["dataset_tr"]
         df_x = joblib.load(f"{cfg.meta_path}/{cfg.str_date_ymdhm}/{station}_dl.pkl")
 
-        if cfg.run_DL_MM:
-            cfg_model = OmegaConf.load(f"models/DL/{station}/MM/used_params.yaml")
-        else:
-            cfg_model = OmegaConf.load(f"models/DL/{station}/used_params.yaml")
+        # if cfg.fill_missing_modal:
+        #     cfg_model = OmegaConf.load(f"models/DL/{station}/MM/used_params.yaml")
+        # else:
+        cfg_model = OmegaConf.load(f"models/DL/{station}/used_params.yaml")
 
         # TODO check outlier by residual
 
@@ -66,8 +64,9 @@ def run_step1_allPort_DL(
         df_x_dummy = pd.DataFrame(columns=ds_tr.scaler.feature_names_in_)
         used_indices = []
         for i, col in enumerate(df_x_dummy.columns):
-            if "solar" in col or "wp" in col:
-                continue
+            # FIXME: hard coding
+            # if "solar" in col or "wp" in col:
+            #     continue
             df_x_dummy[col] = df_x[df_x.columns[len(used_indices)]]
             used_indices.append(i)
 
@@ -78,22 +77,20 @@ def run_step1_allPort_DL(
         # 즉 sample별 range가 맞도록 눈칫껏 값을 줘야하는거지.
         # FIXME 나중에 linear보간 좀 하다가 안되는 것들은 scaler.mean_으로 채우도록
         # 로직을 정교하게 바꿀 필요가 있음
-        df_x_dummy_origin = df_x_dummy.copy(
-            deep=True
-        )
-        if not cfg.run_DL_MM:
-            for col in df_x_dummy.columns:
-                if df_x_dummy[col].isna().sum() > 0:
-                    if df_x_dummy[col].isna().sum() == len(df_x_dummy):
-                        mean = ds_tr.scaler.mean_[
-                            list(ds_tr.scaler.feature_names_in_).index(col)
-                        ]
-                        # 사실 0으로 채운다는건 말이 안되는 것임.
-                        # 기압이 0이라는건 전세계가 진공이 되어 멸망하는 시나리오임.
-                    else:
-                        mean = np.nanmean(df_x_dummy[col].values)
-                    df_x_dummy[col] = df_x_dummy[col].fillna(mean)
-            df_x_dummy_unscaled = df_x_dummy.copy(deep=True)
+
+        # if not cfg.fill_missing_modal:  # TODO 일단은 MM이 missing에 취약하므로, 강해지면 그 때 적용하는게 나음
+        for col in df_x_dummy.columns:
+            if df_x_dummy[col].isna().sum() > 0:
+                if df_x_dummy[col].isna().sum() == len(df_x_dummy):
+                    mean = ds_tr.scaler.mean_[
+                        list(ds_tr.scaler.feature_names_in_).index(col)
+                    ]
+                    # 사실 0으로 채운다는건 말이 안되는 것임.
+                    # 기압이 0이라는건 전세계가 진공이 되어 멸망하는 시나리오임.
+                else:
+                    mean = np.nanmean(df_x_dummy[col].values)
+                df_x_dummy[col] = df_x_dummy[col].fillna(mean)
+
         df_x_dummy[:] = ds_tr.scaler.transform(df_x_dummy.values)
 
         # scale한 뒤에 실제 쓰는것들 선택
@@ -171,20 +168,20 @@ def run_step1_allPort_DL(
         # load model
         model = get_estimator(cfg_model, hparams)
 
-        if cfg.run_DL_MM:
-            model, lr, epoch = load_model(
-                model, f"models/DL/{station}/MM/best_model_allSite.pt"
-            )
-        else:
-            model, lr, epoch = load_model(
-                model, f"models/DL/{station}/best_model_allSite.pt"
-            )
+        # if cfg.fill_missing_modal:
+        #     model, lr, epoch = load_model(
+        #         model, f"models/DL/{station}/MM/best_model_allSite.pt"
+        #     )
+        # else:
+        model, lr, epoch = load_model(
+            model, f"models/DL/{station}/best_model_allSite.pt"
+        )
         model = model.to(hparams["device"])
 
         # inference
         model.eval()
         with torch.no_grad():
-            if cfg.run_DL_MM:
+            if cfg.fill_missing_modal:  
                 pairs = ~np.isnan(input_x).any(axis=0)
                 input_x[:, ~pairs] = 0
                 accessories = {"pairs": pairs}

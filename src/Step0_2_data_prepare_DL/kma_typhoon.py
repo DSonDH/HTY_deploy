@@ -8,10 +8,13 @@ from functools import reduce
 from omegaconf import OmegaConf
 from utils import upsert_dataframe_to_db
 from utils_preprocess import calc_typhoon_dist_in_kilometer
+from recorded_station_codes import khoa_tideObs_kr2code, khoa_tideObs_en2kr
 
 
 def dist(typhn_lat, site_lat, typhn_lon, site_lon):
-    typhoon_dist = calc_typhoon_dist_in_kilometer((site_lat, site_lon), typhn_lat, typhn_lon)
+    typhoon_dist = calc_typhoon_dist_in_kilometer(
+        (site_lat, site_lon), typhn_lat, typhn_lon
+    )
     typhoon_dist[typhoon_dist > 800] = np.inf
     return typhoon_dist
 
@@ -20,12 +23,18 @@ def _val(typhn_lat, site_lat, typhn_lon, site_lon):
     return 1 + np.exp(-dist(typhn_lat, site_lat, typhn_lon, site_lon) / 20)
 
 
-def error_handling(cfg: OmegaConf, start_date:str, end_date:str, station: str, dbConnection: sqlalchemy.engine.base.Connection):
+def error_handling(
+    cfg: OmegaConf,
+    start_date: str,
+    end_date: str,
+    station: str,
+    dbConnection: sqlalchemy.engine.base.Connection,
+):
     print(f"태풍정보: {station} 오류 발생으로 인한 더미데이터 삽입")
     indices = pd.date_range(
         start=pd.to_datetime(start_date, format="%Y%m%d%H%M"),
         end=pd.to_datetime(end_date, format="%Y%m%d%H%M"),
-        freq=cfg.granularity
+        freq=cfg.granularity,
     )
     df_out = pd.DataFrame(index=indices)
     for t in [0, 12, 24]:
@@ -40,7 +49,7 @@ def error_handling(cfg: OmegaConf, start_date:str, end_date:str, station: str, d
             df_out_tmp["source"] = f"typhn_{ft}_{t}"
             df_out_tmp["item_code"] = f"typhn_{ft}_{t}"
             upsert_dataframe_to_db(df_out_tmp, cfg.input_table_name, dbConnection)
-            
+
 
 def generate_kma_typhoon_DL(
     cfg: OmegaConf, dbConnection: sqlalchemy.engine.base.Connection
@@ -64,7 +73,7 @@ def generate_kma_typhoon_DL(
     indices_mustHave = pd.date_range(
         start=pd.to_datetime(start_date, format="%Y%m%d%H%M"),
         end=pd.to_datetime(end_date, format="%Y%m%d%H%M"),
-        freq=cfg.granularity
+        freq=cfg.granularity,
     )
     content = requests.get(url, timeout=60)
     if content.status_code == 200:
@@ -90,7 +99,7 @@ def generate_kma_typhoon_DL(
             https://apihub.kma.go.kr/
 
             output informations
-                YY 년도 (없으면 올해) 
+                YY 년도 (없으면 올해)
                 SEQ 태풍번호
                 NOW 진행여부
                 EFF 한반도영향
@@ -149,8 +158,10 @@ def generate_kma_typhoon_DL(
             #     df_tmp_dummy["예측시간"] = pd.to_datetime(df_tmp_dummy["예측시간"])
             #     df_tmp_dummy.to_csv("2023_KHANUN.csv", index=False)
 
-
-
+            # 241115 메모
+            # 태풍정보 업데이트한거는 아직 반영 안했음.
+            # 혼자 실험한... 72시간까지 예측정보 뽑으면서,
+            # 우반구 영향력 2배하고, residual기준으로 24시간 뽑은거
 
             df_tmp = df_tmp[cfg.typhoon_col_typ_data]
             df_tmp.columns = [
@@ -230,26 +241,30 @@ def generate_kma_typhoon_DL(
         df_oneSt = kma_typhn.copy(deep=True)
 
         for t in [0, 12, 24]:  # FIXME hard coding
+            lat_lon = cfg.LAT_LON_DICT_tideObservatory[
+                khoa_tideObs_kr2code[khoa_tideObs_en2kr[station]]
+            ]
+
             df_oneSt[f"typhn_ap_{t}"] = (1050 - df_oneSt[f"typhn_ap_{t}"]) * (
                 _val(
                     df_oneSt[f"typhn_lat_{t}"],
-                    cfg.lat_lon[station][0],
+                    lat_lon[0],
                     df_oneSt[f"typhn_lon_{t}"],
-                    cfg.lat_lon[station][1],
+                    lat_lon[1],
                 )
             )
             df_oneSt[f"typhn_ws_{t}"] = df_oneSt[f"typhn_ws_{t}"] * (
                 _val(
                     df_oneSt[f"typhn_lat_{t}"],
-                    cfg.lat_lon[station][0],
+                    lat_lon[0],
                     df_oneSt[f"typhn_lon_{t}"],
-                    cfg.lat_lon[station][1],
+                    lat_lon[1],
                 )
             )
-        
+
         # 태풍별로 보간
         # 거리가 멀면  (800km 초과) 거리 무한대로해서 영향력 1로 곱하게 함
-        # TODO: 아예 거리멀면 무리하도록 마스킹하는건 ... ? 그래도 바람은 쎄지고 
+        # TODO: 아예 거리멀면 무리하도록 마스킹하는건 ... ? 그래도 바람은 쎄지고
         # 파도도 멀리서 밀려오느깐 살리는게 ...?
         # 초대형 태풍의 강풍반경(풍속 15m/s 이상의 반경)이 800이므로
         # 여러 태풍이 동시간에 있으면 영향력 더함. 거리 800km 만들었으니 어느정도 유효할듯
@@ -276,11 +291,13 @@ def generate_kma_typhoon_DL(
 
             df_oneSt_oneTyphn.iloc[idx_start : idx_end + 1].interpolate(inplace=True)
             typhns.append(df_oneSt_oneTyphn)
-        
+
         # Concatenate typhns and handle duplicates by summing values element-wise
         groupby = pd.concat(typhns).groupby(level=0)
         df_oneSt_interpolated = groupby.sum()
-        df_oneSt_interpolated["typhn_name"] = groupby['typhn_name'].apply(lambda x: '_'.join(x))
+        df_oneSt_interpolated["typhn_name"] = groupby["typhn_name"].apply(
+            lambda x: "_".join(x)
+        )
         # lat, lon까지 합쳐져서 물리적으로 이상하긴 함.
         # 하지만 밑에서 쓰는 정보만 추출해서 아직은 괜찮음.
 
@@ -311,7 +328,9 @@ def generate_kma_typhoon_DL(
 
         # 구한 정보들을 저장해야하는 시간대에 맞게 수정
         intersect = df_oneSt_out.index.intersection(df_oneSt_interpolated.index)
-        df_oneSt_out.loc[intersect, df_oneSt_interpolated.columns] = df_oneSt_interpolated.loc[intersect]
+        df_oneSt_out.loc[intersect, df_oneSt_interpolated.columns] = (
+            df_oneSt_interpolated.loc[intersect]
+        )
         df_oneSt_out.fillna(0, inplace=True)
 
         for t in [0, 12, 24]:  # FIXME hard coding
@@ -333,6 +352,7 @@ def generate_kma_typhoon_DL(
         # end one station
     print("khoa_typhoon.py done")
     return err_log
+
 
 if __name__ == "__main__":
     ...

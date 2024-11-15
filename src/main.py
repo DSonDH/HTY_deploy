@@ -38,12 +38,15 @@ def main(cfg: OmegaConf) -> None:
     # date_yesterday = input_date[:-2]
     """deploy main code
     지정된 date 기준으로 과거자료 api로 수집, ai모델 예측, shap 계산, 결과 저장
+    하루치에 대해서 모든 항 한번에 수집하고 모델 예측함.
     """
 
     if cfg.run_DL:
         # 전날 input, output table 초기화
         new_connection = f"dbname={cfg.dbname} user={cfg.user} host={cfg.host} password={cfg.password} port={cfg.port}"
         cfg.new_connection = new_connection
+
+        err_log = []
 
         if cfg.remove_input_table:
             drop_table_DL(new_connection, cfg.input_table_name)  # input table 초기화
@@ -62,8 +65,6 @@ def main(cfg: OmegaConf) -> None:
             print("Program crashed!!!!")
             # logger(date, f"khoa_buoyNtide.py_db connection failed")
             return
-
-        err_log = []
 
         # api, 수치모델 자료 --> input table
         if cfg.do_api_download:
@@ -100,6 +101,8 @@ def main(cfg: OmegaConf) -> None:
         e_l = run_step1_allPort_DL(cfg, dbConnection)
         err_log.extend(e_l)
 
+        # TODO:: dl 기반, 특히 MM을 사용하는 모델 shpa 계산
+        # FIXME: MM을 사용하면 내가 안만든 모듈의 코드를 하나 고쳐야 함.
         # get SHAP results from Step2 and save to the D
         # e_l = shap_to_db(cfg, dbConnection)
         # err_log.extend(e_l)
@@ -283,13 +286,6 @@ def main(cfg: OmegaConf) -> None:
 
 
 if __name__ == "__main__":
-
-    cvs = pd.read_csv("D:/2024/HTY/Data/최종데이터_신한솔/all/[조사원] 인천_조위관측소(DT_0001)_통합_2013_2023.csv", encoding="cp949")
-    cvs.to_csv("D:/2024/HTY/Data/최종데이터_신한솔/all/[조사원] 인천_조위관측소(DT_0001)_통합_2013_2023.csv", encoding="utf-8", index=False)
-    
-
-
-
     root_dir = pathlib.Path(os.path.abspath(".")).parent  # deploy path
     cfg = OmegaConf.load(f"{root_dir}/HTY_deploy/conf/config.yaml")
     cfg.root_dir = root_dir

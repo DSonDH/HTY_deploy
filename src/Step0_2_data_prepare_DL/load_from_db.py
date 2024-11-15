@@ -176,7 +176,8 @@ def load_features_DL(
                     if ft == "wh":  # m to cm
                         khoa_buoy["kma_buoy"] = khoa_buoy["kma_buoy"] * 100
                     items_input_all.append(khoa_buoy)
-                    col_name_all.append(f"KHOA-buoy-{buoy}-{ft}")
+                    buoy_renamed = "".join(buoy.split("_"))
+                    col_name_all.append(f"KHOA-buoy-{buoy_renamed}-{ft}")
 
         elif key == "tide_station":
             # tide_station은 하나씩만 있다는 가정
@@ -184,7 +185,7 @@ def load_features_DL(
                 pgdb, dict_features["tide_station"]
             )
             khoa_tide = khoa_tide[khoa_tide.timestamp <= cfg.str_date_ymdhm]
-            
+
             residual = pd.merge(khoa_tide, khoa_tide_astro, on="timestamp")
             residual["residual"] = residual["khoa_tide"] - residual["khoa_tide_astro"]
             residual.drop(["khoa_tide", "khoa_tide_astro"], axis=1, inplace=True)
@@ -255,33 +256,20 @@ def load_features_DL(
     df_merged.set_index("timestamp", inplace=True)
     df_merged = df_merged.sort_index()
 
+    # TODO:FIXME: 241115기준 사용하는 모델에서 solarRadiation하나씩 남아있어서
+    # 억지로 추가함. ㅠㅠ 나중에 삭제하면 됨
+    # wp도 끼어들어갔네 ㅠㅠㅠ
+    col_rain = df_merged.filter(like="rain").columns
+    assert len(col_rain) == 1, "rain column is not unique!!!"
+    df_merged[col_rain[0].replace("rain", "solarRadiation")] = 0
+    if len(df_merged.filter(like="KHOA-buoy").columns) > 0:
+        col_wh = df_merged.filter(like="KHOA-buoy").filter(like="wh").columns
+        for col_wh_tmp in col_wh:
+            df_merged[col_wh_tmp.replace("wh", "wp")] = 0
+
     # column reorder
     assert set(df_merged.columns) == set(ds_tr.cols_3d), "column mismatch!!!"
     df_merged = df_merged[ds_tr.cols_3d]
-
-    # 풍속 0값 제거
-    for feat in df_merged.filter(like="ws").columns:
-        df_merged.loc[df_merged[feat] == 0, feat] = np.nan
-
-    # wind speed rolling mean 6 hours
-    for col_wind in df_merged.filter(like="ws").columns:
-        df_merged[col_wind] = df_merged[col_wind].replace(-np.inf, np.NaN)
-        df_merged[col_wind] = (
-            df_merged[col_wind].rolling(window=6, min_periods=1).mean()
-        )
-
-    # ap 튀는 값 제거
-    for feat in df_merged.filter(like="ap").columns:
-        df_merged.loc[df_merged[feat].diff().abs() >= 20, feat] = np.nan
-
-    # wh 0값 제거
-    for feat in df_merged.filter(like="wh").columns:
-        df_merged.loc[df_merged[feat] == 0, feat] = np.nan
-
-    # 전후 3시간 선형보간
-    df_merged = df_merged.interpolate(
-        method="linear", limit_direction="both", axis=0, limit=3
-    )
 
     # ML은 lagging 수동으로 만들어줘서 넣엇으나, DL은 lagging을 모델전처리에서 작업하므로 생략
     return df_merged, astro_future

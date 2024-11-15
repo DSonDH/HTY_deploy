@@ -77,6 +77,7 @@ def generate_csv_kma_asos_DL(
                 freq=cfg.granularity,
             )
             df = pd.DataFrame(index=indices)
+            df.index.name = "YYMMDDHHMI"
             df["STN"] = rain_code
             df["RN"] = -np.inf
 

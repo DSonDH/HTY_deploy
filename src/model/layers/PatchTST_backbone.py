@@ -156,14 +156,37 @@ class PatchTST_backbone(nn.Module):
         # TODO:FIXME: 가장 단순한 missing modal 채우는 방법
         # batchsize별로 for loop 돌게되서 느려질거같음...
         # 전부 다 결측인 경우는 이 방법으로는 대체할 수 없음.
+        # TODO:FIXME: 이렇게하지말고 최소한 linear layer하나라도 추가해서 할껄...
+        # 어차피 0인건 무시하고 합쳐질텐데...
+        # 부장님이 openai에서 만든 clip (image + text) 방법을 추천했지만, 이런
+        # 멀티모달 결측대체를 직접 건드린건진 확인 필요함. 뇌피셜로 될거같다고 하신듯.
         if self.fill_missing_modal:
-            for i in range(z.shape[0]):
-                is_paired = accessory["pairs"][i]
-                num_paired = is_paired.sum()
-                if num_paired < self.n_vars and num_paired > 0:
-                    dummy = torch.mean(z[i, is_paired, ...], dim=0, keepdim=False)
-                    z[i, ~is_paired, ...] = dummy
-        
+            if hasattr(self, "shap_skip_missing") and self.shap_skip_missing:
+                pass
+            else:
+                for i in range(z.shape[0]):
+                    is_paired = accessory["pairs"][i]
+                    num_paired = is_paired.sum()
+
+                    if num_paired < self.n_vars and num_paired > 0:
+                        dummy = torch.mean(z[i, is_paired, ...], dim=0, keepdim=False)
+                        z[i, ~is_paired, ...] = dummy
+
+                        # 241113. SHAP을 수정해서 MM모델에서 구현할려고 했더니
+                        # 이런 에러가 나옴. SHAP없이 학습할 때는 잘만 돌아갔었음.
+                        #
+                        # FIXME: shap value for MM model에서
+                        # gradient가 이런 경우에 끊겨서? grad_fn가 매칭이안되서?
+                        # RuntimeError가 생기는듯함. 이를 어떻게 해결하는게 좋을까?
+
+                        # Output 0 of SelectBackward0 is a view and is being modified inplace.
+                        # This view was created inside a custom Function
+                        # (or because an input was returned as-is) and the autograd
+                        # logic to handle view+inplace would override the custom
+                        # backward associated with the custom Function, leading to
+                        # incorrect gradients. This behavior is forbidden. You can
+                        # fix this by cloning the output of the custom Function.
+
         z = self.head(z)
         # SSL이면 z: [bs x patch_num x nvars x patch_len]
         # SSL이 아니면 z: [bs x nvars x target_window]

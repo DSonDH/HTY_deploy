@@ -25,15 +25,12 @@ def generate_csv_khoa_buoyNtide_DL(
     """
     # obsWaveHight
     prefix = f"http://www.khoa.go.kr/api/oceangrid/obsWaveHight/search.do?ServiceKey={service_keys[0]}&ObsCode="
+    
     targets = []
-    for site in cfg.stations:
-        targets.extend(cfg.data_resources[site]["khoa_buoyNtide"])
-    targets = [item for item in targets if item is not None]
-    stations = [
-        site
-        for site in cfg.stations
-        if len(cfg.data_resources[site]["khoa_buoyNtide"]) > 0
-    ]
+    for station in cfg.stations:
+        if len(cfg.data_resources[station]["khoa_buoyNtide"]) > 0:
+            for target in cfg.data_resources[station]["khoa_buoyNtide"]:
+                targets.append((station, target))
 
     # api로 에러없이 자료 받았지만 시간이 비어있는 경우가 있었음
     # 아래 두 변수는 빈 시간체크하려는 변수. TODO: 다른 이유로 시간이 비어있었을지도?
@@ -53,7 +50,7 @@ def generate_csv_khoa_buoyNtide_DL(
     # 과거자료 비는게 있어서
     days = sorted(cfg.dates_lagging + [cfg.str_date_ymdhm])
 
-    for station, target in zip(stations, targets):
+    for station, target in targets:
         # 한 지점에서 여러 날 수집
         # 일단위로 입력해야함.
         urls = [f"{prefix}{target}&Date={day[:-4]}&ResultType=json" for day in days]
@@ -78,11 +75,11 @@ def generate_csv_khoa_buoyNtide_DL(
 
                 if oWH["khoa_wh"].isna().any():
                     oWH["khoa_wh"].fillna(-np.inf, inplace=True)
-                    print(f"khoa_buoyNtide.py_{station} wave height api 일부 결측")
+                    print(f"khoa_buoyNtide.py_{station}_{target} wave height api 일부 결측")
 
             except KeyError:
                 print(
-                    f"Error @ khoa_buoyNtide.py {station} wave height api : {content['result']}"
+                    f"Error @ khoa_buoyNtide.py {station}_{target} wave height api : {content['result']}"
                 )
                 indices = pd.date_range(
                     # hour는 없어야함
@@ -128,7 +125,7 @@ def generate_csv_khoa_buoyNtide_DL(
 
     # tidalBuWind
     prefix = f"http://www.khoa.go.kr/api/oceangrid/tidalBuWind/search.do?ServiceKey={service_keys[0]}&ObsCode="
-    for station, target in zip(stations, targets):
+    for station, target in targets:
         # 한 지점에서 여러 날 수집
         urls = [f"{prefix}{target}&Date={day[:-4]}&ResultType=json" for day in days]
         tWSs = []
@@ -202,7 +199,7 @@ def generate_csv_khoa_buoyNtide_DL(
 
     # AP
     prefix = f"http://www.khoa.go.kr/api/oceangrid/tidalBuAirPres/search.do?ServiceKey={service_keys[0]}&ObsCode="
-    for station, target in zip(stations, targets):
+    for station, target in targets:
         # 한 지점에서 여러 날 수집
         urls = [f"{prefix}{target}&Date={day[:-4]}&ResultType=json" for day in days]
         tAPs = []
@@ -280,7 +277,11 @@ def generate_csv_khoa_buoyNtide_DL(
 
     # tideObs
     prefix = f"http://www.khoa.go.kr/api/oceangrid/tideObs/search.do?ServiceKey={service_keys[1]}&ObsCode="
-    targets = [cfg.data_resources[site]["tide_station"] for site in cfg.stations]
+    targets = []
+    for site in cfg.stations:
+        assert len([cfg.data_resources[site]["tide_station"]]) == 1
+        targets.append(cfg.data_resources[site]["tide_station"])
+
     for code in targets:
         assert code is not None, "tide station must be designated!"
     stations = [
@@ -364,6 +365,7 @@ def generate_csv_khoa_buoyNtide_DL(
 
     # tideObsPre
     prefix = f"http://www.khoa.go.kr/api/oceangrid/tideObsPre/search.do?ServiceKey={service_keys[1]}&ObsCode="
+    # 위에서 assert로 검사했으므로 여기선 생략
     targets = [cfg.data_resources[site]["tide_station"] for site in cfg.stations]
     for code in targets:
         assert code is not None, "tide station must be designated!"

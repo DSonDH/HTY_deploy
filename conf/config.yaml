@@ -2,13 +2,14 @@
 # model 관련 설정, tuning 범위 설정 : 별도의 모델별 config에서 설정하고 나중에 합침.
 
 is_fieldWork: false  # FIXME: 내부적으로 결과 뽑으려면 false로 설정
-run_DL: true  # FIXME:
-run_DL_MM: false  # FIXME:
+run_DL: true 
+fill_missing_modal: true  # FIXME:
 # toi: 202409300000
 # toi: range(202407010000,202407310000,1D) # FIXME:
 # toi: range(202408010000,202408310000,1D) # FIXME:
 # toi: range(202409010000,202409300000,1D) # FIXME:
-toi: range(202410010000,202410210000,1D) # FIXME:
+# toi: range(202410010000,202410210000,1D) # FIXME:
+toi: range(202407010000,202409300000,1D) # FIXME:
 
 
 do_api_download: true  # FIXME: toi설정한 기간 자료 받았고, db table삭제를 안했으면 false로 설정
@@ -16,8 +17,15 @@ remove_input_table: true  # FIXME: bug log추적을위해서 안지우는게 좋
 remove_output_table: true  # FIXME: bug log추적을위해서 안지우는게 좋을듯
 
 station_list:  # FIXME:
-  fieldWork: [incheon]
-  non_fieldWork: [incheon, janghang, tongyeong] # incheon, janghang, tongyeong
+  fieldWork: [Incheon]
+  non_fieldWork: [
+    Incheon, Janghang, Tongyeong,
+    Yeonggwang, Mokpo, 
+    Jindo, Wando, 
+    Yeosu, Sokcho, 
+    Busan, Jeju, 
+    Seongsanpo, Seogwipo, 
+    ] # Incheon, Janghang, Tongyeong
 
 #TODO =========================================================================
 #TODO =========================================================================
@@ -38,7 +46,7 @@ pred_horizon:
   DL: 48
 
 
-pred_features: [ap, ws, wh , residual,] # ap, ws, wh , residual  # wp, 
+pred_features: [ap, ws, wh , residual,] # ap, ws, wh , residual  # wp, TODO: 안쓰면 지우기?
 input_features: [ap, ws, wh , residual, rain, solarRadiation, riverHeight]
 input_feature_kor: [기압, 풍속, 파고, 조위잔차, 강수량, 일사량, 강수위]
 
@@ -53,9 +61,9 @@ is_regressor: true
 
 lat_lon_dict: 
   east_namhae: 34.222, 128.419 #제주
-  incheon: 37.24, 126.02 #대전
-  janghang: 36.25, 125.75 #대전
-  tongyeong: 34.77, 128.9 #부산
+  Incheon: 37.24, 126.02 #대전
+  Janghang: 36.25, 125.75 #대전
+  Tongyeong: 34.77, 128.9 #부산
 
 user : cmk
 password : ust21
@@ -84,36 +92,100 @@ service_keys:
 
 # FIXME: !!!!!
 data_resources:
-  # resample앞에서 하는거 (api원본 간격 훼손)없애고 
-  # 나중에 일괄로 config에 적힌 granularity대로 resample, 
-  # interpolation 적용하기
-  
-  # oWH = oWH.resample(rule=cfg.granularity).last()
-  # oWH = oWH.interpolate(method="linear")
-
-
+  # 조위관측소: 1분간격, 해양관측부이: 10분간격
+  # 해양기상부이: 30분 간격
+  # 종관기상관측소: 1시간 간격
+  # 홍수통제소: 1시간 간격
   Incheon: 
-    # 조위관측소: 1분간격, 해양관측부이: 10분간격
-    # 해양기상부이: 30분 간격
-    # 종관기상관측소: 1시간 간격
-    # 홍수통제소: 1시간 간격
+    kma_buoy: [22101, 22108, 22102]  # 덕적도, 외연도, 칠발도
+    kma_asos_rain: [112]  # 인천
+    river: []
     khoa_buoyNtide: []
     tide_station: DT_0001  # 인천
-    kma_buoy: [22101, 22108]  # 덕적도, 외연도
-    kma_asos_rain: [201, 112]  # 강화, 인천
-    river: []
+
   Janghang:
+    kma_buoy: [22108, 22102]  # 외연도, 칠발도
+    kma_asos_rain: [140]  # 군산
+    river: [3014690, 3014650]  # 금강하구둑(내)-3014690, 부여군(입포리)-3014650
     khoa_buoyNtide: []
     tide_station: DT_0024  # 장항
-    kma_buoy: [22108, 22102]  # 외연도, 칠발도
-    kma_asos_rain: [243, 245]  # 부안, 정읍
-    river: [3014670, 3012662]  # 서천군(옥포리)-3014670 청양군(백제보상)-3012662
+
   Tongyeong:
-    khoa_buoyNtide: [KG_0025]
-    tide_station: DT_0014  # 통영
     kma_buoy: [22103, 22104]  # 거문도, 거제도
-    kma_asos_rain: [294, 162]  # 거제, 통영
+    kma_asos_rain: [162]  # 통영
     river: []
+    khoa_buoyNtide: [KG_0025]  # 남해동부
+    tide_station: DT_0014  # 통영
+
+  Yeonggwang:
+    kma_buoy: [22107, 22102]  # 마라도, 칠발도
+    kma_asos_rain: [252]  # 영광군
+    river: []
+    khoa_buoyNtide: []
+    tide_station: DT_0003  # 영광
+
+  Mokpo:
+    kma_buoy: [22103, 22107]  # 거문도, 마라도
+    kma_asos_rain: [165]  # 목포
+    river: [5008690, 5004698]  # 하구언(내)-5008690, 죽산보(하류)-5004698
+    khoa_buoyNtide: []
+    tide_station: DT_0007  # 목포
+
+  Jindo:
+    kma_buoy: [22107, 22102]  # 마라도, 칠발도
+    kma_asos_rain: [175]  # 진도
+    river: []
+    khoa_buoyNtide: []
+    tide_station: DT_0028  # 진도
+
+  Wando:
+    kma_buoy: [22103, 22107]  # 거문도, 마라도
+    kma_asos_rain: [170]  # 완도
+    river: []
+    khoa_buoyNtide: []
+    tide_station: DT_0027  # 완도
+
+  Yeosu:
+    kma_buoy: [22103, 22107]  # 거문도, 마라도
+    kma_asos_rain: [168]  # 여수
+    river: []
+    khoa_buoyNtide: [KG_0025]  # 남해동부
+    tide_station: DT_0016  # 여수
+
+  Busan:
+    kma_buoy: [22104]  # 거제도
+    kma_asos_rain: [159]  # 부산
+    river: []
+    khoa_buoyNtide: [KG_0025, TW_0062]  # 남해동부, 해운대해수욕장
+    tide_station: DT_0005  # 부산
+
+  Sokcho:
+    kma_buoy: [22105, 21229, 22106]  # 동해, 울릉도, 포항
+    kma_asos_rain: [90]  # 속초
+    river: []
+    khoa_buoyNtide: []
+    tide_station: DT_0012  # 속초
+
+  Jeju:
+    kma_buoy: [22107]  # 마라도
+    kma_asos_rain: [184]  # 제주
+    river: []
+    khoa_buoyNtide: []
+    tide_station: DT_0004  # 제주
+
+  Seongsanpo:
+    kma_buoy: [22107]  # 마라도
+    kma_asos_rain: [188]  # 성산
+    river: []
+    khoa_buoyNtide: []
+    tide_station: DT_0022  # 성산포
+
+  Seogwipo:
+    kma_buoy: [22107]  # 마라도
+    kma_asos_rain: [189]  # 서귀포
+    river: []
+    khoa_buoyNtide: []
+    tide_station: DT_0010  # 서귀포
 
 khoa_buoy_features: [ws, ap, wh]
 kma_buoy_features: [ws, ap, wh]
@@ -130,10 +202,67 @@ typhoon_columns: [
 ]
 typhoon_col_typ_data: [0, 3, 4, 6, 7, 8, 11, 12]
 
-lat_lon:
-  Incheon: [37.451, 126.592]
-  Janghang: [36.006, 126.687] 
-  Tongyeong: [34.827, 128.434]
+LAT_LON_DICT_tideObservatory :
+    DT_0063: [35.024, 128.81]  # 가덕도, 2024-09-03 18:56:00
+    DT_0032: [37.731, 126.522]  # 강화대교, 2024-09-03 18:56:00
+    DT_0031: [34.028, 127.308]  # 거문도, 2024-09-03 18:56:00
+    DT_0029: [34.801, 128.699]  # 거제도, 2024-09-03 18:55:00
+    DT_0026: [34.481, 127.342]  # 고흥발포, 2024-09-03 18:56:00
+    DT_0049: [34.903, 127.754]  # 광양, 2024-09-03 18:56:00
+    DT_0042: [34.704, 128.306]  # 교본초, 2024-09-03 18:55:00
+    DT_0018: [35.975, 126.563]  # 군산, 2024-09-03 18:55:00
+    DT_0017: [37.007, 126.352]  # 대산, 2024-09-03 18:56:00
+    DT_0065: [37.226, 126.156]  # 덕적도, 2024-09-03 18:56:00
+    DT_0057: [37.494, 129.143]  # 동해항, 2024-09-03 18:56:00
+    DT_0062: [35.197, 128.576]  # 마산, 2024-09-03 18:56:00
+    DT_0023: [33.214, 126.251]  # 모슬포, 2024-09-03 18:55:00
+    DT_0007: [34.779, 126.375]  # 목포, 2024-09-03 18:55:00 TODO:
+    DT_0006: [37.55, 129.116]  # 묵호, 2024-09-03 18:55:00
+    DT_0025: [36.406, 126.486]  # 보령, 2024-09-03 18:55:00
+    DT_0041: [34.098, 126.168]  # 복사초, 2024-09-03 18:56:00
+    DT_0005: [35.096, 129.035]  # 부산, 2024-09-03 18:54:00 TODO:
+    DT_0056: [35.077, 128.784]  # 부산항신항, 2024-09-03 18:56:00
+    DT_0061: [34.924, 128.069]  # 삼천포, 2024-09-03 18:56:00
+    DT_0094: [34.251, 125.915]  # 서거차도, 2024-09-03 18:56:00
+    DT_0010: [33.24, 126.561]  # 서귀포, 2024-09-03 18:55:00 TODO:
+    DT_0051: [36.128, 126.495]  # 서천마량, 2024-09-03 18:56:00
+    DT_0022: [33.474, 126.927]  # 성산포, 2024-09-03 18:55:00 TODO:
+    DT_0093: [37.373, 126.44]  # 소무의도, 2024-09-03 18:56:00
+    DT_0012: [38.207, 128.594]  # 속초, 2024-09-03 18:56:00 TODO:
+    IE_0061: [33.941, 124.592]  # 신안가거초, 2024-09-03 18:43:00
+    DT_0008: [37.192, 126.647]  # 안산, 2024-09-03 18:55:00
+    DT_0067: [36.674, 126.129]  # 안흥, 2024-09-03 18:56:00
+    DT_0037: [36.117, 125.984]  # 어청도, 2024-09-03 18:56:00
+    DT_0016: [34.747, 127.765]  # 여수, 2024-09-03 18:55:00 TODO:
+    DT_0092: [34.661, 127.469]  # 여호항, 2024-09-03 18:56:00
+    DT_0003: [35.426, 126.42]  # 영광, 2024-09-03 18:55:00 TODO:
+    DT_0044: [37.545, 126.584]  # 영종대교, 2024-09-03 18:56:00
+    DT_0043: [37.238, 126.428]  # 영흥도, 2024-09-03 18:56:00
+    IE_0062: [37.423, 124.738]  # 옹진소청초, 2024-09-03 18:43:00
+    DT_0027: [34.315, 126.759]  # 완도, 2024-09-03 18:56:00 TODO:
+    DT_0039: [36.719, 129.732]  # 왕돌초, 2024-09-03 18:55:00
+    DT_0013: [37.491, 130.913]  # 울릉도, 2024-09-03 18:55:00
+    DT_0130: [37.495, 130.912]  # 울릉도, 2023-10-19 15:39:00
+    DT_0020: [35.501, 129.387]  # 울산, 2024-09-03 18:55:00
+    DT_0068: [35.618, 126.301]  # 위도, 2024-09-03 18:55:00
+    IE_0060: [32.122, 125.182]  # 이어도, 2024-09-03 18:54:00
+    DT_0001: [37.451, 126.592]  # 인천, 2024-09-03 18:55:00 FIXME:
+    DT_0052: [37.338, 126.586]  # 인천송도, 2024-09-03 18:56:00
+    DT_0024: [36.006, 126.687]  # 장항, 2024-09-03 18:56:00 FIXME:
+    DT_0004: [33.527, 126.543]  # 제주, 2024-09-03 18:55:00 TODO:
+    DT_0028: [34.377, 126.308]  # 진도, 2024-09-03 18:56:00 TODO:
+    DT_0021: [33.961, 126.3]  # 추자도, 2024-09-03 18:55:00
+    DT_0050: [36.913, 126.238]  # 태안, 2024-09-03 18:56:00
+    DT_0014: [34.827, 128.434]  # 통영, 2024-09-03 18:55:00 FIXME:
+    DT_0002: [36.966, 126.822]  # 평택, 2024-09-03 18:55:00
+    DT_0091: [36.051, 129.376]  # 포항, 2024-09-03 18:56:00
+    DT_0902: [36.003, 129.413]  # 포항시청_냉천항만교(수위), 2024-09-03 18:56:00
+    DT_0066: [35.167, 126.359]  # 향화도, 2024-09-03 18:56:00
+    DT_0011: [36.677, 129.453]  # 후포, 2024-09-03 18:55:00
+    DT_0035: [34.684, 125.435]  # 흑산도, 2024-09-03 18:56:00
+
+# code_name = khoa_tideObs_kr2code[kr_name]
+# LAT_LON_DICT_tideObservatory[code_name],
 
 numerical_model:
   ws: wrf
