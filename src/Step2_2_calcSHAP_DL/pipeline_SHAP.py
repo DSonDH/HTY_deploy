@@ -27,6 +27,7 @@ if __name__ == "__main__":
     ]
     # os.environ["CUDA_VISIBLE_DEVICES"] = '3'
     device = "cpu"  # torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    #     # TODO:FIXME: shap_rain을 계산에서 뺐음. 올해는 다시 집어넣기
 
     # Analyze test results for each site
     for site in sites:

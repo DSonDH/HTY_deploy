@@ -290,7 +290,9 @@ def generate_csv_khoa_buoyNtide_DL(
         if cfg.data_resources[site]["tide_station"] is not None
     ]
     # 가정: 1 station에서 1개 target만 수집
-
+    # tideObs랑 tidePred랑 예측시간 길이만큼 수집을 해야할거같은데
+    # 둘이 묶어서 수정할 수 있나?
+    days = sorted(cfg.dates_lagging + [cfg.str_date_ymdhm] + cfg.dates_pred)
     for station, target in zip(stations, targets):
         # 한 지점에서 여러 날 수집
         urls = [f"{prefix}{target}&Date={day[:-4]}&ResultType=json" for day in days]
@@ -378,7 +380,6 @@ def generate_csv_khoa_buoyNtide_DL(
 
     # 다음날 00시 포함하려면 lagging 기간 + 1일(오늘)것 해야함.
     # 예측조위는 미래것도 가져와야함
-    days = sorted(cfg.dates_lagging + [cfg.str_date_ymdhm] + cfg.dates_pred)
     for station, target in zip(stations, targets):
         # 한 지점에서 여러 날 수집
         urls = [f"{prefix}{target}&Date={day[:-4]}&ResultType=json" for day in days]

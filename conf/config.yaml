@@ -20,11 +20,11 @@ station_list:  # FIXME:
   fieldWork: [Incheon]
   non_fieldWork: [
     Incheon, Janghang, Tongyeong,
-    Yeonggwang, Mokpo, 
-    Jindo, Wando, 
-    Yeosu, Sokcho, 
-    Busan, Jeju, 
-    Seongsanpo, Seogwipo, 
+    # Yeonggwang, Mokpo, 
+    # Jindo, Wando, 
+    # Yeosu, Sokcho, 
+    # Busan, Jeju, 
+    # Seongsanpo, Seogwipo, 
     ] # Incheon, Janghang, Tongyeong
 
 #TODO =========================================================================

@@ -101,33 +101,32 @@ def main(cfg: OmegaConf) -> None:
         e_l = run_step1_allPort_DL(cfg, dbConnection)
         err_log.extend(e_l)
 
-        # TODO:: dl 기반, 특히 MM을 사용하는 모델 shpa 계산
+        # TODO:: dl 기반, 특히 MM기법을 사용하는 모델 shap 계산
         # FIXME: MM을 사용하면 내가 안만든 모듈의 코드를 하나 고쳐야 함.
         # get SHAP results from Step2 and save to the D
         # e_l = shap_to_db(cfg, dbConnection)
         # err_log.extend(e_l)
 
-    else:
-        # 전날 input, output table 초기화
-        if cfg.remove_input_table:
-            drop_table1_ML()  # input table 초기화
+    # else:
+    #     # 전날 input, output table 초기화
+    #     if cfg.remove_input_table:
+    #         drop_table1_ML()  # input table 초기화
 
-        if cfg.remove_output_table:
-            drop_table2_ML()  # output table 초기화
+    #     if cfg.remove_output_table:
+    #         drop_table2_ML()  # output table 초기화
 
-        # api, 수치모델 자료 --> input table
-        if cfg.do_api_download:
-            generate_all_data_ML(cfg)
+    #     # api, 수치모델 자료 --> input table
+    #     if cfg.do_api_download:
+    #         generate_all_data_ML(cfg)
 
-        # make model input from db
-        load_from_db_ML(cfg)
+    #     # make model input from db
+    #     load_from_db_ML(cfg)
 
-        # get TWH prediction results from Step1
-        run_step1_allPort_ML(cfg)
+    #     # get TWH prediction results from Step1
+    #     run_step1_allPort_ML(cfg)
 
-        # get SHAP results from Step2 and save to the D
-        # shap_to_db(cfg)
-        # TODO:FIXME: shap_rain을 계산에서 뺐음. 올해는 다시 집어넣기
+    #     # get SHAP results from Step2 and save to the D
+    #     # shap_to_db(cfg)
 
     pgdb = psycopg2.connect(
         database=cfg.dbname,
@@ -156,9 +155,9 @@ def main(cfg: OmegaConf) -> None:
         )
 
         datetime_past = datetime - pd.Timedelta(cfg.granularity) * lagging_points
-        idx_time_past_24Hfuture = pd.date_range(
+        idx_time_past2future = pd.date_range(
             datetime_past,
-            cfg.dates_pred[0],
+            cfg.dates_pred[pred_horizontal - 1],
             freq=cfg.granularity,
             inclusive="both",
         )
@@ -168,9 +167,10 @@ def main(cfg: OmegaConf) -> None:
 
         # 실측조위
         tide_obs = get_value_from_db(pgdb, "twh_input", "source='khoa_tide'", post_id)
+        tide_obs = tide_obs.reindex(idx_time_past2future)
         tide_obs = tide_obs.loc[
-            idx_time_past_24Hfuture
-        ].drop_duplicates()  # 과거~현재 자료
+            idx_time_past2future
+        ].drop_duplicates()
 
         tide_obs = tide_obs.loc[~tide_obs.index.duplicated(keep="last")]
         # !!! keep last해야지 마지막에 제대로 수정한 값을 가져올 수 있음
