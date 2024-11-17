@@ -169,3 +169,33 @@ if __name__ == "__main__":
             plt.tight_layout()
             plt.savefig(img_filename)
             plt.close()
+
+        # Save RMSE results
+        avg_rmse_astro = np.mean([rmse_results[station][f"{month}월"]["rmse_astro"] for month in months])
+        avg_rmse_ai = np.mean([rmse_results[station][f"{month}월"]["rmse_ai"] for month in months])
+        avg_rmse_all4land = np.mean([rmse_results[station][f"{month}월"]["rmse_all4land"] for month in months])
+
+        rmse_results[station]["avg_rmse"] = {
+            "avg_rmse_astro": avg_rmse_astro,
+            "avg_rmse_ai": avg_rmse_ai,
+            "avg_rmse_all4land": avg_rmse_all4land,
+        }
+
+
+    # Reformat rmse_results to match the desired structure
+    reformatted_results = {}
+    for station, results in rmse_results.items():
+        reformatted_results[f"{station}_avg"] = {
+            "astro": results["avg_rmse"]["avg_rmse_astro"],
+            "ai": results["avg_rmse"]["avg_rmse_ai"],
+            "all4land": results["avg_rmse"]["avg_rmse_all4land"],
+        }
+        for month in months:
+            reformatted_results[f"{station}_{month}월"] = {
+                "astro": results[f"{month}월"]["rmse_astro"],
+                "ai": results[f"{month}월"]["rmse_ai"],
+                "all4land": results[f"{month}월"]["rmse_all4land"],
+            }
+
+    rmse_results_df = pd.DataFrame(reformatted_results).T
+    rmse_results_df.to_csv("save/miscellaneous/rmse_results_obs_AI_all4land.csv")
