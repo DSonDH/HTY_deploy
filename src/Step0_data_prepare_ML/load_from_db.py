@@ -181,7 +181,7 @@ def load_features(cfg: OmegaConf, station: str):
             [kma_buoy_22108_ws, kma_buoy_22108_ap, kma_buoy_22108_wh],
         )
         # print(kma_buoy2)
-    elif station == "janghang":
+    elif station == "Janghang":
         kma_asos = pd.read_sql(
             "select timestamp, value from twh_input where source='kma_asos' and obs_post_id='243'",
             pgdb,
@@ -326,7 +326,7 @@ def load_features(cfg: OmegaConf, station: str):
             lambda left, right: pd.merge(left, right, on=["timestamp"], how="outer"),
             [kma_buoy_22102_ws, kma_buoy_22102_ap, kma_buoy_22102_wh],
         )
-    elif station == "tongyeong":
+    elif station == "Tongyeong":
         kma_asos = pd.read_sql(
             "select timestamp, value from twh_input where source='kma_asos' and obs_post_id='294'",
             pgdb,
@@ -490,9 +490,9 @@ def load_features(cfg: OmegaConf, station: str):
     # kma_typhoon =pd.read_sql(f"select timestamp, typhoon_ws_0, typhoon_ws_12, typhoon_ws_24, typhoon_ap_0, typhoon_ap_12, typhoon_ap_24 from twh_inputs where source='kma_typhoon' and site='{station}'",pgdb)
     if station == "Incheon":
         post_id = "DT_0001"
-    elif station == "janghang":
+    elif station == "Janghang":
         post_id = "DT_0024"
-    elif station == "tongyeong":
+    elif station == "Tongyeong":
         post_id = "DT_0014"
 
     kma_typhoon_ws_0 = pd.read_sql(
@@ -570,7 +570,7 @@ def load_features(cfg: OmegaConf, station: str):
             ]
         ]
 
-    elif station == "janghang":
+    elif station == "Janghang":
         river1 = pd.read_sql(
             "select timestamp, value from twh_input where source='hrfco_river' and obs_post_id='3014670'",
             pgdb,
@@ -611,7 +611,7 @@ def load_features(cfg: OmegaConf, station: str):
             ]
         ]
         #
-    elif station == "tongyeong":
+    elif station == "Tongyeong":
         df["river1"] = 0
         ap_khoa = pd.read_sql(
             "select timestamp, value from twh_input where source='khoa_ap' and obs_post_id='KG_0025'",
@@ -999,7 +999,7 @@ def load_features(cfg: OmegaConf, station: str):
         result["timestamp"] = result["timestamp"] + timeDelta
         result = result.set_index("timestamp")
         return result
-    elif station == "janghang":
+    elif station == "Janghang":
         result_0 = df.loc[
             index - 6,
             [
@@ -1264,7 +1264,7 @@ def load_features(cfg: OmegaConf, station: str):
         result["timestamp"] = result["timestamp"] + timeDelta
         result = result.set_index("timestamp")
         return result
-    elif station == "tongyeong":
+    elif station == "Tongyeong":
         result_0 = df.loc[
             index - 6,
             [
@@ -1596,7 +1596,8 @@ def load_astro(cfg: OmegaConf, station):
         ].tolist()[0]
         end_index = astro.index[astro["timestamp"].str.startswith(end_date)].tolist()[0]
         astro = astro.iloc[start_index : end_index + 1]
-    if station == "janghang":
+
+    if station == "Janghang":
         astro = pd.read_sql(
             "select timestamp, value from twh_input where source='khoa_tide_astro' and obs_post_id='DT_0024'",
             pgdb,
@@ -1608,7 +1609,8 @@ def load_astro(cfg: OmegaConf, station):
         ].tolist()[0]
         end_index = astro.index[astro["timestamp"].str.startswith(end_date)].tolist()[0]
         astro = astro.iloc[start_index : end_index + 1]
-    if station == "tongyeong":
+
+    if station == "Tongyeong":
         astro = pd.read_sql(
             "select timestamp, value from twh_input where source='khoa_tide_astro' and obs_post_id='DT_0014'",
             pgdb,
@@ -1622,6 +1624,7 @@ def load_astro(cfg: OmegaConf, station):
         astro = astro.iloc[start_index : end_index + 1]
     astro = astro.reset_index(drop=True)
     # print(astro)
+
     return astro
 
 
@@ -1634,7 +1637,7 @@ def load_from_db_ML(cfg: OmegaConf):
     if os.path.isdir(meta_path) == False:
         os.makedirs(meta_path)
 
-    sts = ["incheon", "tongyeong", "janghang"]
+    sts = ["Incheon", "Janghang", "Tongyeong"]
     for st in sts:
         result = load_features(cfg, st)
         # print(result)

@@ -2,8 +2,8 @@
 # model 관련 설정, tuning 범위 설정 : 별도의 모델별 config에서 설정하고 나중에 합침.
 
 is_fieldWork: false  # FIXME: 내부적으로 결과 뽑으려면 false로 설정
-run_DL: true 
-fill_missing_modal: true  # FIXME:
+run_DL: false
+fill_missing_modal: false  # FIXME:
 # toi: 202409300000
 # toi: range(202407010000,202407310000,1D) # FIXME:
 # toi: range(202408010000,202408310000,1D) # FIXME:

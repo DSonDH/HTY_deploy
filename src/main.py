@@ -45,7 +45,7 @@ def main(cfg: OmegaConf) -> None:
         # 전날 input, output table 초기화
         new_connection = f"dbname={cfg.dbname} user={cfg.user} host={cfg.host} password={cfg.password} port={cfg.port}"
         cfg.new_connection = new_connection
-
+        save_prefix = ""  # "_DL"
         err_log = []
 
         if cfg.remove_input_table:
@@ -107,26 +107,29 @@ def main(cfg: OmegaConf) -> None:
         # e_l = shap_to_db(cfg, dbConnection)
         # err_log.extend(e_l)
 
-    # else:
-    #     # 전날 input, output table 초기화
-    #     if cfg.remove_input_table:
-    #         drop_table1_ML()  # input table 초기화
+    else:
+        err_log = []
+        save_prefix = "_ML"
 
-    #     if cfg.remove_output_table:
-    #         drop_table2_ML()  # output table 초기화
+        # 전날 input, output table 초기화
+        if cfg.remove_input_table:
+            drop_table1_ML()  # input table 초기화
 
-    #     # api, 수치모델 자료 --> input table
-    #     if cfg.do_api_download:
-    #         generate_all_data_ML(cfg)
+        if cfg.remove_output_table:
+            drop_table2_ML()  # output table 초기화
 
-    #     # make model input from db
-    #     load_from_db_ML(cfg)
+        # api, 수치모델 자료 --> input table
+        if cfg.do_api_download:
+            generate_all_data_ML(cfg)
 
-    #     # get TWH prediction results from Step1
-    #     run_step1_allPort_ML(cfg)
+        # make model input from db
+        load_from_db_ML(cfg)
 
-    #     # get SHAP results from Step2 and save to the D
-    #     # shap_to_db(cfg)
+        # get TWH prediction results from Step1
+        run_step1_allPort_ML(cfg)
+
+        # get SHAP results from Step2 and save to the D
+        # shap_to_db(cfg)
 
     pgdb = psycopg2.connect(
         database=cfg.dbname,
@@ -168,9 +171,7 @@ def main(cfg: OmegaConf) -> None:
         # 실측조위
         tide_obs = get_value_from_db(pgdb, "twh_input", "source='khoa_tide'", post_id)
         tide_obs = tide_obs.reindex(idx_time_past2future)
-        tide_obs = tide_obs.loc[
-            idx_time_past2future
-        ].drop_duplicates()
+        tide_obs = tide_obs.loc[idx_time_past2future].drop_duplicates()
 
         tide_obs = tide_obs.loc[~tide_obs.index.duplicated(keep="last")]
         # !!! keep last해야지 마지막에 제대로 수정한 값을 가져올 수 있음
@@ -202,8 +203,10 @@ def main(cfg: OmegaConf) -> None:
 
         if not cfg.is_fieldWork:
             # csv update (덮어쓰기)
-            if os.path.exists(f"save/output/{st}.csv"):
-                df_origin = pd.read_csv(f"save/output/{st}.csv", index_col="timestamp")
+            if os.path.exists(f"save/output/{st}{save_prefix}.csv"):
+                df_origin = pd.read_csv(
+                    f"save/output/{st}{save_prefix}.csv", index_col="timestamp"
+                )
                 df_origin.index = pd.to_datetime(df_origin.index)
 
                 for idx in df_new.index:
@@ -218,20 +221,20 @@ def main(cfg: OmegaConf) -> None:
 
             df_origin.tide_AI = df_origin.tide_AI.round(1)
             df_origin.tide_astro = df_origin.tide_astro.round(1)
-            save_path = f"save/output"
+            dir_path = f"save/output"
         else:
             df_origin = df_new.copy(deep=True)
             df_origin.tide_AI = df_origin.tide_AI.round(0)
             df_origin.tide_AI = df_origin.tide_AI.astype(pd.Int32Dtype())
-            save_path = f"save/output/{cfg.str_date_ymdhm}"
+            dir_path = f"save/output/{cfg.str_date_ymdhm}"
 
-        if not os.path.exists(save_path):
-            os.makedirs(save_path)
+        if not os.path.exists(dir_path):
+            os.makedirs(dir_path)
 
         df_origin.sort_index(inplace=True)
         df_origin.reset_index(inplace=True)
         df_origin.rename(columns={"index": "timestamp"}, inplace=True)
-        df_origin.to_csv(f"{save_path}/{st}.csv", index=False)
+        df_origin.to_csv(f"{dir_path}/{st}{save_prefix}.csv", index=False)
 
         # ========== 복합재난 db에 총해수위 예측 결과 저장 ==========
         if cfg.is_fieldWork:
@@ -359,6 +362,10 @@ if __name__ == "__main__":
                 _date = current_time + pd.Timedelta(j, unit="D")
                 dates_pred.append(_date.strftime("%Y%m%d%H%M"))
             cfg.dates_pred = dates_pred
+        else:
+            cfg.dates_pred = [
+                (current_time + pd.Timedelta(1, unit="D")).strftime("%Y%m%d%H%M")
+            ]
 
         date_yesterday = current_time - pd.Timedelta(1, unit="D")
         cfg.str_yesterday = date_yesterday.strftime("%Y%m%d%H%M")

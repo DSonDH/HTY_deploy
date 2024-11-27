@@ -59,7 +59,7 @@ def reproduce_using_prediction_readingLog_ML(cfg: Union[DictConfig, OmegaConf]) 
                 for item in list_all_models
                 if f"{cfg.station}" in item and feature in item
             ]
-            if len(sites) == 0 and cfg.station == "janghang":
+            if len(sites) == 0 and cfg.station == "Janghang":
                 logger(cfg.str_date_ymdhm, "riverHeight data do not exist!")
 
         else:
@@ -84,7 +84,7 @@ def reproduce_using_prediction_readingLog_ML(cfg: Union[DictConfig, OmegaConf]) 
                     logger(cfg.str_date_ymdhm, f"Data {feature} do not exist!")
 
         for idx_site, site in enumerate(sites):
-            if cfg.station == "tongyeong" and "KHOA" in col:
+            if cfg.station == "Tongyeong" and "KHOA" in col:
                 # 이 부분은 모델 안만들었음
                 continue
 
@@ -103,11 +103,11 @@ def reproduce_using_prediction_readingLog_ML(cfg: Union[DictConfig, OmegaConf]) 
                 X_obs_one_feature_predict_select = X_obs_one_feature_predict.filter(
                     like=feature
                 )
-            elif cfg.station == "janghang" and feature == "riverHeight":
+            elif cfg.station == "Janghang" and feature == "riverHeight":
                 X_obs_one_feature_predict_select = X_obs_one_feature_predict.filter(
                     like=feature
                 ).filter(like=f"riverHeight{idx_site + 1}")
-            elif cfg.station == "tongyeong" and cfg.y_keyword == "buoyKHOA":
+            elif cfg.station == "Tongyeong" and cfg.y_keyword == "buoyKHOA":
                 X_obs_one_feature_predict_select = X_obs_one_feature_predict.filter(
                     like=feature
                 ).filter(like=f"{cfg.y_keyword}")
@@ -209,7 +209,7 @@ def reproduce_using_prediction_readingLog_ML(cfg: Union[DictConfig, OmegaConf]) 
                     data=data_future.values,
                     columns=[f"{feature}_future{i:02d}" for i in range(1, 25)],
                 )
-            elif cfg.station == "janghang" and "riverHeight" in col:
+            elif cfg.station == "Janghang" and "riverHeight" in col:
                 site_kor = sites[int(col.split("_")[0][-1]) - 1]
                 data = X_predict_dict[f"{cfg.station}_{site_kor}_{feature}"].filter(
                     like=f"future"
@@ -366,11 +366,11 @@ def run_step1_allPort_ML(cfg_base: OmegaConf) -> None:
         twh_fromAI.drop(columns=["Unnamed: 0"], inplace=True)
         twh = twh_fromAI.values.tolist()[0]
 
-        if station == "incheon":
+        if station == "Incheon":
             st = "DT_0001"
-        elif station == "janghang":
+        elif station == "Janghang":
             st = "DT_0024"
-        elif station == "tongyeong":
+        elif station == "Tongyeong":
             st = "DT_0014"
 
         data_twh = [[st, "TWH", twh[i], index[i]] for i in range(24)]
