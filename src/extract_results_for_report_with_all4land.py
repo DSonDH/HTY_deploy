@@ -24,10 +24,10 @@ def is_satisty_criteria(df: pd.DataFrame, df_meta: pd.DataFrame) -> bool:
             if not (arr < threshold1).any():
                 return False
         elif threshold_type == 3:
-            if not (arr > threshold2 and arr < threshold1).any():
+            if not ((arr > threshold2) & (arr < threshold1)).any():
                 return False
         elif threshold_type == 4:
-            if not (arr > threshold1 or arr < threshold2).any():
+            if not ((arr > threshold1) | (arr < threshold2)).any():
                 return False
         else:
             raise ValueError("Invalid threshold type")
@@ -91,6 +91,7 @@ if __name__ == "__main__":
         "Seogwipo": 25,
     }
 
+    # https://www.khoa.go.kr/hightide/manual/High_Tide_Manual.pdf
     dict_site2TideLevelThresh = {
         "Incheon": [886, 906, 953, 1000],
         "Janghang": [725, 745, 791, 838],
@@ -164,10 +165,10 @@ if __name__ == "__main__":
                 index=days,
                 columns=[
                     "label_24h_gt",
-                    "label_48h_gt",
                     "label_24h_ai",
-                    "label_48h_ai",
                     "label_24h_all4land",
+                    "label_48h_gt",
+                    "label_48h_ai",
                     "label_48h_all4land",
                 ],
             )
@@ -211,9 +212,14 @@ if __name__ == "__main__":
 
                 for idx, threshold in enumerate(dict_site2TideLevelThresh[station]):
                     if (df_ai_day_24h["tide_obs"] >= threshold).any():
-                        df_summary.loc[day, "label_24h_ai"] = idx + 1
+                        df_summary.loc[day, "label_24h_gt"] = idx + 1
                     if (df_ai_day_48h["tide_obs"] >= threshold).any():
+                        df_summary.loc[day, "label_48h_gt"] = idx + 1
+                    if (df_ai_day_24h["tide_AI"] >= threshold).any():
+                        df_summary.loc[day, "label_24h_ai"] = idx + 1
+                    if (df_ai_day_48h["tide_AI"] >= threshold).any():
                         df_summary.loc[day, "label_48h_ai"] = idx + 1
 
-            print(f"{station} {month}월", df_summary)
+            # print(f"{station} {month}월", df_summary)
             df_summary.to_csv(f"{csv_save_path}/{station}_month{month}_summary.csv")
+            print(f"{station} {month}월 done")
