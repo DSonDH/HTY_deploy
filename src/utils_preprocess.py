@@ -14,7 +14,7 @@ from typing import List, Union
 from sklearn.model_selection import StratifiedGroupKFold, KFold
 from recorded_latlon import LAT_LON_DICT_tideObservatory
 from recorded_dates import (
-    DATES_QC_RESIDUAL,
+    # DATES_QC_RESIDUAL,
     get_target_times,
     get_target_times_dict,
     get_endOfMonth_and_fifteenthDayOfMonth,
@@ -291,9 +291,9 @@ class Dataset_HTY_trValTe(Dataset):
                 ].index
             )
 
-        # 이상한 시기를 사람이 지정해준 경우
-        mask2 = DATES_QC_RESIDUAL[self.cfg.station]
-        idx_outlier.extend(pd.to_datetime(mask2))
+        # # 이상한 시기를 사람이 지정해준 경우
+        # mask2 = DATES_QC_RESIDUAL[self.cfg.station]
+        # idx_outlier.extend(pd.to_datetime(mask2))
 
         self.outlier_value_based = idx_outlier
 

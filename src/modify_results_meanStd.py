@@ -6,11 +6,14 @@ import joblib
 import torch
 import sklearn
 
+from copy import copy, deepcopy
 from torch.utils.data import DataLoader
 from omegaconf import OmegaConf
 from recorded_station_codes import khoa_tideObs_en2kr, khoa_tideObs_kr2code
 from model.load_model import get_estimator, load_model
 from utils_dl import get_evaluation_results_with_y
+from recorded_dates import get_target_times_dict
+from sklearn.metrics import f1_score
 
 
 def is_satisty_criteria(df: pd.DataFrame, df_meta: pd.DataFrame) -> bool:
@@ -57,14 +60,14 @@ def select_and_inverseTransform_onlyResidual(cfg, infer, gt, dataset):
     # inverse transform
     # gt_dummy = torch.zeros((len(gt), cfg.pred_len, cfg.fixed_params.enc_in))
     gt_dummy = torch.zeros(
-        (len(gt), len(cfg.infer_hour_decoded), dataloader_te.dataset.df.shape[1])
+        (len(gt), len(cfg.infer_hour_decoded), dataset.df.shape[1])
     )  # B x T x C
     gt_dummy[..., residual_idx] = infer
     infer_rescaled = dataset.inverse_transform(gt_dummy)[..., residual_idx]
 
     # selec feature of interest
     y_te_dummy = torch.zeros(
-        (len(gt), len(cfg.infer_hour_decoded), dataloader_te.dataset.df.shape[1])
+        (len(gt), len(cfg.infer_hour_decoded), dataset.df.shape[1])
     )  # B x T x C
     y_te_dummy[..., residual_idx] = gt
     gt_rescaled = dataset.inverse_transform(y_te_dummy)[..., residual_idx]
@@ -183,26 +186,31 @@ if __name__ == "__main__":
     report = pd.read_csv("save/miscellaneous/침수사례조사(보고서만).csv")
 
     for station in stations:
+        print(f"\n\nProcessing {station}...")
         code = khoa_tideObs_kr2code[khoa_tideObs_en2kr[station]]
         code = code.replace("_", "-")
 
         kmaAreaNum = dict_site2KMAareaNum[station]
         kmaArea = dict_site2KMAarea[station]
 
+        target_dict = get_target_times_dict(None, station_or_None=station)
+
         # find matching row from report
         bool1 = kmaArea == report["name(구역 변경 중)"]
         boo2 = [khoa_tideObs_en2kr[station] in item for item in report["지역"]]
         idx = [i for i, (a, b) in enumerate(zip(bool1, boo2)) if a and b]
 
-        assert len(idx) > 0, f"No rows found for {station}"
+        if len(idx) == 0:
+            print(f"No rows found for {station}")
+            continue
 
         samples = report.iloc[idx]
         times = samples["발생시각 시작/종료(유지시간)"]
         times = times.str.extract(
-            r"(\d{4}\.\d{2}\.\d{2} \d{2}:\d{2})/(\d{4}\.\d{2}\.\d{2} \d{2}:\d{2})"
+            r"(\d{4}\.\d{1,2}\.\d{1,2}\.? \d{1,2}:\d{2})/(\d{4}\.\d{1,2}\.\d{1,2}\.? \d{1,2}:\d{2})"
         )
         times.columns = ["start_time", "end_time"]
-        times["start_time"] = pd.to_datetime(times["start_time"])
+        times["start_time"] = pd.to_datetime(times["start_time"].str.replace(".", " "))
 
         # ai 예측은 그 전날 자정으로 세팅하자
         times_for_ai = [
@@ -231,39 +239,37 @@ if __name__ == "__main__":
 
         # load dataset and dataloader
         _data = joblib.load(f"models/DL/{station}/data_providers_cv1.h5")
-        dataset_tr = _data["dataset_tr"]
-        dataset_val = _data["dataset_val"]
-        dataset_te = _data["dataset_te"]
-        dataloader_tr = _data["dataloader_tr"]
-        dataloader_val = _data["dataloader_val"]
-        dataloader_te = _data["dataloader_te"]
-
-        # get trainset results
-        # random suffling 되선 안됨!
-        # trian / val에 설정되있을 수 있는 조작을 다시 풀어야함
-        dataset_tr.flag = "test"
-        dataset_val.flag = "test"
-        dataloader_tr.dataset.flag = "test"
-        dataloader_val.dataset.flag = "test"
 
         preds = []
         gts = []
         biases = []
         for time in times_for_ai:
+            # 밑에서 property를 계속 수정하고 있으니깐 deepcopy로 복사해서 사용하자
+            dataset_tr = deepcopy(_data["dataset_tr"])
+            dataset_tr.flag = "test"
+            dataset_val = deepcopy(_data["dataset_val"])
+            dataset_val.flag = "test"
+            dataset_te = deepcopy(_data["dataset_te"])
+
             # time이 tr / val / te에 따라 다르게 나오는 문제 해결
             # time 보다 이전 시간을 기준으로 예측을 산출하고 비교해야지 됨.
             # 24시간을 기준으로 보정할까?
             time_1Dbefore = time - pd.Timedelta("1 day")
+            time_1Dafter = time + pd.Timedelta("1 day")
 
             if time_1Dbefore in dataset_tr.time_indices_final:
                 idx = dataset_tr.time_indices_final == time_1Dbefore
                 assert idx.sum() > 0, f"Time {time_1Dbefore} not found in dataset_tr"
 
-                dataset_tr.time_indices_final = dataset_tr.time_indices_final[idx]
-                dataset_tr.x = dataset_tr.x[idx]
-                dataset_tr.y = dataset_tr.y[idx]
+                dataset_tr_tmp = dataset_tr
+                dataset_tr_tmp.time_indices_final = dataset_tr_tmp.time_indices_final[
+                    idx
+                ]
+
+                dataset_tr_tmp.x = dataset_tr_tmp.x[idx]
+                dataset_tr_tmp.y = dataset_tr_tmp.y[idx]
                 dataloader = DataLoader(
-                    dataset_tr,
+                    dataset_tr_tmp,
                     sampler=None,
                     batch_size=1,
                     shuffle=False,
@@ -277,11 +283,14 @@ if __name__ == "__main__":
                 idx = dataset_val.time_indices_final == time_1Dbefore
                 assert idx.sum() > 0, f"Time {time_1Dbefore} not found in dataset_tr"
 
-                dataset_val.time_indices_final = dataset_val.time_indices_final[idx]
-                dataset_val.x = dataset_val.x[idx]
-                dataset_val.y = dataset_val.y[idx]
+                dataset_val_tmp = dataset_val
+                dataset_val_tmp.time_indices_final = dataset_val_tmp.time_indices_final[
+                    idx
+                ]
+                dataset_val_tmp.x = dataset_val_tmp.x[idx]
+                dataset_val_tmp.y = dataset_val_tmp.y[idx]
                 dataloader = DataLoader(
-                    dataset_tr,
+                    dataset_val_tmp,
                     sampler=None,
                     batch_size=1,
                     shuffle=False,
@@ -291,15 +300,18 @@ if __name__ == "__main__":
                     num_workers=1,
                 )
 
-            else:
+            elif time_1Dbefore in dataset_te.time_indices_final:
                 idx = dataset_te.time_indices_final == time_1Dbefore
                 assert idx.sum() > 0, f"Time {time_1Dbefore} not found in dataset_tr"
 
-                dataset_te.time_indices_final = dataset_te.time_indices_final[idx]
-                dataset_te.x = dataset_te.x[idx]
-                dataset_te.y = dataset_te.y[idx]
+                dataset_te_tmp = dataset_te
+                dataset_te_tmp.time_indices_final = dataset_te_tmp.time_indices_final[
+                    idx
+                ]
+                dataset_te_tmp.x = dataset_te_tmp.x[idx]
+                dataset_te_tmp.y = dataset_te_tmp.y[idx]
                 dataloader = DataLoader(
-                    dataset_tr,
+                    dataset_te_tmp,
                     sampler=None,
                     batch_size=1,
                     shuffle=False,
@@ -308,6 +320,18 @@ if __name__ == "__main__":
                     pin_memory=True,
                     num_workers=1,
                 )
+            else:
+                print(f"Time {time_1Dbefore} not found in dataset_tr, val, te")
+                continue
+
+            # ?? 아래 조건에 아무 기간도 안걸리네 ...
+            # 실제 침수랑
+            # if time in target_dict["TYPHOON"]:
+            #     category = "TYPHOON"
+            # elif time in target_dict["METEO"]:
+            #     category = "METEO"
+            # elif time in target_dict["TOHT"]:
+            #     category = "TOHT"
 
             batch_infer, batch_gt, accessories, indices = get_evaluation_results_with_y(
                 cfg_model, model, dataloader, flag="test"
@@ -318,21 +342,23 @@ if __name__ == "__main__":
                 cfg_model, batch_infer, batch_gt, dataset_tr
             )
 
-            tidePred = dataloader.dataset.df_TWH_predTide.loc[time_1Dbefore, "predTide"]
-            twh = dataloader.dataset.df_TWH_predTide.loc[time_1Dbefore, "TWH"]
+            tidePred = dataloader.dataset.df_TWH_predTide.loc[
+                time_1Dbefore:time_1Dafter, "predTide"
+            ]
+            twh = dataloader.dataset.df_TWH_predTide.loc[
+                time_1Dbefore:time_1Dafter, "TWH"
+            ]
 
-            time_1Dbefore
-            batch_infer = batch_infer + tidePred
-            gt_te = gt_tr + tidePred
+            batch_infer = batch_infer + tidePred[1:].values
+            gt_te = gt_tr + tidePred[1:].values
 
             # !!! TODO: FIXME: 48시간 예측을 했는데
             # target시간의 수위랑 비교할건데
             # infer의 어느시점 자료랑 비교해야하나?
             # 24시간을 기준을로 예측값 뽑았으니깐
-
             pred = batch_infer[0]
             gt = gt_te[0]
-            bias = pred[23] - gt[23]
+            bias = gt[23] - pred[23]  # 이거아니면 전체 예측시간대 평균
 
             preds.append(pred)
             gts.append(gt)
@@ -341,19 +367,72 @@ if __name__ == "__main__":
         print(f"biases {station}: {biases}")
 
         # with the distribution of biases, set correction rule
-        mean, str = np.mean(biases), np.std(biases)
-        print(f"mean: {mean}, std: {str}")
+        mean, std = np.mean(biases), np.std(biases)
+        print(f"mean: {mean}, std: {std}")
 
         # Correct predictions with mean and standard deviation
-        corrected_preds = [pred - mean for pred in preds]
+        corrected_preds = [pred + mean for pred in preds]
 
-        # Save results
-        results = pd.DataFrame({
-            "preds": preds,
-            "corrected_preds": corrected_preds,
-            "gts": gts,
-            "biases": biases
-        })
+        # Calculate scores before and after correction
+        classes_before_24 = []
+        classes_before_48 = []
+        classes_gt_24 = []
+        classes_gt_48 = []
+        for idx_pred, pred in enumerate(preds):
+            class_before_24 = 0
+            class_before_48 = 0
+            class_gt_24 = 0
+            class_gt_48 = 0
+            for idx, thresh in enumerate(dict_site2TideLevelThresh[station]):
+                if (pred[:24] > thresh).any():
+                    class_before_24 = idx + 1
+                if (pred[24:] > thresh).any():
+                    class_before_48 = idx + 1
+                if (gts[idx_pred][:24] > thresh).any():
+                    class_gt_24 = idx + 1
+                if (gts[idx_pred][24:] > thresh).any():
+                    class_gt_48 = idx + 1
+
+            classes_before_24.append(class_before_24)
+            classes_before_48.append(class_before_48)
+            classes_gt_24.append(class_gt_24)
+            classes_gt_48.append(class_gt_48)
+
+        classes_after_24 = []
+        classes_after_48 = []
+        for pred_fixed in corrected_preds:
+            class_after_24 = 0
+            class_after_48 = 0
+            for idx, thresh in enumerate(dict_site2TideLevelThresh[station]):
+                if (pred_fixed[:24] > thresh).any():
+                    class_after_24 = idx + 1
+                if (pred_fixed[24:] > thresh).any():
+                    class_after_48 = idx + 1
+            classes_after_24.append(class_after_24)
+            classes_after_48.append(class_after_48)
+
+        # Calculate macro F1 score before correction
+        f1_before_24 = f1_score(classes_before_24, classes_gt_24, average="macro")
+        f1_before_48 = f1_score(classes_before_48, classes_gt_48, average="macro")
+
+        # Calculate macro F1 score after correction
+        f1_after_24 = f1_score(classes_after_24, classes_gt_24, average="macro")
+        f1_after_48 = f1_score(classes_after_48, classes_gt_48, average="macro")
+
+        print(f"Macro F1 score before correction (24 hours): {f1_before_24}")
+        print(f"Macro F1 score after correction (24 hours): {f1_after_24}")
+        print(f"Macro F1 score before correction (48 hours): {f1_before_48}")
+        print(f"Macro F1 score after correction (48 hours): {f1_after_48}")
+
+        # Save results with confidence intervals
+        results = pd.DataFrame(
+            {
+                "preds": preds,
+                "corrected_preds": corrected_preds,
+                "gts": gts,
+                "biases": biases,
+                "std": std,
+            }
+        )
 
         results.to_csv(f"{csv_save_path}/{station}_correction_results.csv", index=False)
-    
