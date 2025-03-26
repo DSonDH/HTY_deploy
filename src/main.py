@@ -236,56 +236,57 @@ def main(cfg: OmegaConf) -> None:
         df_origin.rename(columns={"index": "timestamp"}, inplace=True)
         df_origin.to_csv(f"{dir_path}/{st}{save_prefix}.csv", index=False)
 
-        # ========== 복합재난 db에 총해수위 예측 결과 저장 ==========
-        if cfg.is_fieldWork:
-            # FIXME 여기서 예외처리 flag받아서, 반환한 뒤에, main함수 다시 실행하도록 수정
-            user = "postgres"
-            password = "Aq123456p"
-            host_product = "192.168.10.23"
-            dbname = "cdms"
-            port = "50103"
-            table_name = "songdo_aitide_hour"
+        # 25년도에 안쓰면 지우기
+        # # ========== 복합재난 db에 총해수위 예측 결과 저장 ==========
+        # if cfg.is_fieldWork:
+        #     # FIXME 여기서 예외처리 flag받아서, 반환한 뒤에, main함수 다시 실행하도록 수정
+        #     user = "postgres"
+        #     password = "Aq123456p"
+        #     host_product = "192.168.10.23"
+        #     dbname = "cdms"
+        #     port = "50103"
+        #     table_name = "songdo_aitide_hour"
 
-            alchemyEngine = create_engine(
-                "postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}".format(
-                    dbname=dbname,
-                    user=user,
-                    host=host_product,
-                    password=password,
-                    port=port,
-                    table_nm=table_name,
-                )
-            )
-            dbConnection = alchemyEngine.connect()
+        #     alchemyEngine = create_engine(
+        #         "postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}".format(
+        #             dbname=dbname,
+        #             user=user,
+        #             host=host_product,
+        #             password=password,
+        #             port=port,
+        #             table_nm=table_name,
+        #         )
+        #     )
+        #     dbConnection = alchemyEngine.connect()
 
-            df_origin_future = df_origin.loc[df_origin["timestamp"] > datetime]
+        #     df_origin_future = df_origin.loc[df_origin["timestamp"] > datetime]
 
-            df_db = pd.DataFrame()
-            df_db["PK"] = pd.to_datetime(df_origin_future["timestamp"])
-            # df_db["obs_post_id"] = post_id
-            df_db["ai_tide"] = df_origin_future["tide_AI"]
-            df_db.replace(np.nan, -99, inplace=True)
+        #     df_db = pd.DataFrame()
+        #     df_db["PK"] = pd.to_datetime(df_origin_future["timestamp"])
+        #     # df_db["obs_post_id"] = post_id
+        #     df_db["ai_tide"] = df_origin_future["tide_AI"]
+        #     df_db.replace(np.nan, -99, inplace=True)
 
-            for index, row in df_db.iterrows():
-                upsert_query = text(
-                    f"""
-                    INSERT INTO {table_name} (PK, ai_tide)
-                    VALUES (:PK, :ai_tide)
-                """
-                    # ON CONFLICT (PK)
-                    # DO UPDATE SET ai_tide = EXCLUDED.ai_tide
-                    # WHERE EXCLUDED.ai_tide != -99;
-                )
+        #     for index, row in df_db.iterrows():
+        #         upsert_query = text(
+        #             f"""
+        #             INSERT INTO {table_name} (PK, ai_tide)
+        #             VALUES (:PK, :ai_tide)
+        #         """
+        #             # ON CONFLICT (PK)
+        #             # DO UPDATE SET ai_tide = EXCLUDED.ai_tide
+        #             # WHERE EXCLUDED.ai_tide != -99;
+        #         )
 
-                dbConnection.execute(
-                    upsert_query,
-                    {
-                        "PK": row["PK"],
-                        # "obs_post_id": row["obs_post_id"],
-                        "ai_tide": row["ai_tide"],
-                    },
-                )
-            dbConnection.commit()
+        #         dbConnection.execute(
+        #             upsert_query,
+        #             {
+        #                 "PK": row["PK"],
+        #                 # "obs_post_id": row["obs_post_id"],
+        #                 "ai_tide": row["ai_tide"],
+        #             },
+        #         )
+        #     dbConnection.commit()
 
 
 if __name__ == "__main__":

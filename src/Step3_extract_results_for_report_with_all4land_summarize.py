@@ -65,7 +65,18 @@ if __name__ == "__main__":
             df = pd.read_csv(os.path.join(csv_path, csv), index_col=0)
             df_merged = pd.concat([df_merged, df])
 
-        df_merged[df_merged != 0] = 1
+        # FIXME '관심': 0, '주의': 1, '경계': 2, '위험': 3
+
+        # for c in range(4):
+        #     print(f"class {c} count: \n{np.sum(df_merged == c)}")
+        # print()
+
+        # !!! 순서 중요함
+        df_merged[df_merged <= 1] = 0
+        df_merged[df_merged > 1] = 1
+        # print(f"class 1 count: \n{np.sum(df_merged == 1)}")
+        # print()
+
         df_24 = df_merged.filter(like="24")
         df_48 = df_merged.filter(like="48")
 

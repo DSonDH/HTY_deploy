@@ -185,6 +185,22 @@ if __name__ == "__main__":
 
     report = pd.read_csv("save/miscellaneous/침수사례조사(보고서만).csv")
 
+    df_score_record = pd.DataFrame(
+        columns=[
+            "num_samples",
+            "mean",
+            "std",
+            "f1_ai_before_24",
+            "f1_ai_after_24",
+            "f1_ai_before_48",
+            "f1_ai_after_48",
+            "f1_astro_before_24",
+            "f1_astro_after_24",
+            "f1_astro_before_48",
+            "f1_astro_after_48",
+        ],
+        index=stations,
+    )
     for station in stations:
         print(f"\n\nProcessing {station}...")
         code = khoa_tideObs_kr2code[khoa_tideObs_en2kr[station]]
@@ -240,9 +256,11 @@ if __name__ == "__main__":
         # load dataset and dataloader
         _data = joblib.load(f"models/DL/{station}/data_providers_cv1.h5")
 
-        preds = []
+        preds_ai = []
+        preds_astro = []
         gts = []
-        biases = []
+        biases_ai = []
+        biases_astro = []
         for time in times_for_ai:
             # 밑에서 property를 계속 수정하고 있으니깐 deepcopy로 복사해서 사용하자
             dataset_tr = deepcopy(_data["dataset_tr"])
@@ -348,59 +366,78 @@ if __name__ == "__main__":
             twh = dataloader.dataset.df_TWH_predTide.loc[
                 time_1Dbefore:time_1Dafter, "TWH"
             ]
+            astro = tidePred[1:]
 
-            batch_infer = batch_infer + tidePred[1:].values
-            gt_te = gt_tr + tidePred[1:].values
+            batch_infer = batch_infer + astro.values
+            gt_te = gt_tr + astro.values
+            astro = astro.values
 
             # !!! TODO: FIXME: 48시간 예측을 했는데
             # target시간의 수위랑 비교할건데
             # infer의 어느시점 자료랑 비교해야하나?
-            # 24시간을 기준을로 예측값 뽑았으니깐
-            pred = batch_infer[0]
+            # 가장 파고 높은 값을 기준으로 하자. infer와 gt의 argmax가 달라도..!!!
+            pred_ai = batch_infer[0]
             gt = gt_te[0]
-            bias = gt[23] - pred[23]  # 이거아니면 전체 예측시간대 평균
+            bias_ai = gt.max() - pred_ai.max()
+            bias_astro = gt.max() - astro.max()
 
-            preds.append(pred)
+            preds_astro.append(astro)
+            preds_ai.append(pred_ai)
             gts.append(gt)
-            biases.append(bias)
+            biases_ai.append(bias_ai)
+            biases_astro.append(bias_astro)
 
-        print(f"biases {station}: {biases}")
+        print(f"biases ai {station}: {biases_ai}")
+        print(f"biases astro: {station}", biases_astro)
 
         # with the distribution of biases, set correction rule
-        mean, std = np.mean(biases), np.std(biases)
-        print(f"mean: {mean}, std: {std}")
+        mean_ai, std_ai = np.mean(biases_ai), np.std(biases_ai)
+        mean_astro, std_astro = np.mean(biases_astro), np.std(biases_astro)
+        print(f"mean_ai: {mean_ai}, std_ai: {std_ai}")
+        print(f"mean_astro: {np.mean(biases_astro)}, std_astro: {np.std(biases_astro)}")
 
         # Correct predictions with mean and standard deviation
-        corrected_preds = [pred + mean for pred in preds]
+        corrected_preds_ai = [pred + mean_ai for pred in preds_ai]
+        corrected_preds_astro = [pred + mean_astro for pred in preds_astro]
 
         # Calculate scores before and after correction
-        classes_before_24 = []
-        classes_before_48 = []
+        classes_before_24_ai = []
+        classes_before_48_ai = []
+        classes_before_24_astro = []
+        classes_before_48_astro = []
         classes_gt_24 = []
         classes_gt_48 = []
-        for idx_pred, pred in enumerate(preds):
-            class_before_24 = 0
-            class_before_48 = 0
+        for idx_pred, pred_ai in enumerate(preds_ai):
+            class_before_24_ai = 0
+            class_before_48_ai = 0
+            class_before_24_astro = 0
+            class_before_48_astro = 0
             class_gt_24 = 0
             class_gt_48 = 0
             for idx, thresh in enumerate(dict_site2TideLevelThresh[station]):
-                if (pred[:24] > thresh).any():
-                    class_before_24 = idx + 1
-                if (pred[24:] > thresh).any():
-                    class_before_48 = idx + 1
+                if (pred_ai[:24] > thresh).any():
+                    class_before_24_ai = idx + 1
+                if (pred_ai[24:] > thresh).any():
+                    class_before_48_ai = idx + 1
                 if (gts[idx_pred][:24] > thresh).any():
                     class_gt_24 = idx + 1
                 if (gts[idx_pred][24:] > thresh).any():
                     class_gt_48 = idx + 1
+                if (preds_astro[idx_pred][:24] > thresh).any():
+                    class_before_24_astro = idx + 1
+                if (preds_astro[idx_pred][24:] > thresh).any():
+                    class_before_48_astro = idx + 1
 
-            classes_before_24.append(class_before_24)
-            classes_before_48.append(class_before_48)
+            classes_before_24_ai.append(class_before_24_ai)
+            classes_before_48_ai.append(class_before_48_ai)
             classes_gt_24.append(class_gt_24)
             classes_gt_48.append(class_gt_48)
+            classes_before_24_astro.append(class_before_24_astro)
+            classes_before_48_astro.append(class_before_48_astro)
 
-        classes_after_24 = []
-        classes_after_48 = []
-        for pred_fixed in corrected_preds:
+        classes_after_24_ai = []
+        classes_after_48_ai = []
+        for pred_fixed in corrected_preds_ai:
             class_after_24 = 0
             class_after_48 = 0
             for idx, thresh in enumerate(dict_site2TideLevelThresh[station]):
@@ -408,31 +445,90 @@ if __name__ == "__main__":
                     class_after_24 = idx + 1
                 if (pred_fixed[24:] > thresh).any():
                     class_after_48 = idx + 1
-            classes_after_24.append(class_after_24)
-            classes_after_48.append(class_after_48)
+            classes_after_24_ai.append(class_after_24)
+            classes_after_48_ai.append(class_after_48)
 
-        # Calculate macro F1 score before correction
-        f1_before_24 = f1_score(classes_before_24, classes_gt_24, average="macro")
-        f1_before_48 = f1_score(classes_before_48, classes_gt_48, average="macro")
+        classes_after_24_astro = []
+        classes_after_48_astro = []
+        for pred_fixed_astro in corrected_preds_astro:
+            class_after_24 = 0
+            class_after_48 = 0
+            for idx, thresh in enumerate(dict_site2TideLevelThresh[station]):
+                if (pred_fixed_astro[:24] > thresh).any():
+                    class_after_24 = idx + 1
+                if (pred_fixed_astro[24:] > thresh).any():
+                    class_after_48 = idx + 1
+            classes_after_24_astro.append(class_after_24)
+            classes_after_48_astro.append(class_after_48)
 
-        # Calculate macro F1 score after correction
-        f1_after_24 = f1_score(classes_after_24, classes_gt_24, average="macro")
-        f1_after_48 = f1_score(classes_after_48, classes_gt_48, average="macro")
+        # ai before correction
+        f1_ai_before_24 = f1_score(classes_before_24_ai, classes_gt_24, average="macro")
+        f1_ai_before_48 = f1_score(classes_before_48_ai, classes_gt_48, average="macro")
 
-        print(f"Macro F1 score before correction (24 hours): {f1_before_24}")
-        print(f"Macro F1 score after correction (24 hours): {f1_after_24}")
-        print(f"Macro F1 score before correction (48 hours): {f1_before_48}")
-        print(f"Macro F1 score after correction (48 hours): {f1_after_48}")
+        # ai after correction
+        f1_ai_after_24 = f1_score(classes_after_24_ai, classes_gt_24, average="macro")
+        f1_ai_after_48 = f1_score(classes_after_48_ai, classes_gt_48, average="macro")
+
+        # astro before correction
+        f1_astro_before_24 = f1_score(
+            classes_before_24_astro, classes_gt_24, average="macro"
+        )
+        f1_astro_before_48 = f1_score(
+            classes_before_48_astro, classes_gt_48, average="macro"
+        )
+
+        # astro after correction
+        f1_astro_after_24 = f1_score(
+            classes_after_24_astro, classes_gt_24, average="macro"
+        )
+        f1_astro_after_48 = f1_score(
+            classes_after_48_astro, classes_gt_48, average="macro"
+        )
+
+        # # Calculate confidence intervals
+        # confidence_interval_24 = 1.96 * std / np.sqrt(len(classes_before_24))
+        # confidence_interval_48 = 1.96 * std / np.sqrt(len(classes_before_48))
+
+        # Save results
+        df_score_record.loc[station] = [
+            len(preds_ai),
+            mean_ai,
+            std_ai,
+            f1_ai_before_24,
+            f1_ai_after_24,
+            f1_ai_before_48,
+            f1_ai_after_48,
+            f1_astro_before_24,
+            f1_astro_after_24,
+            f1_astro_before_48,
+            f1_astro_after_48,
+        ]
+        print(f"Macro F1 score before correction (24 hours): {f1_ai_before_24}")
+        print(f"Macro F1 score after correction (24 hours): {f1_ai_after_24}")
+        print(f"Macro F1 score before correction (48 hours): {f1_ai_before_48}")
+        print(f"Macro F1 score after correction (48 hours): {f1_ai_after_48}")
+        print(
+            f"Macro F1 score before correction (24 hours) astro: {f1_astro_before_24}"
+        )
+        print(f"Macro F1 score after correction (24 hours) astro: {f1_astro_after_24}")
+        print(
+            f"Macro F1 score before correction (48 hours) astro: {f1_astro_before_48}"
+        )
+        print(f"Macro F1 score after correction (48 hours) astro: {f1_astro_after_48}")
 
         # Save results with confidence intervals
         results = pd.DataFrame(
             {
-                "preds": preds,
-                "corrected_preds": corrected_preds,
+                "preds": preds_ai,
+                "corrected_preds": corrected_preds_ai,
                 "gts": gts,
-                "biases": biases,
-                "std": std,
+                "biases": biases_ai,
+                "std": std_ai,
             }
         )
 
         results.to_csv(f"{csv_save_path}/{station}_correction_results.csv", index=False)
+
+    df_score_record.to_csv(
+        f"{csv_save_path}/modification_results_summary.csv", index=True
+    )

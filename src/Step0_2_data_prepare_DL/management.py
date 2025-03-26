@@ -11,19 +11,6 @@ from Step0_2_data_prepare_DL.kma_typhoon import generate_kma_typhoon_DL
 # from Step0_data_prepare.wrf_wsap import add_wrf
 # from Step0_data_prepare.cww3_wh import add_cww3
 
-"""
-tide (type1)
-
-khoa (type2)
-
-부이 (type3)
-덕적도(22101), 외연도(22108), 칠발도(22102), 거제도(22104), 거문도(22103)
-
-강수 (type4)
-강화(201), 인천(112), 부안(243), 정읍(245), 거제(294), 통영(162)
-
-"""
-
 
 def drop_table_DL(new_connection: str, table_name: str) -> None:
     try:

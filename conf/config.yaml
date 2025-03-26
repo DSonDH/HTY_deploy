@@ -1,8 +1,8 @@
 # https://omegaconf.readthedocs.io/en/latest/usage.html#variable-interpolation
 # model 관련 설정, tuning 범위 설정 : 별도의 모델별 config에서 설정하고 나중에 합침.
 
-is_fieldWork: false  # FIXME: 내부적으로 결과 뽑으려면 false로 설정
-run_DL: false
+is_fieldWork: false  # FIXME 복합재난침수예측 결과 뽑는거면 true
+run_DL: true
 fill_missing_modal: false  # FIXME:
 # toi: 202409300000
 # toi: range(202407010000,202407310000,1D) # FIXME:
@@ -10,7 +10,6 @@ fill_missing_modal: false  # FIXME:
 # toi: range(202409010000,202409300000,1D) # FIXME:
 # toi: range(202410010000,202410210000,1D) # FIXME:
 toi: range(202407010000,202409300000,1D) # FIXME:
-
 
 do_api_download: true  # FIXME: toi설정한 기간 자료 받았고, db table삭제를 안했으면 false로 설정
 remove_input_table: true  # FIXME: bug log추적을위해서 안지우는게 좋을듯
@@ -44,7 +43,6 @@ granularity: 1H  # FIXME: 1T, 10T, 30T, 1H, 3H, 1D
 pred_horizon:
   ML: 24
   DL: 48
-
 
 pred_features: [ap, ws, wh , residual,] # ap, ws, wh , residual  # wp, TODO: 안쓰면 지우기?
 input_features: [ap, ws, wh , residual, rain, solarRadiation, riverHeight]

@@ -1,10 +1,12 @@
 from 23/12/15
 written by Doo-Hwan Son, MinKi Chun
 
-# 특화 해양 예보 총수위 예측 현업화 프로젝트
-Total Wave Height prediction (time-series forecasting)
-Do prediction using observation features (24 hours or 48 hours)
+# 특화 해양 예보 총수위 예측 API로 실증 및 현업화 프로젝트
+Total Wave Height time-series forecasting
+Do forecasting using observation features (48 hours)
 Generate SHAP values for each prediction time, and save the result to a DB and csv
+(Step3: compare results with tide observation or all4land outputs)
+(Step3-2: modify results based on real flood cases)
 
 # 사용법
 ## 1: 모듈설치 (인터넷이 가능해야함!)
@@ -51,6 +53,7 @@ all python source codes are here
 
 # memo
  - 한 시간대 3개 지점 돌리는데 1분걸림. ML일때보다 시간 절반으로 줄어듬.
+ - Step3:
 
 
 ## TODO 반영된 것
