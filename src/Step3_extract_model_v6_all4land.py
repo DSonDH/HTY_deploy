@@ -42,6 +42,12 @@ import datetime
 mohidpath + 'Mohid2k_'+in_date+'12.nc'
 wrfpath + 'wrfout_d02_'+in_date+'06.nc'
 swanpath + 'L4_WA_'+in_date+'12.nc'
+
+손두환 코멘트: 시간 변환하게 뭔가 파일명이랑 딱 안맞아떨어지는 느낌이 있음.. 일단 그냥 씀
+근데 코드 수정해야함 ㅠ nc파일 설명이랑 코드 구현이랑 매치가 안됬음.
+근데 swan data는 그래도 파일명이랑 안맞는 느낌? 
+
+그리고 코드 변수명 최악임.
 """
 
 wrfpath = "D:/2024/HTY/Data/data_numerical_model/"
@@ -82,7 +88,8 @@ for date in date_generated:
     data_mtime = data_m["ocean_time"][:]
     data_mtimeaaa = np.round(data_mtime)
     data_mtime2 = [
-        datetime.datetime(1968, 5, 23, 9, 0) + datetime.timedelta(seconds=hour)
+        # datetime.datetime(1968, 5, 23, 9, 0) + datetime.timedelta(seconds=hour) # TODO:FIXME: 손두환 수정
+        datetime.datetime(1968, 5, 23, 0, 0) + datetime.timedelta(seconds=hour)
         for hour in data_mtimeaaa
     ]
     # data_m_time = data_mtime2[3:51]

@@ -37,6 +37,7 @@ def generate_csv_hrfco_river_DL(
     )
 
     for river_code in river_codes:
+        #FIXME: waterlevel이 아니라, dam자료를 받아야함
         url = f"https://api.hrfco.go.kr/{service_key}/waterlevel/list/1H/{river_code}/{start_date}/{end_date}.JSON"
         try:
             response = requests.get(url, verify=False, timeout=10)

@@ -63,6 +63,8 @@ all python source codes are here
   - 위경도 좌표 config에서 code이름으로 저장함
 
 ## TODO: 
+  - 댐 자료에서 총방류량을 써야할듯? !!! 근데 api기반 실증에서는 수위자료로 잘 가져온거같음. 이런식으로 자료 정확하게 학습 때랑 검증때랑 같은지 확인 해야함!
+  
   - dl 기반 MM(fill Missing Modality)을 사용하면 내가 안만든 모듈(shap value 계산 코드) 하나 고쳐야 함
   
   - load_from_db.py에 load_features_DL에서 db에 시간이 중복이면(db에 여러번 쌓은것) 그걸 처리하는 방법추가? 그냥 마지막꺼 선택하는게 최선인지?

@@ -229,12 +229,9 @@ def generate_kma_typhoon_DL(
         kma_typhn = kma_typhn.set_index("timestamp")
 
     except:
-        flag = "error_typhoon_loading"
-
-    if flag == "error_typhoon_loading":
         for station in cfg.stations:
             error_handling(cfg, start_date, end_date, station, dbConnection)
-        return
+        return "error_typhoon_loading"
 
     # 연산 효율을위해 취합된 태풍정보에서 각 항별 맞춤 수정
     for station in cfg.stations:

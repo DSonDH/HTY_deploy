@@ -9,7 +9,7 @@ fill_missing_modal: false  # FIXME:
 # toi: range(202408010000,202408310000,1D) # FIXME:
 # toi: range(202409010000,202409300000,1D) # FIXME:
 # toi: range(202410010000,202410210000,1D) # FIXME:
-toi: range(202407010000,202409300000,1D) # FIXME:
+toi: range(202503200000,202504100000,1D) # FIXME:
 
 do_api_download: true  # FIXME: toi설정한 기간 자료 받았고, db table삭제를 안했으면 false로 설정
 remove_input_table: true  # FIXME: bug log추적을위해서 안지우는게 좋을듯
@@ -18,13 +18,15 @@ remove_output_table: true  # FIXME: bug log추적을위해서 안지우는게 �
 station_list:  # FIXME:
   fieldWork: [Incheon]
   non_fieldWork: [
-    Incheon, Janghang, Tongyeong,
+    Incheon, 
+    # Janghang, Tongyeong,
     # Yeonggwang, Mokpo, 
     # Jindo, Wando, 
-    # Yeosu, Sokcho, 
+    Yeosu, Sokcho, 
     # Busan, Jeju, 
-    # Seongsanpo, Seogwipo, 
-    ] # Incheon, Janghang, Tongyeong
+    # Seongsanpo, 
+    Seogwipo, 
+    ]
 
 #TODO =========================================================================
 #TODO =========================================================================

@@ -160,32 +160,35 @@ class PatchTST_backbone(nn.Module):
         # 어차피 0인건 무시하고 합쳐질텐데...
         # 부장님이 openai에서 만든 clip (image + text) 방법을 추천했지만, 이런
         # 멀티모달 결측대체를 직접 건드린건진 확인 필요함. 뇌피셜로 될거같다고 하신듯.
-        if self.fill_missing_modal:
-            if hasattr(self, "shap_skip_missing") and self.shap_skip_missing:
-                pass
-            else:
-                for i in range(z.shape[0]):
-                    is_paired = accessory["pairs"][i]
-                    num_paired = is_paired.sum()
 
-                    if num_paired < self.n_vars and num_paired > 0:
-                        dummy = torch.mean(z[i, is_paired, ...], dim=0, keepdim=False)
-                        z[i, ~is_paired, ...] = dummy
+        # 아래 블록 주석처리함 250715
+        # if self.fill_missing_modal:
+        #     if hasattr(self, "shap_skip_missing") and self.shap_skip_missing:
+        #         pass
+        #     else:
+        #         for i in range(z.shape[0]):
+        #             is_paired = accessory["pairs"][i]
+        #             num_paired = is_paired.sum()
 
-                        # 241113. SHAP을 수정해서 MM모델에서 구현할려고 했더니
-                        # 이런 에러가 나옴. SHAP없이 학습할 때는 잘만 돌아갔었음.
-                        #
-                        # FIXME: shap value for MM model에서
-                        # gradient가 이런 경우에 끊겨서? grad_fn가 매칭이안되서?
-                        # RuntimeError가 생기는듯함. 이를 어떻게 해결하는게 좋을까?
+        #             if num_paired < self.n_vars and num_paired > 0:
+        #                 dummy = torch.mean(z[i, is_paired, ...], dim=0, keepdim=False)
+        #                 z[i, ~is_paired, ...] = dummy
 
-                        # Output 0 of SelectBackward0 is a view and is being modified inplace.
-                        # This view was created inside a custom Function
-                        # (or because an input was returned as-is) and the autograd
-                        # logic to handle view+inplace would override the custom
-                        # backward associated with the custom Function, leading to
-                        # incorrect gradients. This behavior is forbidden. You can
-                        # fix this by cloning the output of the custom Function.
+        #                 # 241113. SHAP을 수정해서 MM모델에서 구현할려고 했더니
+        #                 # 이런 에러가 나옴. SHAP없이 학습할 때는 잘만 돌아갔었음.
+        #                 #
+        #                 # FIXME: shap value for MM model에서
+        #                 # gradient가 이런 경우에 끊겨서? grad_fn가 매칭이안되서?
+        #                 # RuntimeError가 생기는듯함. 이를 어떻게 해결하는게 좋을까?
+
+        #                 # Output 0 of SelectBackward0 is a view and is being modified inplace.
+        #                 # This view was created inside a custom Function
+        #                 # (or because an input was returned as-is) and the autograd
+        #                 # logic to handle view+inplace would override the custom
+        #                 # backward associated with the custom Function, leading to
+        #                 # incorrect gradients. This behavior is forbidden. You can
+        #                 # fix this by cloning the output of the custom Function.
+
 
         z = self.head(z)
         # SSL이면 z: [bs x patch_num x nvars x patch_len]
