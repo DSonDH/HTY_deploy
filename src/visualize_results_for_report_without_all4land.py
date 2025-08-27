@@ -50,22 +50,8 @@ if __name__ == "__main__":
         cfg.pred_horizon["ML"] if not cfg.run_DL else cfg.pred_horizon["DL"]
     )
 
-    # stations = cfg.station_list.non_fieldWork
-    stations = [
-        "Incheon",
-        "Janghang",
-        "Tongyeong",
-        "Yeonggwang",
-        "Mokpo",
-        "Jindo",
-        "Wando",
-        "Yeosu",
-        "Sokcho",
-        "Busan",
-        "Jeju",
-        "Seongsanpo",
-        "Seogwipo",
-    ]
+    stations = cfg.station_list
+
     months = [
         7,
         8,

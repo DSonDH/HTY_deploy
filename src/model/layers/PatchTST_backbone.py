@@ -53,7 +53,7 @@ class PatchTST_backbone(nn.Module):
         is_clsfPretrain: bool = False,
         num_class: int = 0,
         mask_ratio_or_None: Union[float, None] = 0.3,
-        fill_missing_modal: bool = False,
+        # fill_missing_modal: bool = False,
         **kwargs,
     ):
         super().__init__()
@@ -71,10 +71,10 @@ class PatchTST_backbone(nn.Module):
             self.padding_patch_layer = nn.ReplicationPad1d((0, stride))
             patch_num += 1
 
-        if fill_missing_modal:
-            self.fill_missing_modal = True
-        else:
-            self.fill_missing_modal = False
+        # if fill_missing_modal:
+        #     self.fill_missing_modal = True
+        # else:
+        #     self.fill_missing_modal = False
 
         # Backbone
         self.backbone = TSTiEncoder(

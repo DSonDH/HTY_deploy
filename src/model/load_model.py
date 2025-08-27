@@ -16,7 +16,7 @@ from model import (
     multimodal_fusion,
     ImageNetwork_using_torch_vision_backbone,
     # Xception,
-    patchTST,
+    PatchTST,
     DeformTime,
     LightTS,
 )
@@ -145,10 +145,10 @@ def get_estimator(cfg: OmegaConf, _model_params: dict = None) -> object:
         assert cfg.is_regressor, "This model is only for regression task!"
         model_params.update({"pred_len": cfg.pred_len})
         model_params.update({"seq_len": cfg.seq_len})
-        if "is_selfsupervised" in model_params.keys() and model_params["is_selfsupervised"]:
-            model_params.update({"mask_ratio": cfg.mask_ratio})
+        # if "is_selfsupervised" in model_params.keys() and model_params["is_selfsupervised"]:
+        #     model_params.update({"mask_ratio": cfg.mask_ratio})
             # x에서 얼마만큼 masking해서 y를 만들지 비율
-        return patchTST.Model(DotDict(model_params))
+        return PatchTST.Model(DotDict(model_params))
 
     elif cfg.model_name == "deformtime":
         assert cfg.is_regressor, "This model is only for regression task!"

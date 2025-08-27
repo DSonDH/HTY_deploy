@@ -166,22 +166,7 @@ if __name__ == "__main__":
         cfg.pred_horizon["ML"] if not cfg.run_DL else cfg.pred_horizon["DL"]
     )
 
-    # stations = cfg.station_list.non_fieldWork
-    stations = [
-        "Incheon",
-        "Janghang",
-        "Tongyeong",
-        "Yeonggwang",
-        "Mokpo",
-        "Jindo",
-        "Wando",
-        "Yeosu",
-        "Sokcho",
-        "Busan",
-        "Jeju",
-        "Seongsanpo",
-        "Seogwipo",
-    ]
+    stations = cfg.station_list
 
     report = pd.read_csv("save/miscellaneous/침수사례조사(보고서만).csv")
 

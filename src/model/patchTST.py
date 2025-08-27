@@ -76,7 +76,7 @@ class Model(nn.Module):
         else:
             self.is_clsfPretrain = False
 
-        fill_missing_modal = configs.fill_missing_modal
+        # fill_missing_modal = configs.fill_missing_modal
 
         # model
         self.decomposition = decomposition
@@ -118,7 +118,7 @@ class Model(nn.Module):
                 is_clsfPretrain=self.is_clsfPretrain,
                 num_class=num_class,
                 mask_ratio_or_None=mask_ratio_or_None,
-                fill_missing_modal=fill_missing_modal,
+                # fill_missing_modal=fill_missing_modal,
                 **kwargs
             )
             self.model_res = PatchTST_backbone(
@@ -158,7 +158,7 @@ class Model(nn.Module):
                 is_clsfPretrain=self.is_clsfPretrain,
                 num_class=num_class,
                 mask_ratio_or_None=mask_ratio_or_None,
-                fill_missing_modal=fill_missing_modal,
+                # fill_missing_modal=fill_missing_modal,
                 **kwargs
             )
         else:
@@ -199,7 +199,7 @@ class Model(nn.Module):
                 is_clsfPretrain=self.is_clsfPretrain,
                 num_class=num_class,
                 mask_ratio_or_None=mask_ratio_or_None,
-                fill_missing_modal=fill_missing_modal,
+                # fill_missing_modal=fill_missing_modal,
                 **kwargs
             )
 

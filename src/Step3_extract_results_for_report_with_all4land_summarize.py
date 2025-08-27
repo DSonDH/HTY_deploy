@@ -24,7 +24,6 @@ if __name__ == "__main__":
     csv_path = "D:/2024/HTY/Code/HTY_deploy/save/miscellaneous/gt_ai_all4land"
     csv_save_path = "save/miscellaneous/gt_ai_all4land"
 
-    # stations = cfg.station_list.non_fieldWork
     stations = [
         "Incheon",
         "Janghang",

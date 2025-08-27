@@ -1,13 +1,9 @@
 # https://omegaconf.readthedocs.io/en/latest/usage.html#variable-interpolation
 # model 관련 설정, tuning 범위 설정 : 별도의 모델별 config에서 설정하고 나중에 합침.
 
-is_fieldWork: false  # FIXME 복합재난침수예측 결과 뽑는거면 true
 run_DL: true
-fill_missing_modal: false  # FIXME:
+# fill_missing_modal: false  # FIXME:
 # toi: 202409300000
-# toi: range(202407010000,202407310000,1D) # FIXME:
-# toi: range(202408010000,202408310000,1D) # FIXME:
-# toi: range(202409010000,202409300000,1D) # FIXME:
 # toi: range(202410010000,202410210000,1D) # FIXME:
 toi: range(202503200000,202504100000,1D) # FIXME:
 
@@ -16,17 +12,16 @@ remove_input_table: true  # FIXME: bug log추적을위해서 안지우는게 좋
 remove_output_table: true  # FIXME: bug log추적을위해서 안지우는게 좋을듯
 
 station_list:  # FIXME:
-  fieldWork: [Incheon]
-  non_fieldWork: [
-    Incheon, 
-    # Janghang, Tongyeong,
-    # Yeonggwang, Mokpo, 
-    # Jindo, Wando, 
-    Yeosu, Sokcho, 
-    # Busan, Jeju, 
-    # Seongsanpo, 
-    Seogwipo, 
-    ]
+  [
+  Incheon, 
+  # Janghang, Tongyeong,
+  # Yeonggwang, Mokpo, 
+  # Jindo, Wando, 
+  Yeosu, Sokcho, 
+  # Busan, Jeju, 
+  # Seongsanpo, 
+  Seogwipo, 
+  ]
 
 #TODO =========================================================================
 #TODO =========================================================================

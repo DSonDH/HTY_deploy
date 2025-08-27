@@ -35,6 +35,9 @@ python src/main.py 2024081209
 ## 3: 결과 확인
 save\output에 저장되는 항 별 csv파일에 관측조위, 인공지능이 예측한 조위, 천문조가 저장됨
 
+* 실제 db에 값 저장되는지 확인하려면, pgAdmin 설치해야함 (management tools for PostgreSQL)
+
+
 # project structure
 1. conf 
 configure for all works
@@ -63,10 +66,24 @@ all python source codes are here
   - 위경도 좌표 config에서 code이름으로 저장함
 
 ## TODO: 
-  - 댐 자료에서 총방류량을 써야할듯? !!! 근데 api기반 실증에서는 수위자료로 잘 가져온거같음. 이런식으로 자료 정확하게 학습 때랑 검증때랑 같은지 확인 해야함!
-  
-  - dl 기반 MM(fill Missing Modality)을 사용하면 내가 안만든 모듈(shap value 계산 코드) 하나 고쳐야 함
-  
+  - warning 뜨는것들 고치기 
+  1. 
+    D:\2024\HTY\Code\HTY_deploy\src\Step0_2_data_prepare_DL\kma_asos.py:61: ChainedAssignmentError: A value is trying to be set on a copy of a DataFrame or Series through chained assignment.
+    When using the Copy-on-Write mode, such chained assignment never works to update the original DataFrame or Series, because the intermediate object on which we are setting values always behaves as a copy.
+    Try using '.loc[row_indexer, col_indexer] = value' instead, to perform the assignment in a single step.
+
+  2. 
+    df_oneSt_oneTyphn.iloc[idx_start : idx_end + 1].interpolate(inplace=True)
+    D:\2024\HTY\Code\HTY_deploy\src\Step0_2_data_prepare_DL\kma_typhoon.py:289: ChainedAssignmentError: A value is trying to be set on a copy of a DataFrame or Series through chained assignment using an inplace method.
+    When using the Copy-on-Write mode, such inplace method never works to update the original DataFrame or Series, because the intermediate object on which we are setting values 
+    always behaves as a copy.
+
+  3.
+    D:\2024\HTY\Code\HTY_deploy\src\main.py:15: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. 
+    Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+      output = pd.read_sql(
+    Backend qtagg is interactive backend. Turning interactive mode on.
+
   - load_from_db.py에 load_features_DL에서 db에 시간이 중복이면(db에 여러번 쌓은것) 그걸 처리하는 방법추가? 그냥 마지막꺼 선택하는게 최선인지?
 
   - 적합한 값의 범위인지 확인하기
@@ -75,7 +92,4 @@ all python source codes are here
      
   - astro time index가 DL에서 1시간씩 밀려있는거같은데 확인!
   - DL모델 결과는 안밀려있는지, 같이 1시간씩 밀려있는거 아닌지 확인!
-
-  - DL shap 구현
-    - shap_rain 다시 집어넣기
 

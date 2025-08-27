@@ -187,6 +187,8 @@ def load_features_DL(
             khoa_tide = khoa_tide[khoa_tide.timestamp <= cfg.str_date_ymdhm]
 
             residual = pd.merge(khoa_tide, khoa_tide_astro, on="timestamp")
+
+            # TODO:FIXME: astro 25 년도 버전으로 수정 (자료 입력받는 과정에서 수정하는게 간편할듯)
             residual["residual"] = residual["khoa_tide"] - residual["khoa_tide_astro"]
             residual.drop(["khoa_tide", "khoa_tide_astro"], axis=1, inplace=True)
             items_input_all.append(residual)

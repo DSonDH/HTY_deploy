@@ -92,20 +92,7 @@ def get_evaluation_results_with_y(
             if cfg.on_debug and idx == cfg.debug_N_trial:
                 break
 
-            if hasattr(cfg, "fill_missing_modal") and cfg.fill_missing_modal:
-                if accessories == {}:
-                    # FIXME: hardcoding... 왜 dataloader에서 accessories가 비어있는지 모르겠음
-                    # 각각의 특징별로, 모든 시간 무결측인지
-                    pairs = ~torch.isnan(batch_x_obs[0]).any(dim=0)
-                    batch_x_obs[..., ~pairs] = 0  # nan있는 특징은 모든 시간에 대해서 0으로 덮어버림
-                    accessories = {"pairs": pairs}
-                    accessories_concat.update(accessories)
-
-                pred = feedforward_one_batch(
-                    model, batch_x_obs, fill_missing_modal=True, accessory=accessories
-                )
-            else:
-                pred = feedforward_one_batch(model, batch_x_obs)
+            pred = feedforward_one_batch(model, batch_x_obs)
 
             if pred.ndim == 4:  # [bs x n_vars x num_patch x patch_len]
                 if output_concat is None:
